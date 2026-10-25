@@ -1,0 +1,78 @@
+// @ts-ignore
+import { describe, it, expect } from "bun:test";
+import {
+  type ResumeRecord,
+  createResumeRecord,
+  duplicateResumeRecord,
+  renameResumeRecord,
+  deleteResumeRecord,
+} from "./cvStorage";
+
+const SAMPLE_YAML_A = `cv:
+  name: Alice
+design:
+  theme: classic
+`;
+
+const SAMPLE_YAML_B = `cv:
+  name: Bob
+design:
+  theme: moderncv
+`;
+
+describe("cvStorage seam", () => {
+  it("creates a new resume record with unique id", () => {
+    const record = createResumeRecord("New CV", SAMPLE_YAML_A);
+    expect(record.id).toBeDefined();
+    expect(record.title).toBe("New CV");
+    expect(record.yaml).toBe(SAMPLE_YAML_A);
+  });
+
+  it("duplicates a resume with cloned yaml and title copy", () => {
+    const initial: ResumeRecord[] = [
+      { id: "1", title: "Original CV", yaml: SAMPLE_YAML_A, updatedAt: "2026-01-01" },
+    ];
+    const { updated, newId } = duplicateResumeRecord(initial, "1");
+    expect(updated.length).toBe(2);
+    const duplicated = updated.find((r) => r.id === newId);
+    expect(duplicated).toBeDefined();
+    expect(duplicated?.title).toBe("Original CV (Copy)");
+    expect(duplicated?.yaml).toBe(SAMPLE_YAML_A);
+  });
+
+  it("renames targeted resume cleanly without touching others", () => {
+    const list: ResumeRecord[] = [
+      { id: "1", title: "SWE", yaml: SAMPLE_YAML_A, updatedAt: "2026-01-01" },
+      { id: "2", title: "DevOps", yaml: SAMPLE_YAML_B, updatedAt: "2026-01-01" },
+    ];
+    const updated = renameResumeRecord(list, "1", "Senior SWE");
+    expect(updated.find((r) => r.id === "1")?.title).toBe("Senior SWE");
+    expect(updated.find((r) => r.id === "2")?.title).toBe("DevOps");
+
+    // Reverting or trimming check
+    const trimmed = renameResumeRecord(list, "1", "   ");
+    expect(trimmed.find((r) => r.id === "1")?.title).toBe("Untitled Resume");
+  });
+
+  it("deletes targeted resume and selects next fallback id", () => {
+    const list: ResumeRecord[] = [
+      { id: "1", title: "A", yaml: SAMPLE_YAML_A, updatedAt: "2026-01-01" },
+      { id: "2", title: "B", yaml: SAMPLE_YAML_B, updatedAt: "2026-01-01" },
+    ];
+    const { updated, nextActiveId } = deleteResumeRecord(list, "1");
+    expect(updated.length).toBe(1);
+    expect(updated[0].id).toBe("2");
+    expect(nextActiveId).toBe("2");
+  });
+
+  it("auto-seeds fresh starter CV when last remaining resume is deleted", () => {
+    const list: ResumeRecord[] = [
+      { id: "1", title: "Last One", yaml: SAMPLE_YAML_A, updatedAt: "2026-01-01" },
+    ];
+    const { updated, nextActiveId } = deleteResumeRecord(list, "1");
+    expect(updated.length).toBe(1);
+    expect(updated[0].id).not.toBe("1");
+    expect(updated[0].title).toBe("My Resume");
+    expect(nextActiveId).toBe(updated[0].id);
+  });
+});
