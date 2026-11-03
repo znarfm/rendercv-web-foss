@@ -2,23 +2,15 @@
   "name": "frontend",
   "version": "0.0.0",
   "private": true,
-  "workspaces": {
-    "catalog": {
-      "vite": "npm:@voidzero-dev/vite-plus-core@1.4.0",
-      "vite-plus": "1.4.0"
-    }
-  },
   "type": "module",
   "scripts": {
-    "dev": "vp dev",
-    "build": "tsc -b && vp build",
-    "lint": "vp lint",
-    "preview": "vp preview",
-    "prepare": "vp config"
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "lint": "tsc -b",
+    "preview": "vite preview"
   },
   "dependencies": {
     "@monaco-editor/react": "^4.7.0",
-    "@myriaddreamin/typst.ts": "^0.7.0",
     "js-yaml": "",
     "lucide-react": "^1.61.0",
     "react": "^19.3.1",
@@ -35,17 +27,6 @@
     "postcss": "^8.5.31",
     "tailwindcss": "^4.3.3",
     "typescript": "~6.0.3",
-    "vite": "catalog:",
-    "vite-plus": "catalog:"
-  },
-  "overrides": {
-    "vite@*": "catalog:"
-  },
-  "devEngines": {
-    "packageManager": {
-      "name": "pnpm",
-      "version": "12.15.0",
-      "onFail": "download"
-    }
+    "vite": "^8.0.0"
   }
 }

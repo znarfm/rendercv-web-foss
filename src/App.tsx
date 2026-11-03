@@ -37,12 +37,6 @@ import {
   renameResumeRecord,
   deleteResumeRecord,
 } from "./utils/cvStorage";
-import {
-  renderCvToPdf,
-  getInitialCvYaml,
-  onRenderProgress,
-  type RenderProgress,
-} from "./services/cvRenderer";
 import { STARTER_TEMPLATE_YAML } from "./config/options";
 
 export default function App() {
@@ -164,15 +158,8 @@ export default function App() {
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [lastRendered, setLastRendered] = useState<Date | null>(null);
-  const [renderProgress, setRenderProgress] = useState<RenderProgress | null>(null);
 
   const debounceTimeout = useRef<number | null>(null);
-
-  useEffect(() => {
-    return onRenderProgress((progress) => {
-      setRenderProgress(progress);
-    });
-  }, []);
 
   const triggerRender = useCallback(async (contentToRender: string) => {
     if (!contentToRender.trim()) return;
@@ -180,7 +167,19 @@ export default function App() {
     setError(null);
 
     try {
-      const blob = await renderCvToPdf(contentToRender);
+      const response = await fetch("/api/render", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ yaml_content: contentToRender }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({ detail: "Unknown error" }));
+        setError(errorData.detail || "Rendering failed");
+        return;
+      }
+
+      const blob = await response.blob();
       const url = URL.createObjectURL(blob);
       setPdfUrl((prev) => {
         if (prev) URL.revokeObjectURL(prev);
@@ -188,7 +187,7 @@ export default function App() {
       });
       setLastRendered(new Date());
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Rendering failed");
+      setError(err instanceof Error ? err.message : "Network error");
     } finally {
       setLoading(false);
     }
@@ -227,15 +226,28 @@ export default function App() {
       return;
     }
 
-    // First visit: initialize with starter CV template
-    const initialYaml = getInitialCvYaml();
-    const initialRecord = createResumeRecord("My Resume", initialYaml);
-    const list = [initialRecord];
-    setResumes(list);
-    setActiveResumeId(initialRecord.id);
-    saveStoredResumes(list);
-    setStoredActiveId(initialRecord.id);
-    loadResumeContent(initialYaml, true);
+    // First visit: fetch initial CV from backend or fallback to starter template
+    fetch("/api/initial-cv")
+      .then((res) => res.json())
+      .then((data) => {
+        const initialYaml = data.yaml_content || STARTER_TEMPLATE_YAML;
+        const initialRecord = createResumeRecord("My Resume", initialYaml);
+        const list = [initialRecord];
+        setResumes(list);
+        setActiveResumeId(initialRecord.id);
+        saveStoredResumes(list);
+        setStoredActiveId(initialRecord.id);
+        loadResumeContent(initialYaml, true);
+      })
+      .catch((err) => {
+        console.error("Failed to load initial CV:", err);
+        const fallback = createResumeRecord("My Resume", STARTER_TEMPLATE_YAML);
+        setResumes([fallback]);
+        setActiveResumeId(fallback.id);
+        saveStoredResumes([fallback]);
+        setStoredActiveId(fallback.id);
+        loadResumeContent(STARTER_TEMPLATE_YAML, true);
+      });
   }, [loadResumeContent]);
 
   // Form change updates active resume in list and storage
@@ -383,11 +395,6 @@ export default function App() {
             <button title="Redo" style={{ ...toolBtnStyle, opacity: 0.5, cursor: "not-allowed" }}>
               <Redo2 size={16} color="var(--text-secondary)" />
             </button>
-            {renderProgress && renderProgress.stage !== "ready" && renderProgress.stage !== "idle" && (
-              <span style={{ fontSize: "12px", color: "var(--text-secondary)", marginLeft: "8px" }}>
-                {renderProgress.message}
-              </span>
-            )}
           </div>
 
           {/* Right tools: YAML toggle, Zoom (- 100% +), Download, Theme Toggle */}
