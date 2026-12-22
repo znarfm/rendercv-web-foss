@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect } from "vite-plus/test";
 import { getNextTheme, resolveEffectiveTheme, getNextZoom, getPrevZoom } from "./themeAndZoom";
 
 describe("theme and zoom utilities", () => {

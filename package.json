@@ -4,11 +4,16 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc -b && vite build",
-    "lint": "tsc -b",
-    "test": "vitest run",
-    "preview": "vite preview"
+    "dev": "vp dev",
+    "build": "vp check --no-fmt --no-lint && vp build",
+    "check": "vp check",
+    "lint": "vp lint",
+    "fmt": "vp fmt",
+    "fmt:check": "vp fmt --check",
+    "typecheck": "vp check --no-fmt --no-lint",
+    "test": "vp test run",
+    "preview": "vp preview",
+    "prepare": "vp config"
   },
   "dependencies": {
     "@monaco-editor/react": "^4.7.0",
@@ -26,7 +31,8 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.1.2",
     "typescript": "~6.0.3",
-    "vite": "^8.0.0",
-    "vitest": "^5.1.2"
-  }
+    "vite": "catalog:",
+    "vite-plus": "catalog:"
+  },
+  "packageManager": "pnpm@12.30.1"
 }

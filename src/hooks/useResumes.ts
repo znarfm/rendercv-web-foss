@@ -48,7 +48,7 @@ export function useResumes() {
 
   const activeResume = useMemo(
     () => resumes.find((r) => r.id === activeResumeId) || resumes[0],
-    [resumes, activeResumeId]
+    [resumes, activeResumeId],
   );
 
   const selectResume = useCallback(
@@ -58,7 +58,7 @@ export function useResumes() {
       setActiveResumeId(id);
       setStoredActiveId(id);
     },
-    [activeResumeId, resumes]
+    [activeResumeId, resumes],
   );
 
   const createResume = useCallback(() => {
@@ -71,14 +71,14 @@ export function useResumes() {
       const { updated, newId } = duplicateResumeRecord(resumes, id);
       commit(updated, newId);
     },
-    [resumes, commit]
+    [resumes, commit],
   );
 
   const renameResume = useCallback(
     (id: string, newTitle: string) => {
       commit(renameResumeRecord(resumes, id, newTitle));
     },
-    [resumes, commit]
+    [resumes, commit],
   );
 
   const deleteResume = useCallback(
@@ -86,22 +86,20 @@ export function useResumes() {
       const { updated, nextActiveId } = deleteResumeRecord(resumes, id);
       commit(updated, id === activeResumeId ? nextActiveId : undefined);
     },
-    [resumes, activeResumeId, commit]
+    [resumes, activeResumeId, commit],
   );
 
   const updateActiveYaml = useCallback(
     (yaml: string) => {
       setResumes((prev) => {
         const next = prev.map((r) =>
-          r.id === activeResumeId
-            ? { ...r, yaml, updatedAt: new Date().toISOString() }
-            : r
+          r.id === activeResumeId ? { ...r, yaml, updatedAt: new Date().toISOString() } : r,
         );
         saveStoredResumes(next);
         return next;
       });
     },
-    [activeResumeId]
+    [activeResumeId],
   );
 
   return {

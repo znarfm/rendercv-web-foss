@@ -1,8 +1,4 @@
-export function slugifyFilename(
-  title: string | undefined,
-  ext: string,
-  fallback: string
-): string {
+export function slugifyFilename(title: string | undefined, ext: string, fallback: string): string {
   const trimmed = title?.trim();
   if (!trimmed) return fallback;
   const cleanExt = ext.replace(/^\./, "");

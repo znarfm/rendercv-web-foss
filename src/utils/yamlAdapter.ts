@@ -55,7 +55,10 @@ function dumpYaml(data: unknown): string {
   return yaml.dump(data, { indent: 2, lineWidth: -1, noRefs: true });
 }
 
-export function yamlToModel(yamlStr: string): { model: RenderCVFormModel | null; error: string | null } {
+export function yamlToModel(yamlStr: string): {
+  model: RenderCVFormModel | null;
+  error: string | null;
+} {
   try {
     const raw = yaml.load(yamlStr);
     if (!raw || typeof raw !== "object" || !("cv" in raw)) {
@@ -78,11 +81,12 @@ export function yamlToModel(yamlStr: string): { model: RenderCVFormModel | null;
       },
       design: {
         theme: doc.design?.theme || "classic",
-        ...(doc.design || {}),
+        ...doc.design,
       },
-      locale: doc.locale && Object.keys(doc.locale).length > 0
-        ? { language: "english", ...doc.locale }
-        : undefined,
+      locale:
+        doc.locale && Object.keys(doc.locale).length > 0
+          ? { language: "english", ...doc.locale }
+          : undefined,
       settings: doc.settings && Object.keys(doc.settings).length > 0 ? doc.settings : undefined,
     };
 
@@ -117,9 +121,10 @@ export function getTabYaml(model: RenderCVFormModel, tab: EditorTab): string {
   else if (tab === "Design") slice = { design: model.design };
   else if (tab === "Locale") {
     slice = {
-      locale: model.locale && Object.keys(model.locale).length > 0
-        ? { language: "english", ...model.locale }
-        : { language: "english" },
+      locale:
+        model.locale && Object.keys(model.locale).length > 0
+          ? { language: "english", ...model.locale }
+          : { language: "english" },
     };
   } else if (tab === "Settings") {
     slice = { settings: model.settings || {} };
@@ -132,7 +137,7 @@ export function getTabYaml(model: RenderCVFormModel, tab: EditorTab): string {
 export function updateModelFromTabYaml(
   currentModel: RenderCVFormModel,
   tab: EditorTab,
-  tabYaml: string
+  tabYaml: string,
 ): { model: RenderCVFormModel | null; error: string | null } {
   try {
     const parsed = yaml.load(tabYaml) as Record<string, any>;
@@ -144,11 +149,13 @@ export function updateModelFromTabYaml(
 
     if (tab === "CV") {
       const cvData = "cv" in parsed ? parsed.cv : parsed;
-      if (!cvData || typeof cvData !== "object") return { model: null, error: "CV section must be an object." };
+      if (!cvData || typeof cvData !== "object")
+        return { model: null, error: "CV section must be an object." };
       nextModel.cv = { ...cvData };
     } else if (tab === "Design") {
       const designData = "design" in parsed ? parsed.design : parsed;
-      if (!designData || typeof designData !== "object") return { model: null, error: "Design section must be an object." };
+      if (!designData || typeof designData !== "object")
+        return { model: null, error: "Design section must be an object." };
       nextModel.design = { ...designData };
     } else if (tab === "Locale") {
       const localeData = "locale" in parsed ? parsed.locale : parsed;
@@ -159,7 +166,11 @@ export function updateModelFromTabYaml(
       }
     } else if (tab === "Settings") {
       const settingsData = "settings" in parsed ? parsed.settings : parsed;
-      if (settingsData && typeof settingsData === "object" && Object.keys(settingsData).length > 0) {
+      if (
+        settingsData &&
+        typeof settingsData === "object" &&
+        Object.keys(settingsData).length > 0
+      ) {
         nextModel.settings = { ...settingsData };
       } else {
         delete nextModel.settings;

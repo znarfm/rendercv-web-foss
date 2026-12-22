@@ -59,7 +59,11 @@ export const DimensionInput: React.FC<DimensionInputProps> = ({
         }}
       >
         {allowedUnits.map((u) => (
-          <option key={u} value={u} style={{ background: "var(--bg-card)", color: "var(--text-primary)" }}>
+          <option
+            key={u}
+            value={u}
+            style={{ background: "var(--bg-card)", color: "var(--text-primary)" }}
+          >
             {u}
           </option>
         ))}

@@ -21,12 +21,12 @@ export function createResumeRecord(title: string, yaml: string): ResumeRecord {
 
 export function duplicateResumeRecord(
   resumes: ResumeRecord[],
-  id: string
+  id: string,
 ): { updated: ResumeRecord[]; newId: string } {
   const target = resumes.find((r) => r.id === id);
   const newRecord = createResumeRecord(
     target ? `${target.title} (Copy)` : "New Resume",
-    target ? target.yaml : STARTER_TEMPLATE_YAML
+    target ? target.yaml : STARTER_TEMPLATE_YAML,
   );
 
   return {
@@ -38,14 +38,18 @@ export function duplicateResumeRecord(
 export function renameResumeRecord(
   resumes: ResumeRecord[],
   id: string,
-  newTitle: string
+  newTitle: string,
 ): ResumeRecord[] {
-  return resumes.map((r) => (r.id === id ? { ...r, title: newTitle.trim() || "Untitled Resume", updatedAt: new Date().toISOString() } : r));
+  return resumes.map((r) =>
+    r.id === id
+      ? { ...r, title: newTitle.trim() || "Untitled Resume", updatedAt: new Date().toISOString() }
+      : r,
+  );
 }
 
 export function deleteResumeRecord(
   resumes: ResumeRecord[],
-  id: string
+  id: string,
 ): { updated: ResumeRecord[]; nextActiveId: string } {
   const filtered = resumes.filter((r) => r.id !== id);
 

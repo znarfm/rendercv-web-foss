@@ -1,9 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import {
-  type ThemeMode,
-  getNextTheme,
-  resolveEffectiveTheme,
-} from "../utils/themeAndZoom";
+import { type ThemeMode, getNextTheme, resolveEffectiveTheme } from "../utils/themeAndZoom";
 
 const THEME_STORAGE_KEY = "rendercv_theme_mode";
 

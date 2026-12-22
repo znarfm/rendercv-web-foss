@@ -1,9 +1,5 @@
 import { useState, useRef, useCallback, useEffect } from "react";
-import {
-  renderCvToPdf,
-  onRenderProgress,
-  type RenderProgress,
-} from "../services/cvRenderer";
+import { renderCvToPdf, onRenderProgress, type RenderProgress } from "../services/cvRenderer";
 
 const RENDER_DEBOUNCE_MS = 1500;
 
@@ -88,7 +84,7 @@ export function useCvRenderer() {
         }, RENDER_DEBOUNCE_MS);
       }
     },
-    [executeRender]
+    [executeRender],
   );
 
   return { pdfUrl, loading, error, lastRendered, progress, scheduleRender };

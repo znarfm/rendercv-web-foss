@@ -212,7 +212,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 }}
               >
                 {isRenaming ? (
-                  <div style={{ display: "flex", alignItems: "center", width: "100%", padding: "2px" }}>
+                  <div
+                    style={{ display: "flex", alignItems: "center", width: "100%", padding: "2px" }}
+                  >
                     <input
                       ref={renameInputRef}
                       style={{
@@ -233,7 +235,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         if (e.key === "Escape") setRenamingId(null);
                       }}
                     />
-                    <div style={{ display: "flex", alignItems: "center", gap: "2px", marginLeft: "4px" }}>
+                    <div
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "2px",
+                        marginLeft: "4px",
+                      }}
+                    >
                       <button
                         onMouseDown={(e) => {
                           e.preventDefault();

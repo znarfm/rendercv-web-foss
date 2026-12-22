@@ -194,10 +194,8 @@ async function handleRender(request: RenderWorkerRequest): Promise<void> {
     pyodide.globals.set("__rendercv_yaml_input__", yamlContent);
     let typstSource: string;
     try {
-      const output = await pyodide.runPythonAsync(
-        "render_yaml_to_typst(__rendercv_yaml_input__)",
-      );
-      typstSource = String(output ?? "");
+      const output = await pyodide.runPythonAsync("render_yaml_to_typst(__rendercv_yaml_input__)");
+      typstSource = typeof output === "string" ? output : "";
     } finally {
       pyodide.globals.delete("__rendercv_yaml_input__");
     }
@@ -220,14 +218,10 @@ async function handleRender(request: RenderWorkerRequest): Promise<void> {
 
     const formattedDiagnostics = (diagnostics ?? []).map((d) => {
       const location = [d.path, d.range].filter(Boolean).join(":");
-      return location
-        ? `${location}: ${d.severity}: ${d.message}`
-        : `${d.severity}: ${d.message}`;
+      return location ? `${location}: ${d.severity}: ${d.message}` : `${d.severity}: ${d.message}`;
     });
 
-    const hasError = (diagnostics ?? []).some(
-      (d) => d.severity.toLowerCase() === "error",
-    );
+    const hasError = (diagnostics ?? []).some((d) => d.severity.toLowerCase() === "error");
 
     if (!result || hasError) {
       const details =

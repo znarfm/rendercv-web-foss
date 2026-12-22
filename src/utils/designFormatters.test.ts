@@ -1,10 +1,5 @@
-import { describe, expect, it } from "vitest";
-import {
-  parseDimension,
-  formatDimension,
-  rgbToHex,
-  hexToRgb,
-} from "./designFormatters";
+import { describe, expect, it } from "vite-plus/test";
+import { parseDimension, formatDimension, rgbToHex, hexToRgb } from "./designFormatters";
 
 describe("designFormatters", () => {
   describe("dimension handling", () => {

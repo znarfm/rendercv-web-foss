@@ -48,8 +48,7 @@ export default function App() {
     deleteResume,
     updateActiveYaml,
   } = useResumes();
-  const { pdfUrl, loading, error, lastRendered, progress, scheduleRender } =
-    useCvRenderer();
+  const { pdfUrl, loading, error, lastRendered, progress, scheduleRender } = useCvRenderer();
 
   const toggleSidebar = () => {
     setSidebarCollapsed((prev) => {
@@ -97,12 +96,20 @@ export default function App() {
     downloadText(
       JSON.stringify(resumes, null, 2),
       "rendercv_resumes.json",
-      "application/json;charset=utf-8"
+      "application/json;charset=utf-8",
     );
   };
 
   return (
-    <div style={{ display: "flex", height: "100vh", width: "100vw", background: "var(--bg-page)", overflow: "hidden" }}>
+    <div
+      style={{
+        display: "flex",
+        height: "100vh",
+        width: "100vw",
+        background: "var(--bg-page)",
+        overflow: "hidden",
+      }}
+    >
       {/* 1. Left Sidebar */}
       <Sidebar
         collapsed={sidebarCollapsed}
@@ -117,7 +124,16 @@ export default function App() {
       />
 
       {/* Center + Right Pane */}
-      <div style={{ flex: 1, display: "flex", flexDirection: "column", height: "100%", overflow: "hidden", minWidth: 0 }}>
+      <div
+        style={{
+          flex: 1,
+          display: "flex",
+          flexDirection: "column",
+          height: "100%",
+          overflow: "hidden",
+          minWidth: 0,
+        }}
+      >
         {/* Top Navbar */}
         <header
           style={{
@@ -286,7 +302,9 @@ export default function App() {
                 onTabYamlError={setSyncWarning}
               />
             ) : (
-              <div style={{ padding: "20px", color: "var(--text-secondary)" }}>Loading editor...</div>
+              <div style={{ padding: "20px", color: "var(--text-secondary)" }}>
+                Loading editor...
+              </div>
             )}
           </div>
 
@@ -306,7 +324,14 @@ export default function App() {
             onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "var(--accent)")}
             onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "var(--border-color)")}
           >
-            <div style={{ width: "2px", height: "24px", backgroundColor: "var(--text-secondary)", borderRadius: "1px" }} />
+            <div
+              style={{
+                width: "2px",
+                height: "24px",
+                backgroundColor: "var(--text-secondary)",
+                borderRadius: "1px",
+              }}
+            />
           </div>
 
           {/* Right Preview Pane */}
@@ -339,7 +364,9 @@ export default function App() {
                   </span>
                 )}
                 {lastRendered && !loading && (
-                  <span style={{ display: "flex", alignItems: "center", gap: "4px", color: "#10b981" }}>
+                  <span
+                    style={{ display: "flex", alignItems: "center", gap: "4px", color: "#10b981" }}
+                  >
                     <CheckCircle2 size={12} /> {lastRendered.toLocaleTimeString()}
                   </span>
                 )}

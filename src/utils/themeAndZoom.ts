@@ -8,7 +8,10 @@ export function getNextTheme(current: ThemeMode): ThemeMode {
   return "system";
 }
 
-export function resolveEffectiveTheme(mode: ThemeMode, systemPrefersDark: boolean): "light" | "dark" {
+export function resolveEffectiveTheme(
+  mode: ThemeMode,
+  systemPrefersDark: boolean,
+): "light" | "dark" {
   if (mode === "system") {
     return systemPrefersDark ? "dark" : "light";
   }

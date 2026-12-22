@@ -20,7 +20,7 @@ export function parseDimension(dimStr?: string): ParsedDimension {
 }
 
 export function formatDimension(value: string | number, unit: string = "in"): string {
-  const cleanVal = (value === "" || value === null || value === undefined) ? "0" : String(value);
+  const cleanVal = value === "" || value === null || value === undefined ? "0" : String(value);
   return `${cleanVal}${unit}`;
 }
 
@@ -38,9 +38,13 @@ export function hexToRgb(hexStr: string): string {
   if (!hexStr || typeof hexStr !== "string") return "rgb(0, 0, 0)";
   const clean = hexStr.replace(/^#/, "");
   if (clean.length !== 6 && clean.length !== 3) return "rgb(0, 0, 0)";
-  const fullHex = clean.length === 3
-    ? clean.split("").map((c) => c + c).join("")
-    : clean;
+  const fullHex =
+    clean.length === 3
+      ? clean
+          .split("")
+          .map((c) => c + c)
+          .join("")
+      : clean;
   const num = parseInt(fullHex, 16);
   if (Number.isNaN(num)) return "rgb(0, 0, 0)";
   const r = (num >> 16) & 255;

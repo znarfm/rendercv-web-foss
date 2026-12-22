@@ -8,11 +8,7 @@ import type {
   EditorTab,
 } from "../utils/yamlAdapter";
 import { getTabYaml, updateModelFromTabYaml } from "../utils/yamlAdapter";
-import {
-  SOCIAL_PLATFORM_OPTIONS,
-  LANGUAGE_OPTIONS,
-  MONTH_NAMES,
-} from "../config/options";
+import { SOCIAL_PLATFORM_OPTIONS, LANGUAGE_OPTIONS, MONTH_NAMES } from "../config/options";
 import { Plus, Trash2, X } from "lucide-react";
 import { DesignEditor } from "./design/DesignEditor";
 
@@ -62,7 +58,7 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
     onChange({
       ...model,
       locale: {
-        ...(model.locale || {}),
+        ...model.locale,
         ...fields,
       },
     });
@@ -72,7 +68,7 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
     onChange({
       ...model,
       settings: {
-        ...(model.settings || {}),
+        ...model.settings,
         ...fields,
       },
     });
@@ -87,7 +83,6 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
       },
     });
   };
-
 
   const handleAddKeyword = () => {
     const kw = newKeyword.trim();
@@ -121,7 +116,12 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
   const handleAddExperience = () => {
     const next = [
       ...experiences,
-      { company: "Company Name", position: "Role Title", date: "2024 - Present", highlights: ["Key achievement"] },
+      {
+        company: "Company Name",
+        position: "Role Title",
+        date: "2024 - Present",
+        highlights: ["Key achievement"],
+      },
     ];
     updateCv({
       sections: {
@@ -157,7 +157,12 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
   const handleAddEducation = () => {
     const next = [
       ...educations,
-      { institution: "University Name", degree: "Degree Title", date: "2020 - 2024", highlights: [] },
+      {
+        institution: "University Name",
+        degree: "Degree Title",
+        date: "2020 - 2024",
+        highlights: [],
+      },
     ];
     updateCv({
       sections: {
@@ -189,9 +194,24 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
   };
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", height: "100%", backgroundColor: "var(--bg-card)" }}>
+    <div
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        height: "100%",
+        backgroundColor: "var(--bg-card)",
+      }}
+    >
       {/* Sub Tabs Pill Navigation (CV | Design | Locale | Settings) */}
-      <div style={{ display: "flex", gap: "6px", padding: "12px 20px", borderBottom: "1px solid var(--border-color)", background: "var(--bg-page)" }}>
+      <div
+        style={{
+          display: "flex",
+          gap: "6px",
+          padding: "12px 20px",
+          borderBottom: "1px solid var(--border-color)",
+          background: "var(--bg-page)",
+        }}
+      >
         {(["CV", "Design", "Locale", "Settings"] as const).map((tab) => {
           const isActive = activeTab === tab;
           return (
@@ -237,26 +257,87 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
       ) : (
         <div style={{ flex: 1, overflowY: "auto", padding: "24px 32px" }}>
           {activeTab === "CV" && (
-            <div style={{ maxWidth: "640px", margin: "0 auto", display: "flex", flexDirection: "column", gap: "24px" }}>
+            <div
+              style={{
+                maxWidth: "640px",
+                margin: "0 auto",
+                display: "flex",
+                flexDirection: "column",
+                gap: "24px",
+              }}
+            >
               <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-                <div style={{ fontSize: "14px", fontWeight: 600, color: "var(--text-primary)" }}>Personal Information</div>
-                <Field label="Name" value={model.cv.name || ""} onChange={(v) => updateCv({ name: v })} placeholder="e.g. Meinard Francisco" />
-                <Field label="Headline" value={model.cv.headline || ""} onChange={(v) => updateCv({ headline: v })} placeholder="e.g. Software Engineer" />
-                <Field label="Location" value={model.cv.location || ""} onChange={(v) => updateCv({ location: v })} placeholder="e.g. Antipolo, Philippines" />
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
-                  <Field label="Email" value={model.cv.email || ""} onChange={(v) => updateCv({ email: v })} placeholder="email@example.com" />
-                  <Field label="Phone" value={model.cv.phone || ""} onChange={(v) => updateCv({ phone: v })} placeholder="+1 555 123 4567" />
+                <div style={{ fontSize: "14px", fontWeight: 600, color: "var(--text-primary)" }}>
+                  Personal Information
                 </div>
-                <Field label="Website" value={model.cv.website || ""} onChange={(v) => updateCv({ website: v })} placeholder="https://..." />
+                <Field
+                  label="Name"
+                  value={model.cv.name || ""}
+                  onChange={(v) => updateCv({ name: v })}
+                  placeholder="e.g. Meinard Francisco"
+                />
+                <Field
+                  label="Headline"
+                  value={model.cv.headline || ""}
+                  onChange={(v) => updateCv({ headline: v })}
+                  placeholder="e.g. Software Engineer"
+                />
+                <Field
+                  label="Location"
+                  value={model.cv.location || ""}
+                  onChange={(v) => updateCv({ location: v })}
+                  placeholder="e.g. Antipolo, Philippines"
+                />
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
+                  <Field
+                    label="Email"
+                    value={model.cv.email || ""}
+                    onChange={(v) => updateCv({ email: v })}
+                    placeholder="email@example.com"
+                  />
+                  <Field
+                    label="Phone"
+                    value={model.cv.phone || ""}
+                    onChange={(v) => updateCv({ phone: v })}
+                    placeholder="+1 555 123 4567"
+                  />
+                </div>
+                <Field
+                  label="Website"
+                  value={model.cv.website || ""}
+                  onChange={(v) => updateCv({ website: v })}
+                  placeholder="https://..."
+                />
               </div>
 
               {/* Social */}
-              <div style={{ display: "flex", flexDirection: "column", gap: "10px", borderTop: "1px solid var(--border-color)", paddingTop: "16px" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <span style={{ fontSize: "13px", fontWeight: 600, color: "var(--text-primary)" }}>Social Networks</span>
+              <div
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "10px",
+                  borderTop: "1px solid var(--border-color)",
+                  paddingTop: "16px",
+                }}
+              >
+                <div
+                  style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}
+                >
+                  <span style={{ fontSize: "13px", fontWeight: 600, color: "var(--text-primary)" }}>
+                    Social Networks
+                  </span>
                   <button
                     onClick={handleAddSocial}
-                    style={{ display: "flex", alignItems: "center", gap: "4px", background: "none", border: "none", color: "var(--accent)", cursor: "pointer", fontSize: "12px" }}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "4px",
+                      background: "none",
+                      border: "none",
+                      color: "var(--accent)",
+                      cursor: "pointer",
+                      fontSize: "12px",
+                    }}
                   >
                     <Plus size={14} /> Add
                   </button>
@@ -288,21 +369,67 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
               </div>
 
               {/* Experience */}
-              <div style={{ display: "flex", flexDirection: "column", gap: "12px", borderTop: "1px solid var(--border-color)", paddingTop: "16px" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <span style={{ fontSize: "14px", fontWeight: 600, color: "var(--text-primary)" }}>Experience</span>
+              <div
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "12px",
+                  borderTop: "1px solid var(--border-color)",
+                  paddingTop: "16px",
+                }}
+              >
+                <div
+                  style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}
+                >
+                  <span style={{ fontSize: "14px", fontWeight: 600, color: "var(--text-primary)" }}>
+                    Experience
+                  </span>
                   <button
                     onClick={handleAddExperience}
-                    style={{ display: "flex", alignItems: "center", gap: "4px", background: "none", border: "none", color: "var(--accent)", cursor: "pointer", fontSize: "12px" }}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "4px",
+                      background: "none",
+                      border: "none",
+                      color: "var(--accent)",
+                      cursor: "pointer",
+                      fontSize: "12px",
+                    }}
                   >
                     <Plus size={14} /> Add Entry
                   </button>
                 </div>
 
                 {experiences.map((exp, idx) => (
-                  <div key={idx} style={{ backgroundColor: "var(--bg-input)", borderRadius: "6px", padding: "14px", display: "flex", flexDirection: "column", gap: "10px", border: "1px solid var(--border-color)" }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px", flex: 1, marginRight: "8px" }}>
+                  <div
+                    key={idx}
+                    style={{
+                      backgroundColor: "var(--bg-input)",
+                      borderRadius: "6px",
+                      padding: "14px",
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: "10px",
+                      border: "1px solid var(--border-color)",
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: "grid",
+                          gridTemplateColumns: "1fr 1fr",
+                          gap: "8px",
+                          flex: 1,
+                          marginRight: "8px",
+                        }}
+                      >
                         <input
                           style={inputStyle}
                           placeholder="Company"
@@ -313,7 +440,9 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
                           style={inputStyle}
                           placeholder="Position"
                           value={exp.position}
-                          onChange={(e) => handleUpdateExperience(idx, { position: e.target.value })}
+                          onChange={(e) =>
+                            handleUpdateExperience(idx, { position: e.target.value })
+                          }
                         />
                       </div>
                       <button onClick={() => handleRemoveExperience(idx)} style={iconBtnStyle}>
@@ -335,7 +464,12 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
                       />
                     </div>
                     <textarea
-                      style={{ ...inputStyle, minHeight: "70px", fontFamily: "inherit", resize: "vertical" }}
+                      style={{
+                        ...inputStyle,
+                        minHeight: "70px",
+                        fontFamily: "inherit",
+                        resize: "vertical",
+                      }}
                       placeholder="Bullet points (one per line)"
                       value={(exp.highlights || []).join("\n")}
                       onChange={(e) =>
@@ -349,26 +483,74 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
               </div>
 
               {/* Education */}
-              <div style={{ display: "flex", flexDirection: "column", gap: "12px", borderTop: "1px solid var(--border-color)", paddingTop: "16px" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <span style={{ fontSize: "14px", fontWeight: 600, color: "var(--text-primary)" }}>Education</span>
+              <div
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "12px",
+                  borderTop: "1px solid var(--border-color)",
+                  paddingTop: "16px",
+                }}
+              >
+                <div
+                  style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}
+                >
+                  <span style={{ fontSize: "14px", fontWeight: 600, color: "var(--text-primary)" }}>
+                    Education
+                  </span>
                   <button
                     onClick={handleAddEducation}
-                    style={{ display: "flex", alignItems: "center", gap: "4px", background: "none", border: "none", color: "var(--accent)", cursor: "pointer", fontSize: "12px" }}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "4px",
+                      background: "none",
+                      border: "none",
+                      color: "var(--accent)",
+                      cursor: "pointer",
+                      fontSize: "12px",
+                    }}
                   >
                     <Plus size={14} /> Add Entry
                   </button>
                 </div>
 
                 {educations.map((edu, idx) => (
-                  <div key={idx} style={{ backgroundColor: "var(--bg-input)", borderRadius: "6px", padding: "14px", display: "flex", flexDirection: "column", gap: "10px", border: "1px solid var(--border-color)" }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px", flex: 1, marginRight: "8px" }}>
+                  <div
+                    key={idx}
+                    style={{
+                      backgroundColor: "var(--bg-input)",
+                      borderRadius: "6px",
+                      padding: "14px",
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: "10px",
+                      border: "1px solid var(--border-color)",
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: "grid",
+                          gridTemplateColumns: "1fr 1fr",
+                          gap: "8px",
+                          flex: 1,
+                          marginRight: "8px",
+                        }}
+                      >
                         <input
                           style={inputStyle}
                           placeholder="Institution"
                           value={edu.institution}
-                          onChange={(e) => handleUpdateEducation(idx, { institution: e.target.value })}
+                          onChange={(e) =>
+                            handleUpdateEducation(idx, { institution: e.target.value })
+                          }
                         />
                         <input
                           style={inputStyle}
@@ -388,7 +570,12 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
                       onChange={(e) => handleUpdateEducation(idx, { date: e.target.value })}
                     />
                     <textarea
-                      style={{ ...inputStyle, minHeight: "50px", fontFamily: "inherit", resize: "vertical" }}
+                      style={{
+                        ...inputStyle,
+                        minHeight: "50px",
+                        fontFamily: "inherit",
+                        resize: "vertical",
+                      }}
                       placeholder="Highlights (one per line, optional)"
                       value={(edu.highlights || []).join("\n")}
                       onChange={(e) =>
@@ -403,14 +590,29 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
             </div>
           )}
 
-          {activeTab === "Design" && (
-            <DesignEditor model={model} onChange={onChange} />
-          )}
+          {activeTab === "Design" && <DesignEditor model={model} onChange={onChange} />}
 
           {activeTab === "Locale" && (
-            <div style={{ maxWidth: "640px", margin: "0 auto", display: "flex", flexDirection: "column", gap: "20px" }}>
+            <div
+              style={{
+                maxWidth: "640px",
+                margin: "0 auto",
+                display: "flex",
+                flexDirection: "column",
+                gap: "20px",
+              }}
+            >
               <div>
-                <label style={{ fontSize: "12px", color: "var(--text-secondary)", display: "block", marginBottom: "6px" }}>Language</label>
+                <label
+                  style={{
+                    fontSize: "12px",
+                    color: "var(--text-secondary)",
+                    display: "block",
+                    marginBottom: "6px",
+                  }}
+                >
+                  Language
+                </label>
                 <select
                   style={{ ...inputStyle, width: "100%" }}
                   value={String((model.locale as any)?.language || "english")}
@@ -424,8 +626,18 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
                 </select>
               </div>
 
-              <div style={{ display: "flex", flexDirection: "column", gap: "12px", borderTop: "1px solid var(--border-color)", paddingTop: "16px" }}>
-                <div style={{ fontSize: "13px", fontWeight: 600, color: "var(--text-primary)" }}>Terms</div>
+              <div
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "12px",
+                  borderTop: "1px solid var(--border-color)",
+                  paddingTop: "16px",
+                }}
+              >
+                <div style={{ fontSize: "13px", fontWeight: 600, color: "var(--text-primary)" }}>
+                  Terms
+                </div>
                 <Field
                   label="Last Updated"
                   value={String((model.locale as any)?.last_updated ?? "Last updated in")}
@@ -462,39 +674,87 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
                 </div>
               </div>
 
-              <div style={{ display: "flex", flexDirection: "column", gap: "12px", borderTop: "1px solid var(--border-color)", paddingTop: "16px" }}>
-                <div style={{ fontSize: "13px", fontWeight: 600, color: "var(--text-primary)" }}>Phrases</div>
+              <div
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "12px",
+                  borderTop: "1px solid var(--border-color)",
+                  paddingTop: "16px",
+                }}
+              >
+                <div style={{ fontSize: "13px", fontWeight: 600, color: "var(--text-primary)" }}>
+                  Phrases
+                </div>
                 <div>
                   <Field
                     label="Degree with Area"
-                    value={String((model.locale as any)?.phrases?.degree_with_area ?? "DEGREE in AREA")}
+                    value={String(
+                      (model.locale as any)?.phrases?.degree_with_area ?? "DEGREE in AREA",
+                    )}
                     onChange={(v) =>
                       updateLocale({
                         phrases: {
-                          ...((model.locale as any)?.phrases || {}),
+                          ...(model.locale as any)?.phrases,
                           degree_with_area: v,
                         },
                       })
                     }
                   />
-                  <span style={{ fontSize: "11px", color: "var(--text-secondary)", marginTop: "4px", display: "block" }}>
+                  <span
+                    style={{
+                      fontSize: "11px",
+                      color: "var(--text-secondary)",
+                      marginTop: "4px",
+                      display: "block",
+                    }}
+                  >
                     Use DEGREE and AREA as placeholders
                   </span>
                 </div>
               </div>
 
-              <div style={{ display: "flex", flexDirection: "column", gap: "12px", borderTop: "1px solid var(--border-color)", paddingTop: "16px" }}>
-                <div style={{ fontSize: "13px", fontWeight: 600, color: "var(--text-primary)" }}>Month Abbreviations</div>
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "10px" }}>
+              <div
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "12px",
+                  borderTop: "1px solid var(--border-color)",
+                  paddingTop: "16px",
+                }}
+              >
+                <div style={{ fontSize: "13px", fontWeight: 600, color: "var(--text-primary)" }}>
+                  Month Abbreviations
+                </div>
+                <div
+                  style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "10px" }}
+                >
                   {MONTH_NAMES.map((month, idx) => {
-                    const currentAbbrs =
-                      ((model.locale as any)?.month_abbreviations as string[]) || [
-                        "Jan", "Feb", "Mar", "Apr", "May", "June",
-                        "July", "Aug", "Sept", "Oct", "Nov", "Dec",
-                      ];
+                    const currentAbbrs = ((model.locale as any)
+                      ?.month_abbreviations as string[]) || [
+                      "Jan",
+                      "Feb",
+                      "Mar",
+                      "Apr",
+                      "May",
+                      "June",
+                      "July",
+                      "Aug",
+                      "Sept",
+                      "Oct",
+                      "Nov",
+                      "Dec",
+                    ];
                     return (
                       <div key={month}>
-                        <label style={{ fontSize: "11px", color: "var(--text-secondary)", display: "block", marginBottom: "4px" }}>
+                        <label
+                          style={{
+                            fontSize: "11px",
+                            color: "var(--text-secondary)",
+                            display: "block",
+                            marginBottom: "4px",
+                          }}
+                        >
                           {month}
                         </label>
                         <input
@@ -515,8 +775,18 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
           )}
 
           {activeTab === "Settings" && (
-            <div style={{ maxWidth: "640px", margin: "0 auto", display: "flex", flexDirection: "column", gap: "20px" }}>
-              <div style={{ fontSize: "14px", fontWeight: 600, color: "var(--text-primary)" }}>General Settings</div>
+            <div
+              style={{
+                maxWidth: "640px",
+                margin: "0 auto",
+                display: "flex",
+                flexDirection: "column",
+                gap: "20px",
+              }}
+            >
+              <div style={{ fontSize: "14px", fontWeight: 600, color: "var(--text-primary)" }}>
+                General Settings
+              </div>
               <Field
                 label="Current Date"
                 value={String((model.settings as any)?.current_date ?? "today")}
@@ -530,8 +800,18 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
                 placeholder="NAME - CV"
               />
 
-              <div style={{ display: "flex", flexDirection: "column", gap: "8px", borderTop: "1px solid var(--border-color)", paddingTop: "16px" }}>
-                <label style={{ fontSize: "12px", color: "var(--text-secondary)" }}>Bold Keywords</label>
+              <div
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "8px",
+                  borderTop: "1px solid var(--border-color)",
+                  paddingTop: "16px",
+                }}
+              >
+                <label style={{ fontSize: "12px", color: "var(--text-secondary)" }}>
+                  Bold Keywords
+                </label>
                 <div style={{ display: "flex", gap: "8px" }}>
                   <input
                     style={inputStyle}
@@ -581,10 +861,17 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
                       {kw}
                       <button
                         onClick={() => {
-                          const current = ((model.settings as any)?.bold_keywords as string[]) || [];
+                          const current =
+                            ((model.settings as any)?.bold_keywords as string[]) || [];
                           updateSettings({ bold_keywords: current.filter((_, idx) => idx !== i) });
                         }}
-                        style={{ background: "none", border: "none", cursor: "pointer", padding: 0, color: "var(--text-secondary)" }}
+                        style={{
+                          background: "none",
+                          border: "none",
+                          cursor: "pointer",
+                          padding: 0,
+                          color: "var(--text-secondary)",
+                        }}
                       >
                         <X size={12} />
                       </button>
@@ -600,14 +887,23 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
   );
 };
 
-const Field: React.FC<{ label: string; value: string; onChange: (v: string) => void; placeholder?: string }> = ({
-  label,
-  value,
-  onChange,
-  placeholder,
-}) => (
+const Field: React.FC<{
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  placeholder?: string;
+}> = ({ label, value, onChange, placeholder }) => (
   <div>
-    <label style={{ fontSize: "12px", color: "var(--text-secondary)", display: "block", marginBottom: "4px" }}>{label}</label>
+    <label
+      style={{
+        fontSize: "12px",
+        color: "var(--text-secondary)",
+        display: "block",
+        marginBottom: "4px",
+      }}
+    >
+      {label}
+    </label>
     <input
       type="text"
       style={inputStyle}

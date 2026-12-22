@@ -7,8 +7,16 @@ export interface SelectOption {
 export const THEME_OPTIONS: SelectOption[] = [
   { value: "classic", label: "Classic", description: "Timeless clean two-column layout" },
   { value: "ember", label: "Ember", description: "Warm modern aesthetic with clean typography" },
-  { value: "engineeringclassic", label: "Engineering Classic", description: "Dense traditional technical resume" },
-  { value: "engineeringresumes", label: "Engineering Resumes", description: "Standard r/EngineeringResumes layout" },
+  {
+    value: "engineeringclassic",
+    label: "Engineering Classic",
+    description: "Dense traditional technical resume",
+  },
+  {
+    value: "engineeringresumes",
+    label: "Engineering Resumes",
+    description: "Standard r/EngineeringResumes layout",
+  },
   { value: "harvard", label: "Harvard", description: "Formal academic & executive styling" },
   { value: "ink", label: "Ink", description: "Minimalist high-contrast print design" },
   { value: "moderncv", label: "ModernCV", description: "Popular LaTeX-inspired layout" },
@@ -62,8 +70,18 @@ export const LANGUAGE_OPTIONS: SelectOption[] = [
 ];
 
 export const MONTH_NAMES = [
-  "January", "February", "March", "April", "May", "June",
-  "July", "August", "September", "October", "November", "December"
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
 ];
 
 export const STARTER_TEMPLATE_YAML = `cv:
@@ -99,5 +117,3 @@ export const STARTER_TEMPLATE_YAML = `cv:
 design:
   theme: classic
 `;
-
-

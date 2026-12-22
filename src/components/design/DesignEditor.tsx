@@ -55,7 +55,7 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({ model, onChange }) =
       design: {
         ...model.design,
         [key]: {
-          ...((model.design as any)?.[key] || {}),
+          ...(model.design as any)?.[key],
           ...patch,
         },
       },
@@ -69,7 +69,7 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({ model, onChange }) =
   const updateConnections = (patch: Record<string, any>) => {
     updateDeep("header", {
       connections: {
-        ...(design.header?.connections || {}),
+        ...design.header?.connections,
         ...patch,
       },
     });
@@ -78,13 +78,16 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({ model, onChange }) =
   const updateHighlights = (patch: Record<string, any>) => {
     updateDeep("entries", {
       highlights: {
-        ...(design.entries?.highlights || {}),
+        ...design.entries?.highlights,
         ...patch,
       },
     });
   };
 
-  const updateTypographySub = (subKey: "bold" | "small_caps" | "font_family" | "font_size", patch: Record<string, any>) => {
+  const updateTypographySub = (
+    subKey: "bold" | "small_caps" | "font_family" | "font_size",
+    patch: Record<string, any>,
+  ) => {
     const currentTypo = (model.design as any)?.typography || {};
     onChange({
       ...model,
@@ -93,7 +96,7 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({ model, onChange }) =
         typography: {
           ...currentTypo,
           [subKey]: {
-            ...(currentTypo[subKey] || {}),
+            ...currentTypo[subKey],
             ...patch,
           },
         },
@@ -105,7 +108,7 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({ model, onChange }) =
   const currentTheme = String(design.theme || "classic");
   const currentThemeIdx = Math.max(
     0,
-    THEME_OPTIONS.findIndex((t) => t.value === currentTheme)
+    THEME_OPTIONS.findIndex((t) => t.value === currentTheme),
   );
 
   const handlePrevTheme = () => {
@@ -121,12 +124,11 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({ model, onChange }) =
   const typo = design.typography || {};
 
   // Font carousel selector helper
-  const renderFontCycle = (
-    label: string,
-    val: string,
-    onSet: (v: string) => void
-  ) => {
-    const idx = Math.max(0, FONT_OPTIONS.findIndex((f) => f.value === val));
+  const renderFontCycle = (label: string, val: string, onSet: (v: string) => void) => {
+    const idx = Math.max(
+      0,
+      FONT_OPTIONS.findIndex((f) => f.value === val),
+    );
     return (
       <div style={rowStyle}>
         <span style={labelStyle}>{label}</span>
@@ -141,7 +143,9 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({ model, onChange }) =
           >
             <ChevronLeft size={16} />
           </button>
-          <span style={{ fontSize: "13px", fontWeight: 500, minWidth: "110px", textAlign: "center" }}>
+          <span
+            style={{ fontSize: "13px", fontWeight: 500, minWidth: "110px", textAlign: "center" }}
+          >
             {FONT_OPTIONS[idx]?.value || val || "Source Sans 3"}
           </span>
           <button
@@ -160,7 +164,15 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({ model, onChange }) =
   };
 
   return (
-    <div style={{ maxWidth: "640px", margin: "0 auto", display: "flex", flexDirection: "column", gap: "24px" }}>
+    <div
+      style={{
+        maxWidth: "640px",
+        margin: "0 auto",
+        display: "flex",
+        flexDirection: "column",
+        gap: "24px",
+      }}
+    >
       {/* 1. Theme Header Bar */}
       <div style={rowStyle}>
         <span style={{ fontSize: "13px", color: "var(--text-secondary)" }}>Theme</span>
@@ -168,7 +180,15 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({ model, onChange }) =
           <button type="button" onClick={handlePrevTheme} style={navArrowBtn}>
             <ChevronLeft size={16} />
           </button>
-          <span style={{ fontSize: "13px", fontWeight: 600, color: "var(--text-primary)", minWidth: "150px", textAlign: "center" }}>
+          <span
+            style={{
+              fontSize: "13px",
+              fontWeight: 600,
+              color: "var(--text-primary)",
+              minWidth: "150px",
+              textAlign: "center",
+            }}
+          >
             {THEME_OPTIONS[currentThemeIdx]?.label || currentTheme}
           </span>
           <button type="button" onClick={handleNextTheme} style={navArrowBtn}>
@@ -187,14 +207,19 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({ model, onChange }) =
               { id: "a4", label: "A4" },
               { id: "us-letter", label: "US Letter" },
             ].map(({ id, label }) => {
-              const currentSize = design.page?.size || (design.page_size === "a4" ? "a4" : "us-letter");
+              const currentSize =
+                design.page?.size || (design.page_size === "a4" ? "a4" : "us-letter");
               const isSelected = currentSize === id;
               return (
                 <button
                   key={id}
                   type="button"
                   onClick={() => updateDeep("page", { size: id })}
-                  style={{ ...segmentedButtonStyle(isSelected), padding: "4px 10px", fontWeight: isSelected ? 600 : 400 }}
+                  style={{
+                    ...segmentedButtonStyle(isSelected),
+                    padding: "4px 10px",
+                    fontWeight: isSelected ? 600 : 400,
+                  }}
                 >
                   {label}
                 </button>
@@ -317,7 +342,12 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({ model, onChange }) =
                   key={align.id}
                   type="button"
                   onClick={() => updateTypography({ alignment: align.id })}
-                  style={{ ...segmentedButtonStyle(isSelected), display: "flex", alignItems: "center", gap: "4px" }}
+                  style={{
+                    ...segmentedButtonStyle(isSelected),
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "4px",
+                  }}
                 >
                   {align.icon}
                   {align.label}
@@ -354,19 +384,19 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({ model, onChange }) =
       <div>
         <div style={sectionTitleStyle}>FONT FAMILY</div>
         {renderFontCycle("Body", typo.font_family?.body || "Roboto", (v) =>
-          updateTypographySub("font_family", { body: v })
+          updateTypographySub("font_family", { body: v }),
         )}
         {renderFontCycle("Name", typo.font_family?.name || "Roboto", (v) =>
-          updateTypographySub("font_family", { name: v })
+          updateTypographySub("font_family", { name: v }),
         )}
         {renderFontCycle("Headline", typo.font_family?.headline || "Roboto", (v) =>
-          updateTypographySub("font_family", { headline: v })
+          updateTypographySub("font_family", { headline: v }),
         )}
         {renderFontCycle("Connections", typo.font_family?.connections || "Roboto", (v) =>
-          updateTypographySub("font_family", { connections: v })
+          updateTypographySub("font_family", { connections: v }),
         )}
         {renderFontCycle("Section Titles", typo.font_family?.section_titles || "Roboto", (v) =>
-          updateTypographySub("font_family", { section_titles: v })
+          updateTypographySub("font_family", { section_titles: v }),
         )}
       </div>
 
@@ -415,7 +445,9 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({ model, onChange }) =
         <div style={sectionTitleStyle}>SMALL CAPS</div>
         {(["name", "headline", "connections", "section_titles"] as const).map((field) => (
           <div key={field} style={rowStyle}>
-            <span style={labelStyle}>{field.replace("_", " ").replace(/\b\w/g, (c) => c.toUpperCase())}</span>
+            <span style={labelStyle}>
+              {field.replace("_", " ").replace(/\b\w/g, (c) => c.toUpperCase())}
+            </span>
             <ToggleSwitch
               checked={Boolean(typo.small_caps?.[field] ?? false)}
               onChange={(v) => updateTypographySub("small_caps", { [field]: v })}
@@ -426,9 +458,13 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({ model, onChange }) =
         <div style={{ ...sectionTitleStyle, marginTop: "16px" }}>BOLD</div>
         {(["name", "headline", "connections", "section_titles"] as const).map((field) => (
           <div key={field} style={rowStyle}>
-            <span style={labelStyle}>{field.replace("_", " ").replace(/\b\w/g, (c) => c.toUpperCase())}</span>
+            <span style={labelStyle}>
+              {field.replace("_", " ").replace(/\b\w/g, (c) => c.toUpperCase())}
+            </span>
             <ToggleSwitch
-              checked={Boolean(typo.bold?.[field] ?? (field === "name" || field === "section_titles"))}
+              checked={Boolean(
+                typo.bold?.[field] ?? (field === "name" || field === "section_titles"),
+              )}
               onChange={(v) => updateTypographySub("bold", { [field]: v })}
             />
           </div>
@@ -495,7 +531,11 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({ model, onChange }) =
                   key={pos}
                   type="button"
                   onClick={() => updateDeep("header", { photo_position: pos })}
-                  style={{ ...segmentedButtonStyle(isSelected), padding: "4px 10px", fontWeight: isSelected ? 600 : 400 }}
+                  style={{
+                    ...segmentedButtonStyle(isSelected),
+                    padding: "4px 10px",
+                    fontWeight: isSelected ? 600 : 400,
+                  }}
                 >
                   {pos.charAt(0).toUpperCase() + pos.slice(1)}
                 </button>
@@ -555,7 +595,10 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({ model, onChange }) =
                   key={id}
                   type="button"
                   onClick={() => updateConnections({ phone_number_format: id })}
-                  style={{ ...segmentedButtonStyle(isSelected), fontWeight: isSelected ? 600 : 400 }}
+                  style={{
+                    ...segmentedButtonStyle(isSelected),
+                    fontWeight: isSelected ? 600 : 400,
+                  }}
                 >
                   {label}
                 </button>
@@ -580,14 +623,24 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({ model, onChange }) =
         <div style={rowStyle}>
           <span style={labelStyle}>Display URLs Instead of Usernames</span>
           <ToggleSwitch
-            checked={Boolean(design.header?.connections?.display_urls_instead_of_usernames ?? false)}
+            checked={Boolean(
+              design.header?.connections?.display_urls_instead_of_usernames ?? false,
+            )}
             onChange={(v) => updateConnections({ display_urls_instead_of_usernames: v })}
           />
         </div>
         <div style={rowStyle}>
           <span style={labelStyle}>Separator</span>
           <input
-            style={{ width: "40px", textAlign: "center", border: "1px solid var(--border-color)", borderRadius: "4px", background: "transparent", color: "var(--text-primary)", padding: "2px" }}
+            style={{
+              width: "40px",
+              textAlign: "center",
+              border: "1px solid var(--border-color)",
+              borderRadius: "4px",
+              background: "transparent",
+              color: "var(--text-primary)",
+              padding: "2px",
+            }}
             value={design.header?.connections?.separator ?? "|"}
             onChange={(e) => updateConnections({ separator: e.target.value })}
           />
@@ -633,7 +686,8 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({ model, onChange }) =
                 <span style={labelStyle}>Style</span>
                 <div style={{ display: "flex", gap: "4px", flexWrap: "wrap" }}>
                   {SECTION_TITLE_STYLES.map((st) => {
-                    const isSelected = (design.section_titles?.type || "with_partial_line") === st.id;
+                    const isSelected =
+                      (design.section_titles?.type || "with_partial_line") === st.id;
                     return (
                       <button
                         key={st.id}
@@ -734,7 +788,9 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({ model, onChange }) =
                     value={design.templates?.footer || "*NAME -- PAGE_NUMBER/TOTAL_PAGES*"}
                     onChange={(e) => updateDeep("templates", { footer: e.target.value })}
                   />
-                  <span style={subHintStyle}>Placeholders: NAME, PAGE_NUMBER, TOTAL_PAGES, CURRENT_DATE</span>
+                  <span style={subHintStyle}>
+                    Placeholders: NAME, PAGE_NUMBER, TOTAL_PAGES, CURRENT_DATE
+                  </span>
                 </div>
                 <div>
                   <span style={labelStyle}>Top Note</span>
@@ -752,7 +808,9 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({ model, onChange }) =
                     value={design.templates?.single_date || "MONTH_ABBREVIATION YEAR"}
                     onChange={(e) => updateDeep("templates", { single_date: e.target.value })}
                   />
-                  <span style={subHintStyle}>Placeholders: MONTH_NAME, MONTH_ABBREVIATION, YEAR</span>
+                  <span style={subHintStyle}>
+                    Placeholders: MONTH_NAME, MONTH_ABBREVIATION, YEAR
+                  </span>
                 </div>
                 <div>
                   <span style={labelStyle}>Date Range</span>
@@ -831,7 +889,9 @@ function segmentedButtonStyle(active: boolean, bordered = false): React.CSSPrope
     padding: "4px 8px",
     borderRadius: "4px",
     border: bordered
-      ? active ? "1px solid var(--accent)" : "1px solid var(--border-color)"
+      ? active
+        ? "1px solid var(--accent)"
+        : "1px solid var(--border-color)"
       : "none",
     background: active ? "var(--accent-subtle)" : "transparent",
     color: active ? "var(--accent)" : bordered ? "var(--text-primary)" : "var(--text-secondary)",
