@@ -1,4 +1,7 @@
-import React, { useRef } from "react";
+import React, { useId, useRef, useState } from "react";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
 import { rgbToHex, hexToRgb } from "../../utils/designFormatters";
 
 interface ColorPickerFieldProps {
@@ -7,63 +10,73 @@ interface ColorPickerFieldProps {
   onChange: (val: string) => void;
 }
 
+const HEX_PATTERN = /^#?([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
+
 export const ColorPickerField: React.FC<ColorPickerFieldProps> = ({
   label,
   value = "rgb(0, 0, 0)",
   onChange,
 }) => {
   const inputRef = useRef<HTMLInputElement>(null);
+  const textInputId = useId();
   const hex = rgbToHex(value);
+  const [draft, setDraft] = useState<string | null>(null);
 
-  const handleHexChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handlePickerChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setDraft(null);
     onChange(hexToRgb(e.target.value));
   };
 
+  const handleTextChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const next = e.target.value;
+    setDraft(next);
+    if (HEX_PATTERN.test(next.trim())) {
+      onChange(hexToRgb(next.trim()));
+    }
+  };
+
+  const handleTextBlur = () => {
+    setDraft(null);
+  };
+
   return (
-    <div
-      style={{
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
-        padding: "8px 0",
-        borderBottom: "1px solid var(--border-color)",
-      }}
-    >
-      <span style={{ fontSize: "13px", color: "var(--text-secondary)" }}>{label}</span>
-      <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-        <button
-          type="button"
-          onClick={() => inputRef.current?.click()}
-          style={{
-            width: "18px",
-            height: "18px",
-            borderRadius: "50%",
-            backgroundColor: hex,
-            border: "1px solid var(--border-color)",
-            cursor: "pointer",
-            padding: 0,
-            outline: "none",
-          }}
-          title={`Click to pick color (${value})`}
+    <div className="flex items-center justify-between gap-3 py-2 border-b border-border last:border-b-0">
+      <Label htmlFor={textInputId} className="text-[13px] font-normal text-muted-foreground">
+        {label}
+      </Label>
+      <div className="flex items-center gap-2 shrink-0">
+        <div className="relative flex items-center">
+          <Button
+            type="button"
+            variant="outline"
+            size="icon-xs"
+            onClick={() => inputRef.current?.click()}
+            title={`Pick color (${value})`}
+            aria-label={`Pick ${label} color, current ${value}`}
+            className="size-6 rounded-full p-0 border-border shadow-xs cursor-pointer"
+            style={{ backgroundColor: hex }}
+          />
+          <input
+            ref={inputRef}
+            type="color"
+            value={hex}
+            onChange={handlePickerChange}
+            tabIndex={-1}
+            aria-hidden="true"
+            className="sr-only"
+          />
+        </div>
+        <Input
+          id={textInputId}
+          type="text"
+          value={draft ?? hex}
+          onChange={handleTextChange}
+          onBlur={handleTextBlur}
+          title={value}
+          aria-label={`${label} hex color`}
+          spellCheck={false}
+          className="h-7 w-[82px] px-2 font-mono text-xs text-right tabular-nums"
         />
-        <input
-          ref={inputRef}
-          type="color"
-          value={hex}
-          onChange={handleHexChange}
-          style={{ position: "absolute", opacity: 0, pointerEvents: "none", width: 0, height: 0 }}
-        />
-        <span
-          style={{
-            fontFamily: "monospace",
-            fontSize: "12px",
-            color: "var(--text-primary)",
-            minWidth: "125px",
-            textAlign: "right",
-          }}
-        >
-          {value}
-        </span>
       </div>
     </div>
   );

@@ -1,4 +1,12 @@
 import React from "react";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { parseDimension, formatDimension, VALID_UNITS } from "../../utils/designFormatters";
 
 interface DimensionInputProps {
@@ -15,59 +23,40 @@ export const DimensionInput: React.FC<DimensionInputProps> = ({
   const parsed = parseDimension(value);
 
   const handleValueChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const val = e.target.value;
-    onChange(formatDimension(val, parsed.unit));
+    onChange(formatDimension(e.target.value, parsed.unit));
   };
 
-  const handleUnitChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const unit = e.target.value;
+  const handleUnitChange = (unit: string | null) => {
+    if (!unit) return;
     onChange(formatDimension(parsed.value, unit));
   };
 
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-      <input
+    <div className="flex items-center gap-1.5 shrink-0">
+      <Input
         type="number"
         step="0.01"
         value={parsed.value}
         onChange={handleValueChange}
-        style={{
-          width: "56px",
-          textAlign: "right",
-          background: "transparent",
-          border: "none",
-          borderBottom: "1px solid var(--border-color)",
-          color: "var(--text-primary)",
-          fontSize: "13px",
-          fontWeight: 500,
-          padding: "2px 4px",
-          outline: "none",
-        }}
+        aria-label="Dimension value"
+        className="h-7 w-[68px] px-2 text-right text-xs font-medium tabular-nums"
       />
-      <select
-        value={parsed.unit}
-        onChange={handleUnitChange}
-        style={{
-          background: "transparent",
-          border: "none",
-          color: "var(--text-primary)",
-          fontSize: "13px",
-          fontWeight: 500,
-          cursor: "pointer",
-          outline: "none",
-          padding: "2px 0",
-        }}
-      >
-        {allowedUnits.map((u) => (
-          <option
-            key={u}
-            value={u}
-            style={{ background: "var(--bg-card)", color: "var(--text-primary)" }}
-          >
-            {u}
-          </option>
-        ))}
-      </select>
+      <Select value={parsed.unit} onValueChange={handleUnitChange}>
+        <SelectTrigger
+          size="sm"
+          aria-label="Dimension unit"
+          className="w-[62px] text-xs font-medium"
+        >
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent align="end" alignItemWithTrigger={false} className="min-w-[68px]">
+          {allowedUnits.map((u) => (
+            <SelectItem key={u} value={u} className="text-xs">
+              {u}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
     </div>
   );
 };
