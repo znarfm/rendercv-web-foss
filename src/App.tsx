@@ -309,7 +309,8 @@ export default function App() {
         {pdfUrl ? (
           <PdfPreview
             pdfUrl={pdfUrl}
-            viewParam={fitWidth ? "view=FitH" : `zoom=${zoom}`}
+            zoom={zoom}
+            fitWidth={fitWidth}
             onReleaseUrl={releasePdfUrl}
           />
         ) : (
@@ -323,6 +324,38 @@ export default function App() {
             ) : (
               <span>No preview available</span>
             )}
+          </div>
+        )}
+
+        {pdfUrl && (
+          <div className="absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 touch-manipulation items-center gap-0.5 rounded-full border border-border bg-card/90 p-1 shadow-lg backdrop-blur sm:hidden">
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Zoom out"
+              onClick={zoomOut}
+              className="size-10 rounded-full"
+            >
+              <Minus className="size-4" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-label="Fit width"
+              onClick={resetZoom}
+              className="h-10 min-w-16 rounded-full px-3 text-xs font-semibold tabular-nums"
+            >
+              {fitWidth ? "Fit" : `${zoom}%`}
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Zoom in"
+              onClick={zoomIn}
+              className="size-10 rounded-full"
+            >
+              <Plus className="size-4" />
+            </Button>
           </div>
         )}
       </div>
