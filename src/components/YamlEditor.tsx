@@ -4,6 +4,7 @@ import editorWorker from "monaco-editor/editor/editor.worker?worker";
 import "monaco-editor/languages/definitions/yaml/register";
 import { configureMonacoYaml } from "monaco-yaml";
 import YamlWorker from "monaco-yaml/yaml.worker?worker";
+import { Spinner } from "@/components/ui/spinner";
 
 const RENDERCV_SCHEMA_URL =
   "https://raw.githubusercontent.com/rendercv/rendercv/refs/tags/v2.8/schema.json";
@@ -56,20 +57,28 @@ export default function YamlEditor({ value, theme, path, onChange }: YamlEditorP
   ensureMonacoYamlConfigured();
 
   return (
-    <Editor
-      height="100%"
-      path={path}
-      defaultLanguage="yaml"
-      theme={theme}
-      value={value}
-      onChange={onChange}
-      options={{
-        minimap: { enabled: false },
-        fontSize: 13,
-        wordWrap: "on",
-        scrollBeyondLastLine: false,
-        tabSize: 2,
-      }}
-    />
+    <div className="relative h-full min-h-0 w-full overflow-hidden bg-card">
+      <Editor
+        height="100%"
+        path={path}
+        defaultLanguage="yaml"
+        theme={theme}
+        value={value}
+        onChange={onChange}
+        loading={
+          <div className="flex h-full items-center justify-center gap-2 text-sm text-muted-foreground">
+            <Spinner />
+            <span>Loading YAML editor...</span>
+          </div>
+        }
+        options={{
+          minimap: { enabled: false },
+          fontSize: 13,
+          wordWrap: "on",
+          scrollBeyondLastLine: false,
+          tabSize: 2,
+        }}
+      />
+    </div>
   );
 }

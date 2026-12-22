@@ -1,12 +1,57 @@
 import React, { useState, Suspense, lazy } from "react";
+import { Plus, Trash2, X } from "lucide-react";
 
-const YamlEditor = lazy(() => import("./YamlEditor"));
 import type { RenderCVFormModel, RenderCVSocial, EditorTab } from "../utils/yamlAdapter";
 import { getTabYaml, updateModelFromTabYaml } from "../utils/yamlAdapter";
 import { SOCIAL_PLATFORM_OPTIONS, LANGUAGE_OPTIONS, MONTH_NAMES } from "../config/options";
-import { Plus, Trash2, X } from "lucide-react";
 import { DesignEditor } from "./design/DesignEditor";
 import { SectionEditor } from "./SectionEditor";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Separator } from "@/components/ui/separator";
+import { Spinner } from "@/components/ui/spinner";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+
+const YamlEditor = lazy(() => import("./YamlEditor"));
+
+const EDITOR_TABS: readonly EditorTab[] = ["CV", "Design", "Locale", "Settings"];
+const DEFAULT_MONTH_ABBRS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "June",
+  "July",
+  "Aug",
+  "Sept",
+  "Oct",
+  "Nov",
+  "Dec",
+];
+const EMPTY_STYLE: React.CSSProperties = {};
+
+function str(val: unknown, fallback = ""): string {
+  return typeof val === "string" || typeof val === "number" ? String(val) : fallback;
+}
 
 interface VisualEditorProps {
   model: RenderCVFormModel;
@@ -75,31 +120,39 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
     });
   };
 
+  const localeRecord = (model.locale ?? {}) as Record<string, unknown>;
+  const settingsRecord = (model.settings ?? {}) as Record<string, unknown>;
+  const phrasesRecord = (localeRecord.phrases ?? {}) as Record<string, unknown>;
+  const boldKeywords = Array.isArray(settingsRecord.bold_keywords)
+    ? (settingsRecord.bold_keywords as string[])
+    : [];
+  const monthAbbrs = Array.isArray(localeRecord.month_abbreviations)
+    ? (localeRecord.month_abbreviations as string[])
+    : DEFAULT_MONTH_ABBRS;
+  const socialNetworks = model.cv.social_networks || [];
+
   const handleAddKeyword = () => {
     const kw = newKeyword.trim();
     if (!kw) return;
-    const current = ((model.settings as any)?.bold_keywords as string[]) || [];
-    if (!current.includes(kw)) {
-      updateSettings({ bold_keywords: [...current, kw] });
+    if (!boldKeywords.includes(kw)) {
+      updateSettings({ bold_keywords: [...boldKeywords, kw] });
     }
     setNewKeyword("");
   };
 
-  // Social
   const handleAddSocial = () => {
-    const list = [...(model.cv.social_networks || []), { network: "GitHub", username: "" }];
+    const list = [...socialNetworks, { network: "GitHub", username: "" }];
     updateCv({ social_networks: list });
   };
 
   const handleUpdateSocial = (index: number, updated: Partial<RenderCVSocial>) => {
-    const list = [...(model.cv.social_networks || [])];
+    const list = [...socialNetworks];
     list[index] = { ...list[index], ...updated };
     updateCv({ social_networks: list });
   };
 
   const handleRemoveSocial = (index: number) => {
-    const list = (model.cv.social_networks || []).filter((_, i) => i !== index);
-    updateCv({ social_networks: list });
+    updateCv({ social_networks: socialNetworks.filter((_, i) => i !== index) });
   };
 
   const customConnections =
@@ -132,55 +185,29 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
   };
 
   return (
-    <div
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        height: "100%",
-        backgroundColor: "var(--bg-card)",
-      }}
+    <Tabs
+      value={activeTab}
+      onValueChange={(value) => onTabChange(value as EditorTab)}
+      className="flex h-full min-h-0 flex-col gap-0 bg-card"
     >
-      {/* Sub Tabs Pill Navigation (CV | Design | Locale | Settings) */}
-      <div
-        style={{
-          display: "flex",
-          gap: "6px",
-          padding: "12px 20px",
-          borderBottom: "1px solid var(--border-color)",
-          background: "var(--bg-page)",
-        }}
-      >
-        {(["CV", "Design", "Locale", "Settings"] as const).map((tab) => {
-          const isActive = activeTab === tab;
-          return (
-            <button
-              key={tab}
-              onClick={() => onTabChange(tab)}
-              style={{
-                padding: "6px 16px",
-                borderRadius: "20px",
-                background: isActive ? "var(--bg-input)" : "transparent",
-                border: "1px solid",
-                borderColor: isActive ? "var(--border-color)" : "transparent",
-                color: isActive ? "var(--text-primary)" : "var(--text-secondary)",
-                fontWeight: isActive ? 600 : 500,
-                fontSize: "13px",
-                cursor: "pointer",
-                transition: "all 0.15s ease",
-              }}
-            >
+      {/* Sub Tabs Navigation (CV | Design | Locale | Settings) */}
+      <div className="shrink-0 border-b border-border bg-background px-4 py-2.5 sm:px-6">
+        <TabsList className="h-9 w-full sm:w-fit">
+          {EDITOR_TABS.map((tab) => (
+            <TabsTrigger key={tab} value={tab} className="min-h-8 px-3 sm:px-4">
               {tab}
-            </button>
-          );
-        })}
+            </TabsTrigger>
+          ))}
+        </TabsList>
       </div>
 
       {viewMode === "yaml" ? (
-        <div style={{ flex: 1, position: "relative" }}>
+        <div className="relative min-h-0 flex-1">
           <Suspense
             fallback={
-              <div style={{ padding: "20px", color: "var(--text-secondary)", fontSize: "13px" }}>
-                Loading YAML editor...
+              <div className="flex h-full items-center justify-center gap-2 p-5 text-sm text-muted-foreground">
+                <Spinner />
+                <span>Loading YAML editor...</span>
               </div>
             }
           >
@@ -193,531 +220,539 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
           </Suspense>
         </div>
       ) : (
-        <div style={{ flex: 1, overflowY: "auto", padding: "24px 32px" }}>
-          {activeTab === "CV" && (
-            <div
-              style={{
-                maxWidth: "640px",
-                margin: "0 auto",
-                display: "flex",
-                flexDirection: "column",
-                gap: "24px",
-              }}
-            >
-              <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-                <div style={{ fontSize: "14px", fontWeight: 600, color: "var(--text-primary)" }}>
-                  Personal Information
-                </div>
-                <Field
-                  label="Name"
-                  value={model.cv.name || ""}
-                  onChange={(v) => updateCv({ name: v })}
-                  placeholder="e.g. Meinard Francisco"
-                />
-                <Field
-                  label="Headline"
-                  value={model.cv.headline || ""}
-                  onChange={(v) => updateCv({ headline: v })}
-                  placeholder="e.g. Software Engineer"
-                />
-                <Field
-                  label="Location"
-                  value={model.cv.location || ""}
-                  onChange={(v) => updateCv({ location: v })}
-                  placeholder="e.g. Antipolo, Philippines"
-                />
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
-                  <Field
-                    label="Email"
-                    value={model.cv.email || ""}
-                    onChange={(v) => updateCv({ email: v })}
-                    placeholder="email@example.com"
-                  />
-                  <Field
-                    label="Phone"
-                    value={model.cv.phone || ""}
-                    onChange={(v) => updateCv({ phone: v })}
-                    placeholder="+1 555 123 4567"
-                  />
-                </div>
-                <Field
-                  label="Website"
-                  value={model.cv.website || ""}
-                  onChange={(v) => updateCv({ website: v })}
-                  placeholder="https://..."
-                />
-              </div>
-
-              {/* Social */}
-              <div
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: "10px",
-                  borderTop: "1px solid var(--border-color)",
-                  paddingTop: "16px",
-                }}
+        <ScrollArea className="min-h-0 flex-1">
+          <div className="mx-auto w-full max-w-2xl px-4 py-5 sm:px-6 sm:py-6">
+            <TabsContent value="CV" className="flex flex-col gap-4">
+              <Accordion
+                multiple
+                defaultValue={["personal", "social", "connections"]}
+                className="gap-3"
               >
-                <div
-                  style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}
-                >
-                  <span style={{ fontSize: "13px", fontWeight: 600, color: "var(--text-primary)" }}>
-                    Social Networks
-                  </span>
-                  <button
-                    onClick={handleAddSocial}
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "4px",
-                      background: "none",
-                      border: "none",
-                      color: "var(--accent)",
-                      cursor: "pointer",
-                      fontSize: "12px",
-                    }}
-                  >
-                    <Plus size={14} /> Add
-                  </button>
-                </div>
-                {(model.cv.social_networks || []).map((sn, idx) => (
-                  <div key={idx} style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-                    <select
-                      style={{ ...inputStyle, width: "160px" }}
-                      value={sn.network}
-                      onChange={(e) => handleUpdateSocial(idx, { network: e.target.value })}
-                    >
-                      {SOCIAL_PLATFORM_OPTIONS.map((opt) => (
-                        <option key={opt.value} value={opt.value}>
-                          {opt.label}
-                        </option>
-                      ))}
-                    </select>
-                    <input
-                      style={inputStyle}
-                      value={sn.username}
-                      placeholder="Username / Handle"
-                      onChange={(e) => handleUpdateSocial(idx, { username: e.target.value })}
-                    />
-                    <button onClick={() => handleRemoveSocial(idx)} style={iconBtnStyle}>
-                      <Trash2 size={14} color="#f87171" />
-                    </button>
-                  </div>
-                ))}
-              </div>
+                {/* Personal Information */}
+                <Card size="sm" className="gap-0 py-0 ring-border">
+                  <AccordionItem value="personal" className="not-last:border-b-0">
+                    <AccordionTrigger className="px-4 py-3 text-sm font-semibold hover:no-underline">
+                      Personal Information
+                    </AccordionTrigger>
+                    <AccordionContent className="px-4 pt-0 pb-4">
+                      <Separator className="mb-4" />
+                      <div className="flex flex-col gap-3">
+                        <TextField
+                          id="cv-name"
+                          label="Name"
+                          value={model.cv.name || ""}
+                          onChange={(v) => updateCv({ name: v })}
+                          placeholder="e.g. Meinard Francisco"
+                        />
+                        <TextField
+                          id="cv-headline"
+                          label="Headline"
+                          value={model.cv.headline || ""}
+                          onChange={(v) => updateCv({ headline: v })}
+                          placeholder="e.g. Software Engineer"
+                        />
+                        <TextField
+                          id="cv-location"
+                          label="Location"
+                          value={model.cv.location || ""}
+                          onChange={(v) => updateCv({ location: v })}
+                          placeholder="e.g. Antipolo, Philippines"
+                        />
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                          <TextField
+                            id="cv-email"
+                            label="Email"
+                            type="email"
+                            value={model.cv.email || ""}
+                            onChange={(v) => updateCv({ email: v })}
+                            placeholder="email@example.com"
+                          />
+                          <TextField
+                            id="cv-phone"
+                            label="Phone"
+                            type="tel"
+                            value={model.cv.phone || ""}
+                            onChange={(v) => updateCv({ phone: v })}
+                            placeholder="+1 555 123 4567"
+                          />
+                        </div>
+                        <TextField
+                          id="cv-website"
+                          label="Website"
+                          type="url"
+                          value={model.cv.website || ""}
+                          onChange={(v) => updateCv({ website: v })}
+                          placeholder="https://..."
+                        />
+                      </div>
+                    </AccordionContent>
+                  </AccordionItem>
+                </Card>
 
-              {/* Custom Connections */}
-              <div
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: "10px",
-                  borderTop: "1px solid var(--border-color)",
-                  paddingTop: "16px",
-                }}
-              >
-                <div
-                  style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}
-                >
-                  <span style={{ fontSize: "13px", fontWeight: 600, color: "var(--text-primary)" }}>
-                    Custom Connections
-                  </span>
-                  <button
-                    onClick={handleAddConnection}
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "4px",
-                      background: "none",
-                      border: "none",
-                      color: "var(--accent)",
-                      cursor: "pointer",
-                      fontSize: "12px",
-                    }}
-                  >
-                    <Plus size={14} /> Add
-                  </button>
-                </div>
-                {customConnections.map((conn, idx) => (
-                  <div key={idx} style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-                    <input
-                      style={{ ...inputStyle, width: "120px" }}
-                      value={conn.fontawesome_icon}
-                      placeholder="Icon (e.g. link)"
-                      onChange={(e) =>
-                        handleUpdateConnection(idx, { fontawesome_icon: e.target.value })
-                      }
-                    />
-                    <input
-                      style={{ ...inputStyle, width: "140px" }}
-                      value={conn.placeholder}
-                      placeholder="Label"
-                      onChange={(e) => handleUpdateConnection(idx, { placeholder: e.target.value })}
-                    />
-                    <input
-                      style={inputStyle}
-                      value={conn.url || ""}
-                      placeholder="https://..."
-                      onChange={(e) => handleUpdateConnection(idx, { url: e.target.value })}
-                    />
-                    <button onClick={() => handleRemoveConnection(idx)} style={iconBtnStyle}>
-                      <Trash2 size={14} color="#f87171" />
-                    </button>
-                  </div>
-                ))}
-              </div>
+                {/* Social Networks */}
+                <Card size="sm" className="gap-0 py-0 ring-border">
+                  <AccordionItem value="social" className="not-last:border-b-0">
+                    <div className="flex items-center gap-2 px-4 py-1.5">
+                      <AccordionTrigger className="flex-1 items-center gap-2 py-1.5 text-sm font-semibold hover:no-underline">
+                        <span>Social Networks</span>
+                        <Badge variant="outline" className="text-[11px] font-normal tabular-nums">
+                          {socialNetworks.length}
+                        </Badge>
+                      </AccordionTrigger>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="h-8 shrink-0 gap-1 px-2 text-xs text-primary hover:text-primary"
+                        onClick={handleAddSocial}
+                        aria-label="Add social network"
+                      >
+                        <Plus className="size-3.5" />
+                        Add
+                      </Button>
+                    </div>
+                    <AccordionContent className="px-4 pt-0 pb-4">
+                      <Separator className="mb-3" />
+                      {socialNetworks.length === 0 ? (
+                        <p className="text-xs text-muted-foreground">No social networks added.</p>
+                      ) : (
+                        <div className="flex flex-col gap-2.5">
+                          {socialNetworks.map((sn, idx) => (
+                            <div
+                              key={idx}
+                              className="flex flex-col gap-2 sm:flex-row sm:items-center"
+                            >
+                              <Select
+                                value={sn.network}
+                                onValueChange={(value) => {
+                                  if (value) handleUpdateSocial(idx, { network: value });
+                                }}
+                              >
+                                <SelectTrigger
+                                  className="h-9 w-full shrink-0 sm:w-40"
+                                  aria-label={`Social network platform ${idx + 1}`}
+                                >
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent alignItemWithTrigger={false}>
+                                  {SOCIAL_PLATFORM_OPTIONS.map((opt) => (
+                                    <SelectItem key={opt.value} value={opt.value}>
+                                      {opt.label}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                              <div className="flex flex-1 items-center gap-2">
+                                <Input
+                                  className="h-9 flex-1"
+                                  aria-label={`Social network username ${idx + 1}`}
+                                  value={sn.username}
+                                  placeholder="Username / Handle"
+                                  onChange={(e) =>
+                                    handleUpdateSocial(idx, { username: e.target.value })
+                                  }
+                                />
+                                <Tooltip>
+                                  <TooltipTrigger
+                                    render={
+                                      <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="icon-sm"
+                                        className="shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                                        onClick={() => handleRemoveSocial(idx)}
+                                        aria-label={`Remove social network ${idx + 1}`}
+                                      >
+                                        <Trash2 className="size-3.5" />
+                                      </Button>
+                                    }
+                                  />
+                                  <TooltipContent>Remove social network</TooltipContent>
+                                </Tooltip>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </AccordionContent>
+                  </AccordionItem>
+                </Card>
+
+                {/* Custom Connections */}
+                <Card size="sm" className="gap-0 py-0 ring-border">
+                  <AccordionItem value="connections" className="not-last:border-b-0">
+                    <div className="flex items-center gap-2 px-4 py-1.5">
+                      <AccordionTrigger className="flex-1 items-center gap-2 py-1.5 text-sm font-semibold hover:no-underline">
+                        <span>Custom Connections</span>
+                        <Badge variant="outline" className="text-[11px] font-normal tabular-nums">
+                          {customConnections.length}
+                        </Badge>
+                      </AccordionTrigger>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="h-8 shrink-0 gap-1 px-2 text-xs text-primary hover:text-primary"
+                        onClick={handleAddConnection}
+                        aria-label="Add custom connection"
+                      >
+                        <Plus className="size-3.5" />
+                        Add
+                      </Button>
+                    </div>
+                    <AccordionContent className="px-4 pt-0 pb-4">
+                      <Separator className="mb-3" />
+                      {customConnections.length === 0 ? (
+                        <p className="text-xs text-muted-foreground">
+                          No custom connections added.
+                        </p>
+                      ) : (
+                        <div className="flex flex-col gap-2.5">
+                          {customConnections.map((conn, idx) => (
+                            <div
+                              key={idx}
+                              className="grid grid-cols-1 gap-2 sm:grid-cols-[7rem_8.5rem_1fr_auto] sm:items-center"
+                            >
+                              <Input
+                                className="h-9"
+                                aria-label={`Connection icon ${idx + 1}`}
+                                value={conn.fontawesome_icon}
+                                placeholder="Icon (e.g. link)"
+                                onChange={(e) =>
+                                  handleUpdateConnection(idx, { fontawesome_icon: e.target.value })
+                                }
+                              />
+                              <Input
+                                className="h-9"
+                                aria-label={`Connection label ${idx + 1}`}
+                                value={conn.placeholder}
+                                placeholder="Label"
+                                onChange={(e) =>
+                                  handleUpdateConnection(idx, { placeholder: e.target.value })
+                                }
+                              />
+                              <Input
+                                className="h-9"
+                                type="url"
+                                aria-label={`Connection URL ${idx + 1}`}
+                                value={conn.url || ""}
+                                placeholder="https://..."
+                                onChange={(e) =>
+                                  handleUpdateConnection(idx, { url: e.target.value })
+                                }
+                              />
+                              <Tooltip>
+                                <TooltipTrigger
+                                  render={
+                                    <Button
+                                      type="button"
+                                      variant="ghost"
+                                      size="icon-sm"
+                                      className="justify-self-end text-destructive hover:bg-destructive/10 hover:text-destructive"
+                                      onClick={() => handleRemoveConnection(idx)}
+                                      aria-label={`Remove custom connection ${idx + 1}`}
+                                    >
+                                      <Trash2 className="size-3.5" />
+                                    </Button>
+                                  }
+                                />
+                                <TooltipContent>Remove connection</TooltipContent>
+                              </Tooltip>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </AccordionContent>
+                  </AccordionItem>
+                </Card>
+              </Accordion>
 
               <SectionEditor
                 sections={model.cv.sections || {}}
                 onChange={(nextSections) => updateCv({ sections: nextSections })}
-                inputStyle={inputStyle}
-                iconBtnStyle={iconBtnStyle}
+                inputStyle={EMPTY_STYLE}
+                iconBtnStyle={EMPTY_STYLE}
               />
-            </div>
-          )}
+            </TabsContent>
 
-          {activeTab === "Design" && <DesignEditor model={model} onChange={onChange} />}
+            <TabsContent value="Design">
+              <DesignEditor model={model} onChange={onChange} />
+            </TabsContent>
 
-          {activeTab === "Locale" && (
-            <div
-              style={{
-                maxWidth: "640px",
-                margin: "0 auto",
-                display: "flex",
-                flexDirection: "column",
-                gap: "20px",
-              }}
-            >
-              <div>
-                <label
-                  style={{
-                    fontSize: "12px",
-                    color: "var(--text-secondary)",
-                    display: "block",
-                    marginBottom: "6px",
-                  }}
-                >
-                  Language
-                </label>
-                <select
-                  style={{ ...inputStyle, width: "100%" }}
-                  value={String((model.locale as any)?.language || "english")}
-                  onChange={(e) => updateLocale({ language: e.target.value })}
-                >
-                  {LANGUAGE_OPTIONS.map((lang) => (
-                    <option key={lang.value} value={lang.value}>
-                      {lang.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: "12px",
-                  borderTop: "1px solid var(--border-color)",
-                  paddingTop: "16px",
-                }}
+            <TabsContent value="Locale" className="flex flex-col gap-4">
+              <Accordion
+                multiple
+                defaultValue={["language", "terms", "phrases", "months"]}
+                className="gap-3"
               >
-                <div style={{ fontSize: "13px", fontWeight: 600, color: "var(--text-primary)" }}>
-                  Terms
-                </div>
-                <Field
-                  label="Last Updated"
-                  value={String((model.locale as any)?.last_updated ?? "Last updated in")}
-                  onChange={(v) => updateLocale({ last_updated: v })}
-                />
-                <Field
-                  label="Present"
-                  value={String((model.locale as any)?.present ?? "present")}
-                  onChange={(v) => updateLocale({ present: v })}
-                />
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
-                  <Field
-                    label="Month (singular)"
-                    value={String((model.locale as any)?.month ?? "month")}
-                    onChange={(v) => updateLocale({ month: v })}
-                  />
-                  <Field
-                    label="Months (plural)"
-                    value={String((model.locale as any)?.months ?? "months")}
-                    onChange={(v) => updateLocale({ months: v })}
-                  />
-                </div>
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
-                  <Field
-                    label="Year (singular)"
-                    value={String((model.locale as any)?.year ?? "year")}
-                    onChange={(v) => updateLocale({ year: v })}
-                  />
-                  <Field
-                    label="Years (plural)"
-                    value={String((model.locale as any)?.years ?? "years")}
-                    onChange={(v) => updateLocale({ years: v })}
-                  />
-                </div>
-              </div>
-
-              <div
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: "12px",
-                  borderTop: "1px solid var(--border-color)",
-                  paddingTop: "16px",
-                }}
-              >
-                <div style={{ fontSize: "13px", fontWeight: 600, color: "var(--text-primary)" }}>
-                  Phrases
-                </div>
-                <div>
-                  <Field
-                    label="Degree with Area"
-                    value={String(
-                      (model.locale as any)?.phrases?.degree_with_area ?? "DEGREE in AREA",
-                    )}
-                    onChange={(v) =>
-                      updateLocale({
-                        phrases: {
-                          ...(model.locale as any)?.phrases,
-                          degree_with_area: v,
-                        },
-                      })
-                    }
-                  />
-                  <span
-                    style={{
-                      fontSize: "11px",
-                      color: "var(--text-secondary)",
-                      marginTop: "4px",
-                      display: "block",
-                    }}
-                  >
-                    Use DEGREE and AREA as placeholders
-                  </span>
-                </div>
-              </div>
-
-              <div
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: "12px",
-                  borderTop: "1px solid var(--border-color)",
-                  paddingTop: "16px",
-                }}
-              >
-                <div style={{ fontSize: "13px", fontWeight: 600, color: "var(--text-primary)" }}>
-                  Month Abbreviations
-                </div>
-                <div
-                  style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "10px" }}
-                >
-                  {MONTH_NAMES.map((month, idx) => {
-                    const currentAbbrs = ((model.locale as any)
-                      ?.month_abbreviations as string[]) || [
-                      "Jan",
-                      "Feb",
-                      "Mar",
-                      "Apr",
-                      "May",
-                      "June",
-                      "July",
-                      "Aug",
-                      "Sept",
-                      "Oct",
-                      "Nov",
-                      "Dec",
-                    ];
-                    return (
-                      <div key={month}>
-                        <label
-                          style={{
-                            fontSize: "11px",
-                            color: "var(--text-secondary)",
-                            display: "block",
-                            marginBottom: "4px",
+                <Card size="sm" className="gap-0 py-0 ring-border">
+                  <AccordionItem value="language" className="not-last:border-b-0">
+                    <AccordionTrigger className="px-4 py-3 text-sm font-semibold hover:no-underline">
+                      Language
+                    </AccordionTrigger>
+                    <AccordionContent className="px-4 pt-0 pb-4">
+                      <Separator className="mb-4" />
+                      <Field>
+                        <FieldLabel htmlFor="locale-language">Document Language</FieldLabel>
+                        <Select
+                          value={str(localeRecord.language, "english") || "english"}
+                          onValueChange={(value) => {
+                            if (value) updateLocale({ language: value });
                           }}
                         >
-                          {month}
-                        </label>
-                        <input
-                          style={inputStyle}
-                          value={currentAbbrs[idx] || ""}
-                          onChange={(e) => {
-                            const copy = [...currentAbbrs];
-                            copy[idx] = e.target.value;
-                            updateLocale({ month_abbreviations: copy });
-                          }}
+                          <SelectTrigger id="locale-language" className="h-9 w-full">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent alignItemWithTrigger={false}>
+                            {LANGUAGE_OPTIONS.map((lang) => (
+                              <SelectItem key={lang.value} value={lang.value}>
+                                {lang.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </Field>
+                    </AccordionContent>
+                  </AccordionItem>
+                </Card>
+
+                <Card size="sm" className="gap-0 py-0 ring-border">
+                  <AccordionItem value="terms" className="not-last:border-b-0">
+                    <AccordionTrigger className="px-4 py-3 text-sm font-semibold hover:no-underline">
+                      Terms
+                    </AccordionTrigger>
+                    <AccordionContent className="px-4 pt-0 pb-4">
+                      <Separator className="mb-4" />
+                      <div className="flex flex-col gap-3">
+                        <TextField
+                          id="locale-last-updated"
+                          label="Last Updated"
+                          value={str(localeRecord.last_updated, "Last updated in")}
+                          onChange={(v) => updateLocale({ last_updated: v })}
+                        />
+                        <TextField
+                          id="locale-present"
+                          label="Present"
+                          value={str(localeRecord.present, "present")}
+                          onChange={(v) => updateLocale({ present: v })}
+                        />
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                          <TextField
+                            id="locale-month"
+                            label="Month (singular)"
+                            value={str(localeRecord.month, "month")}
+                            onChange={(v) => updateLocale({ month: v })}
+                          />
+                          <TextField
+                            id="locale-months"
+                            label="Months (plural)"
+                            value={str(localeRecord.months, "months")}
+                            onChange={(v) => updateLocale({ months: v })}
+                          />
+                        </div>
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                          <TextField
+                            id="locale-year"
+                            label="Year (singular)"
+                            value={str(localeRecord.year, "year")}
+                            onChange={(v) => updateLocale({ year: v })}
+                          />
+                          <TextField
+                            id="locale-years"
+                            label="Years (plural)"
+                            value={str(localeRecord.years, "years")}
+                            onChange={(v) => updateLocale({ years: v })}
+                          />
+                        </div>
+                      </div>
+                    </AccordionContent>
+                  </AccordionItem>
+                </Card>
+
+                <Card size="sm" className="gap-0 py-0 ring-border">
+                  <AccordionItem value="phrases" className="not-last:border-b-0">
+                    <AccordionTrigger className="px-4 py-3 text-sm font-semibold hover:no-underline">
+                      Phrases
+                    </AccordionTrigger>
+                    <AccordionContent className="px-4 pt-0 pb-4">
+                      <Separator className="mb-4" />
+                      <Field>
+                        <FieldLabel htmlFor="locale-degree-area">Degree with Area</FieldLabel>
+                        <Input
+                          id="locale-degree-area"
+                          className="h-9"
+                          value={str(phrasesRecord.degree_with_area, "DEGREE in AREA")}
+                          onChange={(e) =>
+                            updateLocale({
+                              phrases: {
+                                ...phrasesRecord,
+                                degree_with_area: e.target.value,
+                              },
+                            })
+                          }
+                        />
+                        <FieldDescription className="text-xs">
+                          Use DEGREE and AREA as placeholders.
+                        </FieldDescription>
+                      </Field>
+                    </AccordionContent>
+                  </AccordionItem>
+                </Card>
+
+                <Card size="sm" className="gap-0 py-0 ring-border">
+                  <AccordionItem value="months" className="not-last:border-b-0">
+                    <AccordionTrigger className="px-4 py-3 text-sm font-semibold hover:no-underline">
+                      Month Abbreviations
+                    </AccordionTrigger>
+                    <AccordionContent className="px-4 pt-0 pb-4">
+                      <Separator className="mb-4" />
+                      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                        {MONTH_NAMES.map((month, idx) => (
+                          <TextField
+                            key={month}
+                            id={`locale-month-abbr-${idx}`}
+                            label={month}
+                            value={monthAbbrs[idx] || ""}
+                            onChange={(val) => {
+                              const copy = [...monthAbbrs];
+                              copy[idx] = val;
+                              updateLocale({ month_abbreviations: copy });
+                            }}
+                          />
+                        ))}
+                      </div>
+                    </AccordionContent>
+                  </AccordionItem>
+                </Card>
+              </Accordion>
+            </TabsContent>
+
+            <TabsContent value="Settings" className="flex flex-col gap-4">
+              <Accordion multiple defaultValue={["general", "keywords"]} className="gap-3">
+                <Card size="sm" className="gap-0 py-0 ring-border">
+                  <AccordionItem value="general" className="not-last:border-b-0">
+                    <AccordionTrigger className="px-4 py-3 text-sm font-semibold hover:no-underline">
+                      General Settings
+                    </AccordionTrigger>
+                    <AccordionContent className="px-4 pt-0 pb-4">
+                      <Separator className="mb-4" />
+                      <div className="flex flex-col gap-3">
+                        <TextField
+                          id="settings-current-date"
+                          label="Current Date"
+                          value={str(settingsRecord.current_date, "today")}
+                          onChange={(v) => updateSettings({ current_date: v })}
+                          placeholder="today or YYYY-MM-DD"
+                        />
+                        <TextField
+                          id="settings-pdf-title"
+                          label="PDF Title"
+                          value={str(settingsRecord.pdf_title, "NAME - CV")}
+                          onChange={(v) => updateSettings({ pdf_title: v })}
+                          placeholder="NAME - CV"
                         />
                       </div>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-          )}
+                    </AccordionContent>
+                  </AccordionItem>
+                </Card>
 
-          {activeTab === "Settings" && (
-            <div
-              style={{
-                maxWidth: "640px",
-                margin: "0 auto",
-                display: "flex",
-                flexDirection: "column",
-                gap: "20px",
-              }}
-            >
-              <div style={{ fontSize: "14px", fontWeight: 600, color: "var(--text-primary)" }}>
-                General Settings
-              </div>
-              <Field
-                label="Current Date"
-                value={String((model.settings as any)?.current_date ?? "today")}
-                onChange={(v) => updateSettings({ current_date: v })}
-                placeholder="today or YYYY-MM-DD"
-              />
-              <Field
-                label="PDF Title"
-                value={String((model.settings as any)?.pdf_title ?? "NAME - CV")}
-                onChange={(v) => updateSettings({ pdf_title: v })}
-                placeholder="NAME - CV"
-              />
+                <Card size="sm" className="gap-0 py-0 ring-border">
+                  <AccordionItem value="keywords" className="not-last:border-b-0">
+                    <AccordionTrigger className="px-4 py-3 text-sm font-semibold hover:no-underline">
+                      Bold Keywords
+                    </AccordionTrigger>
+                    <AccordionContent className="px-4 pt-0 pb-4">
+                      <Separator className="mb-4" />
+                      <Field>
+                        <FieldLabel htmlFor="settings-new-keyword">Add Keyword</FieldLabel>
+                        <div className="flex gap-2">
+                          <Input
+                            id="settings-new-keyword"
+                            className="h-9 flex-1"
+                            placeholder="Add a keyword to bold in PDF"
+                            value={newKeyword}
+                            onChange={(e) => setNewKeyword(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter" && newKeyword.trim()) {
+                                e.preventDefault();
+                                handleAddKeyword();
+                              }
+                            }}
+                          />
+                          <Button
+                            type="button"
+                            className="h-9 shrink-0 px-4"
+                            onClick={handleAddKeyword}
+                            disabled={!newKeyword.trim()}
+                          >
+                            Add
+                          </Button>
+                        </div>
+                      </Field>
 
-              <div
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: "8px",
-                  borderTop: "1px solid var(--border-color)",
-                  paddingTop: "16px",
-                }}
-              >
-                <label style={{ fontSize: "12px", color: "var(--text-secondary)" }}>
-                  Bold Keywords
-                </label>
-                <div style={{ display: "flex", gap: "8px" }}>
-                  <input
-                    style={inputStyle}
-                    placeholder="Add a keyword to bold in PDF"
-                    value={newKeyword}
-                    onChange={(e) => setNewKeyword(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" && newKeyword.trim()) {
-                        e.preventDefault();
-                        handleAddKeyword();
-                      }
-                    }}
-                  />
-                  <button
-                    onClick={handleAddKeyword}
-                    style={{
-                      background: "var(--accent)",
-                      color: "#ffffff",
-                      border: "none",
-                      borderRadius: "6px",
-                      padding: "0 14px",
-                      fontSize: "13px",
-                      fontWeight: 500,
-                      cursor: "pointer",
-                    }}
-                  >
-                    Add
-                  </button>
-                </div>
-
-                <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginTop: "8px" }}>
-                  {(((model.settings as any)?.bold_keywords as string[]) || []).map((kw, i) => (
-                    <span
-                      key={i}
-                      style={{
-                        background: "var(--bg-input)",
-                        color: "var(--text-primary)",
-                        border: "1px solid var(--border-color)",
-                        fontSize: "12px",
-                        padding: "3px 8px",
-                        borderRadius: "4px",
-                        display: "flex",
-                        alignItems: "center",
-                        gap: "6px",
-                      }}
-                    >
-                      {kw}
-                      <button
-                        onClick={() => {
-                          const current =
-                            ((model.settings as any)?.bold_keywords as string[]) || [];
-                          updateSettings({ bold_keywords: current.filter((_, idx) => idx !== i) });
-                        }}
-                        style={{
-                          background: "none",
-                          border: "none",
-                          cursor: "pointer",
-                          padding: 0,
-                          color: "var(--text-secondary)",
-                        }}
-                      >
-                        <X size={12} />
-                      </button>
-                    </span>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
+                      {boldKeywords.length > 0 && (
+                        <div className="mt-3 flex flex-wrap gap-1.5">
+                          {boldKeywords.map((kw, i) => (
+                            <Badge
+                              key={`${kw}-${i}`}
+                              variant="secondary"
+                              className="h-7 gap-1 pr-1 pl-2.5 text-xs"
+                            >
+                              <span>{kw}</span>
+                              <button
+                                type="button"
+                                className="inline-flex size-5 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-background hover:text-foreground"
+                                aria-label={`Remove keyword ${kw}`}
+                                onClick={() =>
+                                  updateSettings({
+                                    bold_keywords: boldKeywords.filter((_, idx) => idx !== i),
+                                  })
+                                }
+                              >
+                                <X className="size-3" />
+                              </button>
+                            </Badge>
+                          ))}
+                        </div>
+                      )}
+                    </AccordionContent>
+                  </AccordionItem>
+                </Card>
+              </Accordion>
+            </TabsContent>
+          </div>
+        </ScrollArea>
       )}
-    </div>
+    </Tabs>
   );
 };
 
-const Field: React.FC<{
+interface TextFieldProps {
+  id: string;
   label: string;
   value: string;
   onChange: (v: string) => void;
   placeholder?: string;
-}> = ({ label, value, onChange, placeholder }) => (
-  <div>
-    <label
-      style={{
-        fontSize: "12px",
-        color: "var(--text-secondary)",
-        display: "block",
-        marginBottom: "4px",
-      }}
-    >
-      {label}
-    </label>
-    <input
-      type="text"
-      style={inputStyle}
+  type?: React.HTMLInputTypeAttribute;
+}
+
+const TextField: React.FC<TextFieldProps> = ({
+  id,
+  label,
+  value,
+  onChange,
+  placeholder,
+  type = "text",
+}) => (
+  <Field>
+    <FieldLabel htmlFor={id}>{label}</FieldLabel>
+    <Input
+      id={id}
+      type={type}
+      className="h-9"
       value={value}
       onChange={(e) => onChange(e.target.value)}
       placeholder={placeholder}
     />
-  </div>
+  </Field>
 );
-
-const inputStyle: React.CSSProperties = {
-  width: "100%",
-  boxSizing: "border-box",
-  backgroundColor: "var(--bg-card)",
-  border: "1px solid var(--border-color)",
-  borderRadius: "6px",
-  padding: "8px 10px",
-  color: "var(--text-primary)",
-  fontSize: "13px",
-  outline: "none",
-};
-
-const iconBtnStyle: React.CSSProperties = {
-  background: "none",
-  border: "none",
-  cursor: "pointer",
-  padding: "4px",
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
-};
