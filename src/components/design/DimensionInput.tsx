@@ -13,12 +13,14 @@ interface DimensionInputProps {
   value?: string;
   onChange: (val: string) => void;
   allowedUnits?: readonly string[];
+  label?: string;
 }
 
 export const DimensionInput: React.FC<DimensionInputProps> = ({
   value = "0 in",
   onChange,
   allowedUnits = VALID_UNITS,
+  label = "Dimension",
 }) => {
   const parsed = parseDimension(value);
 
@@ -38,13 +40,13 @@ export const DimensionInput: React.FC<DimensionInputProps> = ({
         step="0.01"
         value={parsed.value}
         onChange={handleValueChange}
-        aria-label="Dimension value"
+        aria-label={`${label} value`}
         className="h-7 w-[68px] px-2 text-right text-xs font-medium tabular-nums"
       />
       <Select value={parsed.unit} onValueChange={handleUnitChange}>
         <SelectTrigger
           size="sm"
-          aria-label="Dimension unit"
+          aria-label={`${label} unit`}
           className="w-[62px] text-xs font-medium"
         >
           <SelectValue />

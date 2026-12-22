@@ -208,10 +208,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                               variant="ghost"
                               size="icon-xs"
                               aria-label="Save rename"
-                              onMouseDown={(e) => {
-                                e.preventDefault();
-                                commitRename(cv.id);
-                              }}
+                              onMouseDown={(e) => e.preventDefault()}
+                              onClick={() => commitRename(cv.id)}
                               className="text-primary hover:text-primary"
                             />
                           }
@@ -227,10 +225,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                               variant="ghost"
                               size="icon-xs"
                               aria-label="Cancel rename"
-                              onMouseDown={(e) => {
-                                e.preventDefault();
-                                setRenamingId(null);
-                              }}
+                              onMouseDown={(e) => e.preventDefault()}
+                              onClick={() => setRenamingId(null)}
                               className="text-muted-foreground"
                             />
                           }
@@ -263,7 +259,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
                                     variant="ghost"
                                     size="icon-xs"
                                     aria-label={`Options for ${cv.title || "Untitled Resume"}`}
-                                    onClick={(e) => e.stopPropagation()}
                                     className={cn(
                                       "mr-0.5 text-muted-foreground hover:text-foreground",
                                       isActive
@@ -323,6 +318,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <Button
           variant="ghost"
           size="sm"
+          nativeButton={false}
           className="w-full justify-start px-2 text-xs text-muted-foreground hover:text-foreground"
           render={
             <a href="https://github.com/rendercv/rendercv" target="_blank" rel="noreferrer" />

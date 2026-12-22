@@ -32,8 +32,6 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 interface SectionEditorProps {
   sections: Record<string, unknown>;
   onChange: (next: Record<string, unknown>) => void;
-  inputStyle: React.CSSProperties;
-  iconBtnStyle: React.CSSProperties;
 }
 
 function parseLines(value: string): string[] {
@@ -661,6 +659,7 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({ sections, onChange
           />
           <Select
             value={newType}
+            items={ENTRY_TYPE_OPTIONS}
             onValueChange={(value) => {
               if (value) setNewType(value as EntryType);
             }}

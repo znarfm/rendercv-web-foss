@@ -95,7 +95,7 @@ interface StackedDimensionProps {
 const StackedDimension: React.FC<StackedDimensionProps> = ({ label, value, onChange }) => (
   <div className="flex items-center justify-between gap-2 rounded-lg border border-border bg-muted/30 px-2.5 py-1.5">
     <span className="text-xs text-muted-foreground truncate">{label}</span>
-    <DimensionInput value={value} onChange={onChange} />
+    <DimensionInput label={label} value={value} onChange={onChange} />
   </div>
 );
 
@@ -465,6 +465,7 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({ model, onChange }) =
                 <div className="flex flex-col">
                   <SettingRow label="Line Spacing">
                     <DimensionInput
+                      label="Line Spacing"
                       value={typo.line_spacing || "0.6em"}
                       onChange={(v) => updateTypography({ line_spacing: v })}
                     />
@@ -823,6 +824,7 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({ model, onChange }) =
                     </SettingRow>
                     <SettingRow label="Space Between Connections">
                       <DimensionInput
+                        label="Space Between Connections"
                         value={design.header?.connections?.space_between_connections || "0.5cm"}
                         onChange={(v) => updateConnections({ space_between_connections: v })}
                       />
@@ -925,6 +927,7 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({ model, onChange }) =
                     </SettingRow>
                     <SettingRow label="Space Between Columns">
                       <DimensionInput
+                        label="Space Between Columns"
                         value={design.entries?.space_between_columns || "0.1cm"}
                         onChange={(v) => updateDeep("entries", { space_between_columns: v })}
                       />
@@ -959,6 +962,7 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({ model, onChange }) =
                     </SettingRow>
                     <SettingRow label="Space Between Bullet & Text">
                       <DimensionInput
+                        label="Space Between Bullet & Text"
                         value={design.entries?.highlights?.space_between_bullet_and_text || "0.3em"}
                         onChange={(v) => updateHighlights({ space_between_bullet_and_text: v })}
                       />

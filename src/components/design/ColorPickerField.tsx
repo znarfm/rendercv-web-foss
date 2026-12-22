@@ -73,7 +73,6 @@ export const ColorPickerField: React.FC<ColorPickerFieldProps> = ({
           onChange={handleTextChange}
           onBlur={handleTextBlur}
           title={value}
-          aria-label={`${label} hex color`}
           spellCheck={false}
           className="h-7 w-[82px] px-2 font-mono text-xs text-right tabular-nums"
         />

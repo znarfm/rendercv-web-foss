@@ -47,7 +47,6 @@ const DEFAULT_MONTH_ABBRS = [
   "Nov",
   "Dec",
 ];
-const EMPTY_STYLE: React.CSSProperties = {};
 
 function str(val: unknown, fallback = ""): string {
   return typeof val === "string" || typeof val === "number" ? String(val) : fallback;
@@ -324,6 +323,7 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
                             >
                               <Select
                                 value={sn.network}
+                                items={SOCIAL_PLATFORM_OPTIONS}
                                 onValueChange={(value) => {
                                   if (value) handleUpdateSocial(idx, { network: value });
                                 }}
@@ -470,8 +470,6 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
               <SectionEditor
                 sections={model.cv.sections || {}}
                 onChange={(nextSections) => updateCv({ sections: nextSections })}
-                inputStyle={EMPTY_STYLE}
-                iconBtnStyle={EMPTY_STYLE}
               />
             </TabsContent>
 
@@ -496,6 +494,7 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
                         <FieldLabel htmlFor="locale-language">Document Language</FieldLabel>
                         <Select
                           value={str(localeRecord.language, "english") || "english"}
+                          items={LANGUAGE_OPTIONS}
                           onValueChange={(value) => {
                             if (value) updateLocale({ language: value });
                           }}
