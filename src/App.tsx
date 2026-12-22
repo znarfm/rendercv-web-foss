@@ -388,28 +388,20 @@ export default function App() {
               {pdfUrl ? (
                 <div
                   style={{
-                    transform: `scale(${zoom / 100})`,
-                    transformOrigin: "top center",
-                    transition: "transform 0.15s ease",
-                    display: "inline-block",
+                    width: `${Math.round((800 * zoom) / 100)}px`,
+                    height: `${Math.round((1050 * zoom) / 100)}px`,
+                    flexShrink: 0,
+                    boxShadow: "0 10px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.1)",
+                    borderRadius: "4px",
+                    backgroundColor: "#ffffff",
+                    overflow: "hidden",
                   }}
                 >
-                  <div
-                    style={{
-                      width: "800px",
-                      height: "1050px",
-                      boxShadow: "0 10px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.1)",
-                      borderRadius: "4px",
-                      backgroundColor: "#ffffff",
-                      overflow: "hidden",
-                    }}
-                  >
-                    <iframe
-                      src={`${pdfUrl}#toolbar=0&navpanes=0&scrollbar=0`}
-                      title="RenderCV Preview"
-                      style={{ width: "100%", height: "100%", border: "none", pointerEvents: "none" }}
-                    />
-                  </div>
+                  <iframe
+                    src={`${pdfUrl}#toolbar=0&navpanes=0&view=FitH`}
+                    title="RenderCV Preview"
+                    style={{ width: "100%", height: "100%", border: "none" }}
+                  />
                 </div>
               ) : (
                 <div style={{ color: "var(--text-secondary)", fontSize: "14px", marginTop: "40px" }}>
