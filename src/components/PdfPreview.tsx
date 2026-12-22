@@ -26,6 +26,7 @@ interface LoadedPdf {
   url: string;
   doc: PDFDocumentProxy;
   pages: PdfPageInfo[];
+  TextLayer: PdfJsModule["TextLayer"];
 }
 
 type PdfJsModule = typeof import("pdfjs-dist");
@@ -59,6 +60,7 @@ interface PdfPageViewProps {
   totalPages: number;
   scale: number;
   scrollRootRef: React.RefObject<HTMLDivElement | null>;
+  TextLayerClass: PdfJsModule["TextLayer"];
 }
 
 const PdfPageView: React.FC<PdfPageViewProps> = ({
@@ -67,9 +69,11 @@ const PdfPageView: React.FC<PdfPageViewProps> = ({
   totalPages,
   scale,
   scrollRootRef,
+  TextLayerClass,
 }) => {
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const textLayerRef = useRef<HTMLDivElement | null>(null);
   const [visible, setVisible] = useState(() => typeof IntersectionObserver === "undefined");
   const [rendered, setRendered] = useState(false);
 
@@ -135,14 +139,58 @@ const PdfPageView: React.FC<PdfPageViewProps> = ({
     };
   }, [pageInfo, scale, visible]);
 
+  useEffect(() => {
+    if (!visible) return;
+    const container = textLayerRef.current;
+    if (!container) return;
+
+    const viewport = pageInfo.page.getViewport({ scale });
+    let cancelled = false;
+    let textLayer: InstanceType<PdfJsModule["TextLayer"]> | null = null;
+
+    container.replaceChildren();
+    void (async () => {
+      try {
+        textLayer = new TextLayerClass({
+          textContentSource: pageInfo.page.streamTextContent({
+            includeMarkedContent: true,
+            disableNormalization: true,
+          }),
+          container,
+          viewport,
+        });
+        await textLayer.render();
+        if (cancelled) {
+          textLayer.cancel();
+        }
+      } catch (error: unknown) {
+        if (cancelled) return;
+        if (error instanceof Error && error.name === "AbortException") return;
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      textLayer?.cancel();
+    };
+  }, [TextLayerClass, pageInfo, scale, visible]);
+
   return (
     <div
       ref={wrapperRef}
-      role="img"
+      role="group"
       aria-label={`PDF page ${pageNumber} of ${totalPages}`}
       aria-busy={!rendered}
       className="relative shrink-0 overflow-hidden rounded-sm bg-white shadow-[0_2px_12px_rgba(15,23,42,0.16)] ring-1 ring-black/5 dark:shadow-[0_4px_24px_rgba(0,0,0,0.45)] dark:ring-white/10"
-      style={{ width: pageInfo.width * scale, height: pageInfo.height * scale }}
+      style={
+        {
+          width: pageInfo.width * scale,
+          height: pageInfo.height * scale,
+          "--total-scale-factor": scale,
+          "--scale-round-x": "1px",
+          "--scale-round-y": "1px",
+        } as React.CSSProperties
+      }
     >
       {!rendered && (
         <div
@@ -158,6 +206,7 @@ const PdfPageView: React.FC<PdfPageViewProps> = ({
           rendered ? "opacity-100" : "opacity-0",
         )}
       />
+      <div ref={textLayerRef} className="pdf-text-layer" />
     </div>
   );
 };
@@ -243,7 +292,7 @@ const PdfPreviewComponent: React.FC<PdfPreviewProps> = ({
           ? { top: scrollElement.scrollTop, left: scrollElement.scrollLeft }
           : null;
 
-        setLoaded({ url: pdfUrl, doc, pages });
+        setLoaded({ url: pdfUrl, doc, pages, TextLayer: pdfjs.TextLayer });
         if (previousUrl && previousUrl !== pdfUrl) {
           onReleaseUrl?.(previousUrl);
         }
@@ -327,6 +376,7 @@ const PdfPreviewComponent: React.FC<PdfPreviewProps> = ({
                 zoom,
               })}
               scrollRootRef={scrollRef}
+              TextLayerClass={loaded.TextLayer}
             />
           ))}
         </div>
