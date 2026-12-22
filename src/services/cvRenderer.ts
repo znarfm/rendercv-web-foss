@@ -104,6 +104,12 @@ export function onRenderProgress(cb: ProgressListener): () => void {
   };
 }
 
+export function prewarmRenderer(): void {
+  const instance = getOrCreateWorker();
+  const message: RenderWorkerRequest = { type: "PREWARM" };
+  instance.postMessage(message);
+}
+
 export function renderCvToPdf(yamlContent: string): Promise<RenderResult> {
   const instance = getOrCreateWorker();
 

@@ -1,6 +1,7 @@
 import Editor, { loader } from "@monaco-editor/react";
-import * as monaco from "monaco-editor";
+import * as monaco from "monaco-editor/editor/editor.api";
 import editorWorker from "monaco-editor/editor/editor.worker?worker";
+import "monaco-editor/languages/definitions/yaml/register";
 import { configureMonacoYaml } from "monaco-yaml";
 import YamlWorker from "monaco-yaml/yaml.worker?worker";
 

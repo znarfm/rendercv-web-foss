@@ -19,6 +19,50 @@ import type {
 const PYODIDE_INDEX_URL = "https://cdn.jsdelivr.net/pyodide/v0.29.3/full/";
 const TYPST_COMPILER_WASM_URL =
   "https://cdn.jsdelivr.net/npm/@myriaddreamin/typst-ts-web-compiler@0.7.0/pkg/typst_ts_web_compiler_bg.wasm";
+const ASSET_CACHE_NAME = "rendercv-wasm-assets-v1";
+const RENDER_CACHE_MAX = 10;
+
+const IMMUTABLE_CACHE_PREFIXES = [
+  "https://cdn.jsdelivr.net/pyodide/v0.29.3/",
+  "https://cdn.jsdelivr.net/npm/@myriaddreamin/typst-ts-web-compiler@0.7.0/",
+  "https://files.pythonhosted.org/packages/",
+  "https://packages.typst.org/",
+];
+
+function isCacheableImmutableUrl(url: string): boolean {
+  return IMMUTABLE_CACHE_PREFIXES.some((prefix) => url.startsWith(prefix));
+}
+
+function installAssetCacheFetch(): void {
+  if (typeof caches === "undefined" || typeof globalThis.fetch !== "function") return;
+  const nativeFetch = globalThis.fetch.bind(globalThis);
+
+  globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+    const method = init?.method ?? (input instanceof Request ? input.method : "GET");
+    const url =
+      typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+
+    if (method.toUpperCase() !== "GET" || !isCacheableImmutableUrl(url)) {
+      return nativeFetch(input, init);
+    }
+
+    try {
+      const cache = await caches.open(ASSET_CACHE_NAME);
+      const cached = await cache.match(url);
+      if (cached) return cached;
+
+      const response = await nativeFetch(input, init);
+      if (response.ok) {
+        void cache.put(url, response.clone());
+      }
+      return response;
+    } catch {
+      return nativeFetch(input, init);
+    }
+  };
+}
+
+installAssetCacheFetch();
 
 interface PyodideInterface {
   loadPackage(packages: string | string[]): Promise<void>;
@@ -108,13 +152,41 @@ def render_yaml_to_typst(yaml_content: str) -> str:
         raise RuntimeError(f"RenderCV Typst generation failed: {exc}\\n{tb}") from exc
 `;
 
+interface CachedRender {
+  pdfBytes: Uint8Array;
+  typstSource: string;
+}
+
+type RenderCommand = Extract<RenderWorkerRequest, { type: "RENDER" }>;
+
 let pyodideInstance: PyodideInterface | null = null;
+let pyodidePromise: Promise<PyodideInterface> | null = null;
 let compilerInstance: TypstCompiler | null = null;
+let compilerPromise: Promise<TypstCompiler> | null = null;
 let latestRequestId = 0;
-let renderQueue: Promise<void> = Promise.resolve();
-let lastRenderedYaml: string | null = null;
-let lastRenderedPdf: Uint8Array | null = null;
-let lastRenderedTypst: string | null = null;
+let isRendering = false;
+let pendingRequest: RenderCommand | null = null;
+const renderCache = new Map<string, CachedRender>();
+
+function getCachedRender(yaml: string): CachedRender | undefined {
+  const hit = renderCache.get(yaml);
+  if (!hit) return undefined;
+  // Promote to most-recently-used
+  renderCache.delete(yaml);
+  renderCache.set(yaml, hit);
+  return hit;
+}
+
+function setCachedRender(yaml: string, entry: CachedRender): void {
+  renderCache.delete(yaml);
+  renderCache.set(yaml, entry);
+  if (renderCache.size > RENDER_CACHE_MAX) {
+    const oldestKey = renderCache.keys().next().value;
+    if (oldestKey !== undefined) {
+      renderCache.delete(oldestKey);
+    }
+  }
+}
 
 function emitStatus(
   requestId: number,
@@ -122,6 +194,7 @@ function emitStatus(
   message: string,
   progress?: number,
 ): void {
+  if (requestId === 0) return;
   workerScope.postMessage({
     type: "STATUS_UPDATE",
     requestId,
@@ -131,9 +204,7 @@ function emitStatus(
   });
 }
 
-async function ensurePyodide(requestId: number): Promise<PyodideInterface> {
-  if (pyodideInstance) return pyodideInstance;
-
+async function loadPyodideRuntime(requestId: number): Promise<PyodideInterface> {
   emitStatus(requestId, "loading-runtime", "Loading Python runtime (Pyodide)...", 15);
   const pyodideModule = (await import(
     /* @vite-ignore */ `${PYODIDE_INDEX_URL}pyodide.mjs`
@@ -167,9 +238,18 @@ await micropip.install("rendercv==2.8", deps=False)
   return pyodide;
 }
 
-async function ensureTypstCompiler(): Promise<TypstCompiler> {
-  if (compilerInstance) return compilerInstance;
+function ensurePyodide(requestId: number): Promise<PyodideInterface> {
+  if (pyodideInstance) return Promise.resolve(pyodideInstance);
+  if (pyodidePromise) return pyodidePromise;
 
+  pyodidePromise = loadPyodideRuntime(requestId).catch((err: unknown) => {
+    pyodidePromise = null;
+    throw err;
+  });
+  return pyodidePromise;
+}
+
+async function loadTypstCompiler(): Promise<TypstCompiler> {
   const accessModel = new MemoryAccessModel();
   const compiler = createTypstCompiler();
   await compiler.init({
@@ -185,18 +265,30 @@ async function ensureTypstCompiler(): Promise<TypstCompiler> {
   return compiler;
 }
 
-async function handleRender(request: RenderWorkerRequest): Promise<void> {
+function ensureTypstCompiler(): Promise<TypstCompiler> {
+  if (compilerInstance) return Promise.resolve(compilerInstance);
+  if (compilerPromise) return compilerPromise;
+
+  compilerPromise = loadTypstCompiler().catch((err: unknown) => {
+    compilerPromise = null;
+    throw err;
+  });
+  return compilerPromise;
+}
+
+async function handleRender(request: RenderCommand): Promise<void> {
   const { requestId, yamlContent } = request;
   if (requestId !== latestRequestId) return;
 
-  if (lastRenderedPdf && yamlContent === lastRenderedYaml) {
-    const pdfBytes = lastRenderedPdf.slice();
+  const cached = getCachedRender(yamlContent);
+  if (cached) {
+    const pdfBytes = cached.pdfBytes.slice();
     workerScope.postMessage(
       {
         type: "RENDER_SUCCESS",
         requestId,
         pdfBytes,
-        typstSource: lastRenderedTypst ?? undefined,
+        typstSource: cached.typstSource,
       },
       [pdfBytes.buffer],
     );
@@ -252,10 +344,9 @@ async function handleRender(request: RenderWorkerRequest): Promise<void> {
     if (requestId !== latestRequestId) return;
 
     // Copy out of WASM linear memory so transferring the buffer never detaches it.
-    lastRenderedYaml = yamlContent;
-    lastRenderedPdf = new Uint8Array(result);
-    lastRenderedTypst = typstSource;
-    const pdfBytes = lastRenderedPdf.slice();
+    const storedBytes = new Uint8Array(result);
+    setCachedRender(yamlContent, { pdfBytes: storedBytes, typstSource });
+    const pdfBytes = storedBytes.slice();
     workerScope.postMessage(
       {
         type: "RENDER_SUCCESS",
@@ -276,10 +367,31 @@ async function handleRender(request: RenderWorkerRequest): Promise<void> {
   }
 }
 
+async function drainRenderQueue(): Promise<void> {
+  if (isRendering) return;
+  isRendering = true;
+  try {
+    while (pendingRequest) {
+      const next = pendingRequest;
+      pendingRequest = null;
+      await handleRender(next);
+    }
+  } finally {
+    isRendering = false;
+  }
+}
+
 workerScope.onmessage = (event: MessageEvent<RenderWorkerRequest>) => {
   const message = event.data;
+  if (message.type === "PREWARM") {
+    void Promise.all([ensurePyodide(0), ensureTypstCompiler()]).catch(() => {
+      // Silent prewarm failure; the next real RENDER retries and reports errors.
+    });
+    return;
+  }
   if (message.type !== "RENDER") return;
 
   latestRequestId = message.requestId;
-  renderQueue = renderQueue.then(() => handleRender(message));
+  pendingRequest = message;
+  void drainRenderQueue();
 };

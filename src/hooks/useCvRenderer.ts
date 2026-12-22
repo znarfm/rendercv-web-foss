@@ -1,5 +1,10 @@
 import { useState, useRef, useCallback, useEffect } from "react";
-import { renderCvToPdf, onRenderProgress, type RenderProgress } from "../services/cvRenderer";
+import {
+  renderCvToPdf,
+  prewarmRenderer,
+  onRenderProgress,
+  type RenderProgress,
+} from "../services/cvRenderer";
 
 const RENDER_DEBOUNCE_MS = 400;
 
@@ -29,6 +34,7 @@ export function useCvRenderer() {
         setProgress(nextProgress);
       }
     });
+    prewarmRenderer();
 
     return () => {
       mountedRef.current = false;

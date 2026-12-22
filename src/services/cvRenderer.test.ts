@@ -2,11 +2,14 @@ import { describe, it, expect, beforeEach, vi } from "vite-plus/test";
 import {
   getInitialCvYaml,
   onRenderProgress,
+  prewarmRenderer,
   renderCvToPdf,
   resetRendererWorkerForTests,
   type RenderProgress,
 } from "./cvRenderer";
 import type { RenderWorkerRequest, RenderWorkerResponse } from "./renderProtocol";
+
+type RenderCommand = Extract<RenderWorkerRequest, { type: "RENDER" }>;
 
 class MockWorker {
   onmessage: ((event: MessageEvent<RenderWorkerResponse>) => void) | null = null;
@@ -16,6 +19,10 @@ class MockWorker {
 
   postMessage(message: RenderWorkerRequest): void {
     this.postedMessages.push(message);
+  }
+
+  getRenderMessages(): RenderCommand[] {
+    return this.postedMessages.filter((m): m is RenderCommand => m.type === "RENDER");
   }
 
   emitMessage(data: RenderWorkerResponse): void {
@@ -41,12 +48,17 @@ describe("cvRenderer", () => {
     expect(yaml).toContain("cv:");
   });
 
+  it("prewarmRenderer posts a PREWARM message", () => {
+    prewarmRenderer();
+    expect(mockWorker.postedMessages).toEqual([{ type: "PREWARM" }]);
+  });
+
   it("onRenderProgress receives STATUS_UPDATE and ready, and unsubscribe works", async () => {
     const events: RenderProgress[] = [];
     const unsubscribe = onRenderProgress((progress) => events.push(progress));
 
     const promise = renderCvToPdf("cv:\n  name: Jane Doe\n");
-    const requestId = mockWorker.postedMessages[0].requestId;
+    const requestId = mockWorker.getRenderMessages()[0].requestId;
 
     mockWorker.emitMessage({
       type: "STATUS_UPDATE",
@@ -71,7 +83,7 @@ describe("cvRenderer", () => {
     unsubscribe();
 
     const secondPromise = renderCvToPdf("cv:\n  name: Jane Doe\n");
-    const secondRequestId = mockWorker.postedMessages[1].requestId;
+    const secondRequestId = mockWorker.getRenderMessages()[1].requestId;
     mockWorker.emitMessage({
       type: "STATUS_UPDATE",
       requestId: secondRequestId,
@@ -92,7 +104,7 @@ describe("cvRenderer", () => {
   it("renderCvToPdf resolves with a PDF Blob and typstSource", async () => {
     const expected = new Uint8Array([37, 80, 68, 70, 45, 49, 46, 55]);
     const promise = renderCvToPdf("cv:\n  name: John Doe\n");
-    const requestId = mockWorker.postedMessages[0].requestId;
+    const requestId = mockWorker.getRenderMessages()[0].requestId;
 
     mockWorker.emitMessage({
       type: "RENDER_SUCCESS",
@@ -111,7 +123,7 @@ describe("cvRenderer", () => {
 
   it("renderCvToPdf rejects on RENDER_ERROR and worker.onerror", async () => {
     const first = renderCvToPdf("invalid");
-    const firstId = mockWorker.postedMessages[0].requestId;
+    const firstId = mockWorker.getRenderMessages()[0].requestId;
     mockWorker.emitMessage({
       type: "RENDER_ERROR",
       requestId: firstId,
@@ -126,10 +138,10 @@ describe("cvRenderer", () => {
 
   it("ignores stale requestId responses and supersedes previous pending render", async () => {
     const first = renderCvToPdf("cv:\n  name: First\n");
-    const firstId = mockWorker.postedMessages[0].requestId;
+    const firstId = mockWorker.getRenderMessages()[0].requestId;
 
     const second = renderCvToPdf("cv:\n  name: Second\n");
-    const secondId = mockWorker.postedMessages[1].requestId;
+    const secondId = mockWorker.getRenderMessages()[1].requestId;
 
     await expect(first).rejects.toMatchObject({ name: "RenderSupersededError" });
 
