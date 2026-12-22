@@ -15,6 +15,11 @@ export default defineConfig({
     },
     options: { typeAware: true, typeCheck: true },
   },
+  resolve: {
+    alias: {
+      "monaco-editor/esm/vs/editor/editor.worker.js": "monaco-editor/editor/editor.worker.js",
+    },
+  },
   worker: {
     format: "es",
   },

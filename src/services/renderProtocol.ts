@@ -30,6 +30,7 @@ export type RenderWorkerResponse =
       type: "RENDER_SUCCESS";
       requestId: number;
       pdfBytes: Uint8Array;
+      typstSource?: string;
     }
   | {
       type: "RENDER_ERROR";

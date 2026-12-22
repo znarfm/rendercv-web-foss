@@ -114,6 +114,7 @@ let latestRequestId = 0;
 let renderQueue: Promise<void> = Promise.resolve();
 let lastRenderedYaml: string | null = null;
 let lastRenderedPdf: Uint8Array | null = null;
+let lastRenderedTypst: string | null = null;
 
 function emitStatus(
   requestId: number,
@@ -195,6 +196,7 @@ async function handleRender(request: RenderWorkerRequest): Promise<void> {
         type: "RENDER_SUCCESS",
         requestId,
         pdfBytes,
+        typstSource: lastRenderedTypst ?? undefined,
       },
       [pdfBytes.buffer],
     );
@@ -252,12 +254,14 @@ async function handleRender(request: RenderWorkerRequest): Promise<void> {
     // Copy out of WASM linear memory so transferring the buffer never detaches it.
     lastRenderedYaml = yamlContent;
     lastRenderedPdf = new Uint8Array(result);
+    lastRenderedTypst = typstSource;
     const pdfBytes = lastRenderedPdf.slice();
     workerScope.postMessage(
       {
         type: "RENDER_SUCCESS",
         requestId,
         pdfBytes,
+        typstSource,
       },
       [pdfBytes.buffer],
     );

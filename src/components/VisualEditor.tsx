@@ -1,17 +1,12 @@
 import React, { useState, Suspense, lazy } from "react";
 
-const Editor = lazy(() => import("@monaco-editor/react"));
-import type {
-  RenderCVFormModel,
-  RenderCVSocial,
-  RenderCVExperience,
-  RenderCVEducation,
-  EditorTab,
-} from "../utils/yamlAdapter";
+const YamlEditor = lazy(() => import("./YamlEditor"));
+import type { RenderCVFormModel, RenderCVSocial, EditorTab } from "../utils/yamlAdapter";
 import { getTabYaml, updateModelFromTabYaml } from "../utils/yamlAdapter";
 import { SOCIAL_PLATFORM_OPTIONS, LANGUAGE_OPTIONS, MONTH_NAMES } from "../config/options";
 import { Plus, Trash2, X } from "lucide-react";
 import { DesignEditor } from "./design/DesignEditor";
+import { SectionEditor } from "./SectionEditor";
 
 interface VisualEditorProps {
   model: RenderCVFormModel;
@@ -21,10 +16,6 @@ interface VisualEditorProps {
   effectiveTheme: "light" | "dark";
   onChange: (updated: RenderCVFormModel) => void;
   onTabYamlError?: (err: string | null) => void;
-}
-
-function parseHighlights(value: string): string[] {
-  return value.split("\n").filter((l) => l.trim() !== "");
 }
 
 export const VisualEditor: React.FC<VisualEditorProps> = ({
@@ -111,86 +102,33 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
     updateCv({ social_networks: list });
   };
 
-  // Experience
-  const experiences = (model.cv.sections?.experience || []) as RenderCVExperience[];
-  const handleAddExperience = () => {
-    const next = [
-      ...experiences,
-      {
-        company: "Company Name",
-        position: "Role Title",
-        date: "2024 - Present",
-        highlights: ["Key achievement"],
-      },
-    ];
+  const customConnections =
+    ((model.cv as Record<string, unknown>).custom_connections as Array<{
+      placeholder: string;
+      url?: string;
+      fontawesome_icon: string;
+    }>) || [];
+
+  const handleAddConnection = () => {
     updateCv({
-      sections: {
-        ...model.cv.sections,
-        experience: next,
-      },
+      custom_connections: [
+        ...customConnections,
+        { placeholder: "Link", url: "https://", fontawesome_icon: "link" },
+      ],
     });
   };
 
-  const handleUpdateExperience = (index: number, updated: Partial<RenderCVExperience>) => {
-    const next = [...experiences];
-    next[index] = { ...next[index], ...updated };
-    updateCv({
-      sections: {
-        ...model.cv.sections,
-        experience: next,
-      },
-    });
+  const handleUpdateConnection = (
+    index: number,
+    patch: Partial<{ placeholder: string; url: string; fontawesome_icon: string }>,
+  ) => {
+    const next = [...customConnections];
+    next[index] = { ...next[index], ...patch };
+    updateCv({ custom_connections: next });
   };
 
-  const handleRemoveExperience = (index: number) => {
-    const next = experiences.filter((_, i) => i !== index);
-    updateCv({
-      sections: {
-        ...model.cv.sections,
-        experience: next,
-      },
-    });
-  };
-
-  // Education
-  const educations = (model.cv.sections?.education || []) as RenderCVEducation[];
-  const handleAddEducation = () => {
-    const next = [
-      ...educations,
-      {
-        institution: "University Name",
-        degree: "Degree Title",
-        date: "2020 - 2024",
-        highlights: [],
-      },
-    ];
-    updateCv({
-      sections: {
-        ...model.cv.sections,
-        education: next,
-      },
-    });
-  };
-
-  const handleUpdateEducation = (index: number, updated: Partial<RenderCVEducation>) => {
-    const next = [...educations];
-    next[index] = { ...next[index], ...updated };
-    updateCv({
-      sections: {
-        ...model.cv.sections,
-        education: next,
-      },
-    });
-  };
-
-  const handleRemoveEducation = (index: number) => {
-    const next = educations.filter((_, i) => i !== index);
-    updateCv({
-      sections: {
-        ...model.cv.sections,
-        education: next,
-      },
-    });
+  const handleRemoveConnection = (index: number) => {
+    updateCv({ custom_connections: customConnections.filter((_, i) => i !== index) });
   };
 
   return (
@@ -246,19 +184,11 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
               </div>
             }
           >
-            <Editor
-              height="100%"
-              defaultLanguage="yaml"
+            <YamlEditor
+              path={`rendercv-${activeTab.toLowerCase()}.yaml`}
               theme={effectiveTheme === "dark" ? "vs-dark" : "light"}
               value={tabYaml}
               onChange={handleTabYamlChange}
-              options={{
-                minimap: { enabled: false },
-                fontSize: 13,
-                wordWrap: "on",
-                scrollBeyondLastLine: false,
-                tabSize: 2,
-              }}
             />
           </Suspense>
         </div>
@@ -376,12 +306,12 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
                 ))}
               </div>
 
-              {/* Experience */}
+              {/* Custom Connections */}
               <div
                 style={{
                   display: "flex",
                   flexDirection: "column",
-                  gap: "12px",
+                  gap: "10px",
                   borderTop: "1px solid var(--border-color)",
                   paddingTop: "16px",
                 }}
@@ -389,11 +319,11 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
                 <div
                   style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}
                 >
-                  <span style={{ fontSize: "14px", fontWeight: 600, color: "var(--text-primary)" }}>
-                    Experience
+                  <span style={{ fontSize: "13px", fontWeight: 600, color: "var(--text-primary)" }}>
+                    Custom Connections
                   </span>
                   <button
-                    onClick={handleAddExperience}
+                    onClick={handleAddConnection}
                     style={{
                       display: "flex",
                       alignItems: "center",
@@ -405,196 +335,44 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
                       fontSize: "12px",
                     }}
                   >
-                    <Plus size={14} /> Add Entry
+                    <Plus size={14} /> Add
                   </button>
                 </div>
-
-                {experiences.map((exp, idx) => (
-                  <div
-                    key={idx}
-                    style={{
-                      backgroundColor: "var(--bg-input)",
-                      borderRadius: "6px",
-                      padding: "14px",
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: "10px",
-                      border: "1px solid var(--border-color)",
-                    }}
-                  >
-                    <div
-                      style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                      }}
-                    >
-                      <div
-                        style={{
-                          display: "grid",
-                          gridTemplateColumns: "1fr 1fr",
-                          gap: "8px",
-                          flex: 1,
-                          marginRight: "8px",
-                        }}
-                      >
-                        <input
-                          style={inputStyle}
-                          placeholder="Company"
-                          value={exp.company}
-                          onChange={(e) => handleUpdateExperience(idx, { company: e.target.value })}
-                        />
-                        <input
-                          style={inputStyle}
-                          placeholder="Position"
-                          value={exp.position}
-                          onChange={(e) =>
-                            handleUpdateExperience(idx, { position: e.target.value })
-                          }
-                        />
-                      </div>
-                      <button onClick={() => handleRemoveExperience(idx)} style={iconBtnStyle}>
-                        <Trash2 size={14} color="#f87171" />
-                      </button>
-                    </div>
-                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
-                      <input
-                        style={inputStyle}
-                        placeholder="Date (e.g. 2024-01 to Present)"
-                        value={exp.date || ""}
-                        onChange={(e) => handleUpdateExperience(idx, { date: e.target.value })}
-                      />
-                      <input
-                        style={inputStyle}
-                        placeholder="Location (optional)"
-                        value={exp.location || ""}
-                        onChange={(e) => handleUpdateExperience(idx, { location: e.target.value })}
-                      />
-                    </div>
-                    <textarea
-                      style={{
-                        ...inputStyle,
-                        minHeight: "70px",
-                        fontFamily: "inherit",
-                        resize: "vertical",
-                      }}
-                      placeholder="Bullet points (one per line)"
-                      value={(exp.highlights || []).join("\n")}
+                {customConnections.map((conn, idx) => (
+                  <div key={idx} style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+                    <input
+                      style={{ ...inputStyle, width: "120px" }}
+                      value={conn.fontawesome_icon}
+                      placeholder="Icon (e.g. link)"
                       onChange={(e) =>
-                        handleUpdateExperience(idx, {
-                          highlights: parseHighlights(e.target.value),
-                        })
+                        handleUpdateConnection(idx, { fontawesome_icon: e.target.value })
                       }
                     />
-                  </div>
-                ))}
-              </div>
-
-              {/* Education */}
-              <div
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: "12px",
-                  borderTop: "1px solid var(--border-color)",
-                  paddingTop: "16px",
-                }}
-              >
-                <div
-                  style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}
-                >
-                  <span style={{ fontSize: "14px", fontWeight: 600, color: "var(--text-primary)" }}>
-                    Education
-                  </span>
-                  <button
-                    onClick={handleAddEducation}
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "4px",
-                      background: "none",
-                      border: "none",
-                      color: "var(--accent)",
-                      cursor: "pointer",
-                      fontSize: "12px",
-                    }}
-                  >
-                    <Plus size={14} /> Add Entry
-                  </button>
-                </div>
-
-                {educations.map((edu, idx) => (
-                  <div
-                    key={idx}
-                    style={{
-                      backgroundColor: "var(--bg-input)",
-                      borderRadius: "6px",
-                      padding: "14px",
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: "10px",
-                      border: "1px solid var(--border-color)",
-                    }}
-                  >
-                    <div
-                      style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                      }}
-                    >
-                      <div
-                        style={{
-                          display: "grid",
-                          gridTemplateColumns: "1fr 1fr",
-                          gap: "8px",
-                          flex: 1,
-                          marginRight: "8px",
-                        }}
-                      >
-                        <input
-                          style={inputStyle}
-                          placeholder="Institution"
-                          value={edu.institution}
-                          onChange={(e) =>
-                            handleUpdateEducation(idx, { institution: e.target.value })
-                          }
-                        />
-                        <input
-                          style={inputStyle}
-                          placeholder="Degree / Area"
-                          value={edu.degree || edu.area || ""}
-                          onChange={(e) => handleUpdateEducation(idx, { degree: e.target.value })}
-                        />
-                      </div>
-                      <button onClick={() => handleRemoveEducation(idx)} style={iconBtnStyle}>
-                        <Trash2 size={14} color="#f87171" />
-                      </button>
-                    </div>
+                    <input
+                      style={{ ...inputStyle, width: "140px" }}
+                      value={conn.placeholder}
+                      placeholder="Label"
+                      onChange={(e) => handleUpdateConnection(idx, { placeholder: e.target.value })}
+                    />
                     <input
                       style={inputStyle}
-                      placeholder="Date (e.g. 2020 - 2024)"
-                      value={edu.date || ""}
-                      onChange={(e) => handleUpdateEducation(idx, { date: e.target.value })}
+                      value={conn.url || ""}
+                      placeholder="https://..."
+                      onChange={(e) => handleUpdateConnection(idx, { url: e.target.value })}
                     />
-                    <textarea
-                      style={{
-                        ...inputStyle,
-                        minHeight: "50px",
-                        fontFamily: "inherit",
-                        resize: "vertical",
-                      }}
-                      placeholder="Highlights (one per line, optional)"
-                      value={(edu.highlights || []).join("\n")}
-                      onChange={(e) =>
-                        handleUpdateEducation(idx, {
-                          highlights: parseHighlights(e.target.value),
-                        })
-                      }
-                    />
+                    <button onClick={() => handleRemoveConnection(idx)} style={iconBtnStyle}>
+                      <Trash2 size={14} color="#f87171" />
+                    </button>
                   </div>
                 ))}
               </div>
+
+              <SectionEditor
+                sections={model.cv.sections || {}}
+                onChange={(nextSections) => updateCv({ sections: nextSections })}
+                inputStyle={inputStyle}
+                iconBtnStyle={iconBtnStyle}
+              />
             </div>
           )}
 

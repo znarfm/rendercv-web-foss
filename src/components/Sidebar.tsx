@@ -20,10 +20,10 @@ interface SidebarProps {
   activeId: string;
   onSelect: (id: string) => void;
   onCreateNew: () => void;
+  onImportYaml: (title: string, yaml: string) => void;
   onRename: (id: string, newTitle: string) => void;
   onDuplicate: (id: string) => void;
   onDelete: (id: string) => void;
-  onImportPdfClick?: () => void;
   onDownloadAll: () => void;
 }
 
@@ -33,10 +33,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
   activeId,
   onSelect,
   onCreateNew,
+  onImportYaml,
   onRename,
   onDuplicate,
   onDelete,
-  onImportPdfClick,
   onDownloadAll,
 }) => {
   const [menuOpenId, setMenuOpenId] = useState<string | null>(null);
@@ -45,6 +45,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   const menuRef = useRef<HTMLDivElement | null>(null);
   const renameInputRef = useRef<HTMLInputElement | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   // Close context menu on outside click
   useEffect(() => {
@@ -154,29 +155,43 @@ export const Sidebar: React.FC<SidebarProps> = ({
         Create new CV
       </button>
 
-      {/* Action: Or import from PDF */}
-      {onImportPdfClick && (
-        <div
-          onClick={onImportPdfClick}
-          style={{
-            border: "1px dashed var(--border-color)",
-            borderRadius: "8px",
-            padding: "12px",
-            textAlign: "center",
-            backgroundColor: "var(--bg-input)",
-            cursor: "pointer",
-            marginBottom: "20px",
-          }}
-        >
-          <Upload size={18} color="var(--text-secondary)" style={{ margin: "0 auto 4px" }} />
-          <div style={{ fontSize: "12px", fontWeight: 600, color: "var(--text-primary)" }}>
-            Or import from PDF
-          </div>
-          <div style={{ fontSize: "11px", color: "var(--text-secondary)" }}>
-            Drag and drop is supported
-          </div>
-        </div>
-      )}
+      {/* Action: Import YAML */}
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept=".yaml,.yml"
+        style={{ display: "none" }}
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          const title = file.name.replace(/\.(ya?ml)$/i, "");
+          void file.text().then((content) => {
+            onImportYaml(title, content);
+          });
+          e.target.value = "";
+        }}
+      />
+      <button
+        onClick={() => fileInputRef.current?.click()}
+        style={{
+          display: "flex",
+          alignItems: "center",
+          gap: "8px",
+          width: "100%",
+          padding: "8px 12px",
+          backgroundColor: "transparent",
+          border: "1px dashed var(--border-color)",
+          borderRadius: "6px",
+          color: "var(--text-secondary)",
+          fontSize: "12px",
+          fontWeight: 500,
+          cursor: "pointer",
+          marginBottom: "20px",
+        }}
+      >
+        <Upload size={14} />
+        Import YAML
+      </button>
 
       {/* CV List with 3-dots Menu */}
       <div style={{ flex: 1, overflowY: "auto" }}>

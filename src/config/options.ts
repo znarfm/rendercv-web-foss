@@ -6,37 +6,51 @@ export interface SelectOption {
 
 export const THEME_OPTIONS: SelectOption[] = [
   { value: "classic", label: "Classic", description: "Timeless clean two-column layout" },
-  { value: "ember", label: "Ember", description: "Warm modern aesthetic with clean typography" },
   {
-    value: "engineeringclassic",
-    label: "Engineering Classic",
-    description: "Dense traditional technical resume",
+    value: "harvard",
+    label: "Harvard",
+    description: "Formal academic & executive styling",
   },
   {
     value: "engineeringresumes",
     label: "Engineering Resumes",
     description: "Standard r/EngineeringResumes layout",
   },
-  { value: "harvard", label: "Harvard", description: "Formal academic & executive styling" },
-  { value: "ink", label: "Ink", description: "Minimalist high-contrast print design" },
-  { value: "moderncv", label: "ModernCV", description: "Popular LaTeX-inspired layout" },
-  { value: "opal", label: "Opal", description: "Contemporary soft-accent resume" },
+  {
+    value: "engineeringclassic",
+    label: "Engineering Classic",
+    description: "Dense traditional technical resume",
+  },
   { value: "sb2nov", label: "Sb2nov", description: "Compact single-page tech resume format" },
+  { value: "moderncv", label: "ModernCV", description: "Popular LaTeX-inspired layout" },
 ];
 
 export const SOCIAL_PLATFORM_OPTIONS: SelectOption[] = [
-  { value: "GitHub", label: "GitHub" },
   { value: "LinkedIn", label: "LinkedIn" },
+  { value: "GitHub", label: "GitHub" },
   { value: "GitLab", label: "GitLab" },
-  { value: "Twitter", label: "Twitter / X" },
+  { value: "IMDB", label: "IMDB" },
+  { value: "Instagram", label: "Instagram" },
+  { value: "ORCID", label: "ORCID" },
   { value: "Mastodon", label: "Mastodon" },
   { value: "StackOverflow", label: "Stack Overflow" },
+  { value: "ResearchGate", label: "ResearchGate" },
   { value: "YouTube", label: "YouTube" },
-  { value: "Website", label: "Personal Website" },
+  { value: "Google Scholar", label: "Google Scholar" },
+  { value: "Telegram", label: "Telegram" },
+  { value: "WhatsApp", label: "WhatsApp" },
+  { value: "Leetcode", label: "Leetcode" },
+  { value: "X", label: "X" },
+  { value: "Bluesky", label: "Bluesky" },
+  { value: "Reddit", label: "Reddit" },
 ];
 
 export const FONT_OPTIONS: SelectOption[] = [
-  { value: "Source Sans 3", label: "Source Sans 3 (Default)" },
+  { value: "Source Sans 3", label: "Source Sans 3 (Classic default)" },
+  { value: "XCharter", label: "XCharter (Harvard / Engineering Resumes)" },
+  { value: "Raleway", label: "Raleway (Engineering Classic)" },
+  { value: "New Computer Modern", label: "New Computer Modern (Sb2nov)" },
+  { value: "Fontin", label: "Fontin (ModernCV)" },
   { value: "Roboto", label: "Roboto" },
   { value: "Open Sans", label: "Open Sans" },
   { value: "Lato", label: "Lato" },
