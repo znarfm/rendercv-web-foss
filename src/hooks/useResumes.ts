@@ -66,6 +66,14 @@ export function useResumes() {
     commit([...resumes, fresh], fresh.id);
   }, [resumes, commit]);
 
+  const importResume = useCallback(
+    (title: string, yaml: string) => {
+      const fresh = createResumeRecord(title.trim() || "Imported Resume", yaml);
+      commit([...resumes, fresh], fresh.id);
+    },
+    [resumes, commit],
+  );
+
   const duplicateResume = useCallback(
     (id: string) => {
       const { updated, newId } = duplicateResumeRecord(resumes, id);
@@ -108,6 +116,7 @@ export function useResumes() {
     activeResume,
     selectResume,
     createResume,
+    importResume,
     duplicateResume,
     renameResume,
     deleteResume,

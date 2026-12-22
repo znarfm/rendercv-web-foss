@@ -5,6 +5,7 @@ const RENDER_DEBOUNCE_MS = 400;
 
 export function useCvRenderer() {
   const [pdfUrl, setPdfUrl] = useState<string | null>(null);
+  const [typstSource, setTypstSource] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [lastRendered, setLastRendered] = useState<Date | null>(null);
@@ -50,12 +51,13 @@ export function useCvRenderer() {
 
     let superseded = false;
     try {
-      const blob = await renderCvToPdf(yamlContent);
+      const { blob, typstSource: nextTypst } = await renderCvToPdf(yamlContent);
       if (!mountedRef.current) return;
 
       const nextUrl = URL.createObjectURL(blob);
       activeUrlsRef.current.add(nextUrl);
       setPdfUrl(nextUrl);
+      setTypstSource(nextTypst);
       setLastRendered(new Date());
     } catch (err: unknown) {
       if (err instanceof Error && err.name === "RenderSupersededError") {
@@ -91,5 +93,14 @@ export function useCvRenderer() {
     [executeRender],
   );
 
-  return { pdfUrl, loading, error, lastRendered, progress, scheduleRender, releasePdfUrl };
+  return {
+    pdfUrl,
+    typstSource,
+    loading,
+    error,
+    lastRendered,
+    progress,
+    scheduleRender,
+    releasePdfUrl,
+  };
 }

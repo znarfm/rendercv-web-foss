@@ -8,9 +8,14 @@ import type {
 
 export type { RenderProgress, RenderStage };
 
+export interface RenderResult {
+  blob: Blob;
+  typstSource: string | null;
+}
+
 interface PendingRender {
   requestId: number;
-  resolve: (blob: Blob) => void;
+  resolve: (result: RenderResult) => void;
   reject: (err: Error) => void;
 }
 
@@ -54,7 +59,10 @@ function handleWorkerMessage(event: MessageEvent<RenderWorkerResponse>): void {
   if (data.type === "RENDER_SUCCESS") {
     emitProgress({ stage: "ready", message: "PDF ready", progress: 100 });
     const bytes = new Uint8Array(data.pdfBytes);
-    current.resolve(new Blob([bytes], { type: "application/pdf" }));
+    current.resolve({
+      blob: new Blob([bytes], { type: "application/pdf" }),
+      typstSource: data.typstSource ?? null,
+    });
     return;
   }
 
@@ -96,7 +104,7 @@ export function onRenderProgress(cb: ProgressListener): () => void {
   };
 }
 
-export function renderCvToPdf(yamlContent: string): Promise<Blob> {
+export function renderCvToPdf(yamlContent: string): Promise<RenderResult> {
   const instance = getOrCreateWorker();
 
   if (pendingRender) {
@@ -107,7 +115,7 @@ export function renderCvToPdf(yamlContent: string): Promise<Blob> {
 
   const requestId = ++nextRequestId;
 
-  return new Promise<Blob>((resolve, reject) => {
+  return new Promise<RenderResult>((resolve, reject) => {
     pendingRender = { requestId, resolve, reject };
     const message: RenderWorkerRequest = {
       type: "RENDER",

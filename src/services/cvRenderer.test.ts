@@ -89,7 +89,7 @@ describe("cvRenderer", () => {
     expect(events).toHaveLength(2);
   });
 
-  it("renderCvToPdf resolves with a PDF Blob containing returned bytes", async () => {
+  it("renderCvToPdf resolves with a PDF Blob and typstSource", async () => {
     const expected = new Uint8Array([37, 80, 68, 70, 45, 49, 46, 55]);
     const promise = renderCvToPdf("cv:\n  name: John Doe\n");
     const requestId = mockWorker.postedMessages[0].requestId;
@@ -98,11 +98,13 @@ describe("cvRenderer", () => {
       type: "RENDER_SUCCESS",
       requestId,
       pdfBytes: expected,
+      typstSource: "// typst",
     });
 
-    const blob = await promise;
+    const { blob, typstSource } = await promise;
     expect(blob).toBeInstanceOf(Blob);
     expect(blob.type).toBe("application/pdf");
+    expect(typstSource).toBe("// typst");
     const actual = new Uint8Array(await blob.arrayBuffer());
     expect(actual).toEqual(expected);
   });
@@ -160,7 +162,7 @@ describe("cvRenderer", () => {
       pdfBytes: expected,
     });
 
-    const blob = await second;
+    const { blob } = await second;
     expect(new Uint8Array(await blob.arrayBuffer())).toEqual(expected);
   });
 });

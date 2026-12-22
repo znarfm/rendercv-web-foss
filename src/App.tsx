@@ -8,6 +8,8 @@ import {
   Moon,
   Minus,
   Plus,
+  Undo2,
+  Redo2,
 } from "lucide-react";
 import { Sidebar } from "./components/Sidebar";
 import { VisualEditor } from "./components/VisualEditor";
@@ -42,13 +44,22 @@ export default function App() {
     activeResume,
     selectResume,
     createResume,
+    importResume,
     duplicateResume,
     renameResume,
     deleteResume,
     updateActiveYaml,
   } = useResumes();
-  const { pdfUrl, loading, error, lastRendered, progress, scheduleRender, releasePdfUrl } =
-    useCvRenderer();
+  const {
+    pdfUrl,
+    typstSource,
+    loading,
+    error,
+    lastRendered,
+    progress,
+    scheduleRender,
+    releasePdfUrl,
+  } = useCvRenderer();
 
   const [formState, setFormState] = useState<{
     resumeId: string | null;
@@ -90,17 +101,73 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeResumeId, scheduleRender]);
 
-  const handleFormChange = (updatedModel: RenderCVFormModel) => {
+  const [history, setHistory] = useState<{
+    resumeId: string;
+    past: RenderCVFormModel[];
+    future: RenderCVFormModel[];
+  }>({ resumeId: activeResumeId, past: [], future: [] });
+
+  const currentHistory =
+    history.resumeId === activeResumeId
+      ? history
+      : { resumeId: activeResumeId, past: [], future: [] };
+
+  const applyModelUpdate = (updatedModel: RenderCVFormModel) => {
     setFormState({ resumeId: activeResumeId, model: updatedModel, warning: null });
     const newYaml = modelToYaml(updatedModel);
     updateActiveYaml(newYaml);
     scheduleRender(newYaml);
   };
 
+  const handleFormChange = (updatedModel: RenderCVFormModel) => {
+    if (formModel) {
+      setHistory({
+        resumeId: activeResumeId,
+        past: [...currentHistory.past.slice(-49), formModel],
+        future: [],
+      });
+    }
+    applyModelUpdate(updatedModel);
+  };
+
+  const handleUndo = () => {
+    if (!formModel || currentHistory.past.length === 0) return;
+    const previous = currentHistory.past[currentHistory.past.length - 1];
+    setHistory({
+      resumeId: activeResumeId,
+      past: currentHistory.past.slice(0, -1),
+      future: [formModel, ...currentHistory.future.slice(0, 49)],
+    });
+    applyModelUpdate(previous);
+  };
+
+  const handleRedo = () => {
+    if (!formModel || currentHistory.future.length === 0) return;
+    const next = currentHistory.future[0];
+    setHistory({
+      resumeId: activeResumeId,
+      past: [...currentHistory.past.slice(-49), formModel],
+      future: currentHistory.future.slice(1),
+    });
+    applyModelUpdate(next);
+  };
+
   const handleDownloadPdf = () => {
     if (!pdfUrl) return;
     const filename = slugifyFilename(activeResume?.title, "pdf", "resume.pdf");
     downloadUrl(pdfUrl, filename);
+  };
+
+  const handleDownloadYaml = () => {
+    if (!activeResume) return;
+    const filename = slugifyFilename(activeResume.title, "yaml", "resume.yaml");
+    downloadText(activeResume.yaml, filename, "application/x-yaml;charset=utf-8");
+  };
+
+  const handleDownloadTypst = () => {
+    if (!typstSource) return;
+    const filename = slugifyFilename(activeResume?.title, "typ", "resume.typ");
+    downloadText(typstSource, filename, "text/plain;charset=utf-8");
   };
 
   const handleDownloadAll = () => {
@@ -128,6 +195,7 @@ export default function App() {
         activeId={activeResumeId}
         onSelect={selectResume}
         onCreateNew={createResume}
+        onImportYaml={importResume}
         onRename={renameResume}
         onDuplicate={duplicateResume}
         onDelete={deleteResume}
@@ -158,14 +226,46 @@ export default function App() {
             boxSizing: "border-box",
           }}
         >
-          {/* Left tools: Sidebar Toggle */}
-          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+          {/* Left tools: Sidebar Toggle + Undo / Redo */}
+          <div style={{ display: "flex", alignItems: "center", gap: "4px" }}>
             <button
               onClick={toggleSidebar}
               title={sidebarCollapsed ? "Open Sidebar" : "Close Sidebar"}
               style={toolBtnStyle}
             >
               <PanelLeft size={18} color="var(--text-secondary)" />
+            </button>
+            <div
+              style={{
+                width: "1px",
+                height: "18px",
+                backgroundColor: "var(--border-color)",
+                margin: "0 4px",
+              }}
+            />
+            <button
+              onClick={handleUndo}
+              disabled={currentHistory.past.length === 0}
+              title="Undo"
+              style={{
+                ...toolBtnStyle,
+                opacity: currentHistory.past.length === 0 ? 0.35 : 1,
+                cursor: currentHistory.past.length === 0 ? "not-allowed" : "pointer",
+              }}
+            >
+              <Undo2 size={16} color="var(--text-secondary)" />
+            </button>
+            <button
+              onClick={handleRedo}
+              disabled={currentHistory.future.length === 0}
+              title="Redo"
+              style={{
+                ...toolBtnStyle,
+                opacity: currentHistory.future.length === 0 ? 0.35 : 1,
+                cursor: currentHistory.future.length === 0 ? "not-allowed" : "pointer",
+              }}
+            >
+              <Redo2 size={16} color="var(--text-secondary)" />
             </button>
           </div>
 
@@ -224,7 +324,42 @@ export default function App() {
 
             <div style={{ width: "1px", height: "18px", backgroundColor: "var(--border-color)" }} />
 
-            {/* Download Button */}
+            {/* Export Buttons: YAML, TYP, PDF */}
+            <button
+              onClick={handleDownloadYaml}
+              disabled={!activeResume}
+              title="Download YAML"
+              style={{
+                ...toolBtnStyle,
+                fontSize: "11px",
+                fontWeight: 600,
+                color: "var(--text-secondary)",
+                border: "1px solid var(--border-color)",
+                borderRadius: "6px",
+                padding: "5px 8px",
+                opacity: !activeResume ? 0.4 : 1,
+              }}
+            >
+              YAML
+            </button>
+            <button
+              onClick={handleDownloadTypst}
+              disabled={!typstSource}
+              title="Download Typst (.typ)"
+              style={{
+                ...toolBtnStyle,
+                fontSize: "11px",
+                fontWeight: 600,
+                color: "var(--text-secondary)",
+                border: "1px solid var(--border-color)",
+                borderRadius: "6px",
+                padding: "5px 8px",
+                opacity: !typstSource ? 0.4 : 1,
+                cursor: !typstSource ? "not-allowed" : "pointer",
+              }}
+            >
+              TYP
+            </button>
             <button
               onClick={handleDownloadPdf}
               disabled={!pdfUrl}
