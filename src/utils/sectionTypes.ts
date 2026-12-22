@@ -9,7 +9,7 @@ export type EntryType =
   | "reversed_numbered"
   | "text";
 
-export interface EntryTypeOption {
+interface EntryTypeOption {
   value: EntryType;
   label: string;
 }

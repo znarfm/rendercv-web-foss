@@ -1,4 +1,4 @@
-export interface ParsedDimension {
+interface ParsedDimension {
   value: string;
   unit: string;
 }

@@ -17,8 +17,6 @@
   --accent: #2563eb;
   --accent-subtle: rgba(37, 99, 235, 0.12);
   --preview-bg: #e2e8f0;
-  --resizer-bg: #cbd5e1;
-  --resizer-hover: #3b82f6;
   --scrollbar-thumb: #cbd5e1;
   --scrollbar-thumb-hover: #94a3b8;
 
@@ -77,8 +75,6 @@
   --accent: #38bdf8;
   --accent-subtle: rgba(56, 189, 248, 0.15);
   --preview-bg: #27272a;
-  --resizer-bg: #3f3f46;
-  --resizer-hover: #38bdf8;
   --scrollbar-thumb: #3f3f46;
   --scrollbar-thumb-hover: #52525b;
 
