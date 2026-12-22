@@ -12,11 +12,15 @@ export interface RenderProgress {
   progress?: number;
 }
 
-export interface RenderWorkerRequest {
-  type: "RENDER";
-  requestId: number;
-  yamlContent: string;
-}
+export type RenderWorkerRequest =
+  | {
+      type: "PREWARM";
+    }
+  | {
+      type: "RENDER";
+      requestId: number;
+      yamlContent: string;
+    };
 
 export type RenderWorkerResponse =
   | {

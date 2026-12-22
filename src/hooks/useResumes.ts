@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect, useMemo } from "react";
+import { useState, useCallback, useEffect, useMemo, useRef } from "react";
 import {
   type ResumeRecord,
   loadStoredResumes,
@@ -25,10 +25,39 @@ function initResumesState(): { resumes: ResumeRecord[]; activeId: string; isFres
   return { resumes: [initialRecord], activeId: initialRecord.id, isFresh: true };
 }
 
+const STORAGE_DEBOUNCE_MS = 250;
+
 export function useResumes() {
   const [initial] = useState(initResumesState);
   const [resumes, setResumes] = useState<ResumeRecord[]>(initial.resumes);
   const [activeResumeId, setActiveResumeId] = useState<string>(initial.activeId);
+  const pendingSaveRef = useRef<ResumeRecord[] | null>(null);
+  const saveTimerRef = useRef<number | null>(null);
+
+  const flushSave = useCallback(() => {
+    if (saveTimerRef.current !== null) {
+      window.clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = null;
+    }
+    if (pendingSaveRef.current) {
+      saveStoredResumes(pendingSaveRef.current);
+      pendingSaveRef.current = null;
+    }
+  }, []);
+
+  const scheduleSave = useCallback((nextResumes: ResumeRecord[]) => {
+    pendingSaveRef.current = nextResumes;
+    if (saveTimerRef.current !== null) {
+      window.clearTimeout(saveTimerRef.current);
+    }
+    saveTimerRef.current = window.setTimeout(() => {
+      saveTimerRef.current = null;
+      if (pendingSaveRef.current) {
+        saveStoredResumes(pendingSaveRef.current);
+        pendingSaveRef.current = null;
+      }
+    }, STORAGE_DEBOUNCE_MS);
+  }, []);
 
   useEffect(() => {
     if (initial.isFresh) {
@@ -37,8 +66,23 @@ export function useResumes() {
     }
   }, [initial]);
 
+  useEffect(() => {
+    window.addEventListener("pagehide", flushSave);
+    window.addEventListener("beforeunload", flushSave);
+    return () => {
+      window.removeEventListener("pagehide", flushSave);
+      window.removeEventListener("beforeunload", flushSave);
+      flushSave();
+    };
+  }, [flushSave]);
+
   const commit = useCallback((nextResumes: ResumeRecord[], nextActiveId?: string) => {
     setResumes(nextResumes);
+    pendingSaveRef.current = null;
+    if (saveTimerRef.current !== null) {
+      window.clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = null;
+    }
     saveStoredResumes(nextResumes);
     if (nextActiveId !== undefined) {
       setActiveResumeId(nextActiveId);
@@ -103,11 +147,11 @@ export function useResumes() {
         const next = prev.map((r) =>
           r.id === activeResumeId ? { ...r, yaml, updatedAt: new Date().toISOString() } : r,
         );
-        saveStoredResumes(next);
+        scheduleSave(next);
         return next;
       });
     },
-    [activeResumeId],
+    [activeResumeId, scheduleSave],
   );
 
   return {
