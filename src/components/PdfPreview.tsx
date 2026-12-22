@@ -63,6 +63,25 @@ interface PdfPageViewProps {
   TextLayerClass: PdfJsModule["TextLayer"];
 }
 
+interface PdfLinkRect {
+  href: string;
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+const ALLOWED_LINK_PROTOCOLS = new Set(["http:", "https:", "mailto:", "tel:"]);
+
+function sanitizePdfLink(rawUrl: string): string | null {
+  try {
+    const url = new URL(rawUrl, window.location.href);
+    return ALLOWED_LINK_PROTOCOLS.has(url.protocol) ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
 const PdfPageView: React.FC<PdfPageViewProps> = ({
   pageInfo,
   pageNumber,
@@ -76,6 +95,7 @@ const PdfPageView: React.FC<PdfPageViewProps> = ({
   const textLayerRef = useRef<HTMLDivElement | null>(null);
   const [visible, setVisible] = useState(() => typeof IntersectionObserver === "undefined");
   const [rendered, setRendered] = useState(false);
+  const [links, setLinks] = useState<PdfLinkRect[]>([]);
 
   useEffect(() => {
     if (visible) return;
@@ -175,6 +195,38 @@ const PdfPageView: React.FC<PdfPageViewProps> = ({
     };
   }, [TextLayerClass, pageInfo, scale, visible]);
 
+  useEffect(() => {
+    if (!visible) return;
+    let cancelled = false;
+    const viewport = pageInfo.page.getViewport({ scale });
+
+    void pageInfo.page
+      .getAnnotations()
+      .then((annotations) => {
+        if (cancelled) return;
+        const nextLinks: PdfLinkRect[] = [];
+        for (const annotation of annotations) {
+          if (annotation.subtype !== "Link" || !annotation.url) continue;
+          const href = sanitizePdfLink(annotation.url);
+          if (!href) continue;
+          const [x1, y1] = viewport.convertToViewportPoint(annotation.rect[0], annotation.rect[1]);
+          const [x2, y2] = viewport.convertToViewportPoint(annotation.rect[2], annotation.rect[3]);
+          const left = Math.min(x1, x2);
+          const top = Math.min(y1, y2);
+          const width = Math.abs(x2 - x1);
+          const height = Math.abs(y2 - y1);
+          if (width <= 0 || height <= 0) continue;
+          nextLinks.push({ href, left, top, width, height });
+        }
+        setLinks(nextLinks);
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, [pageInfo, scale, visible]);
+
   return (
     <div
       ref={wrapperRef}
@@ -207,6 +259,25 @@ const PdfPageView: React.FC<PdfPageViewProps> = ({
         )}
       />
       <div ref={textLayerRef} className="pdf-text-layer" />
+      {links.map((link, index) => {
+        const isExternal = link.href.startsWith("http");
+        return (
+          <a
+            key={`${link.href}-${index}`}
+            href={link.href}
+            target={isExternal ? "_blank" : undefined}
+            rel={isExternal ? "noopener noreferrer" : undefined}
+            aria-label={`Open link ${link.href}`}
+            className="absolute z-[2] rounded-sm transition-colors hover:bg-primary/10 focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:outline-none"
+            style={{
+              left: link.left,
+              top: link.top,
+              width: link.width,
+              height: link.height,
+            }}
+          />
+        );
+      })}
     </div>
   );
 };
