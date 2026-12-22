@@ -1,77 +1,338 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
+import type {
+  PDFDocumentLoadingTask,
+  PDFDocumentProxy,
+  PDFPageProxy,
+  RenderTask,
+} from "pdfjs-dist";
+import { cn } from "@/lib/utils";
+import { getPdfPageScale } from "@/utils/pdfViewer";
+import { Spinner } from "@/components/ui/spinner";
 
 interface PdfPreviewProps {
   pdfUrl: string;
-  viewParam: string;
+  zoom: number;
+  fitWidth: boolean;
   onReleaseUrl?: (url: string) => void;
 }
 
-const PAINT_SETTLE_MS = 120;
+interface PdfPageInfo {
+  page: PDFPageProxy;
+  width: number;
+  height: number;
+}
 
-export const PdfPreview: React.FC<PdfPreviewProps> = ({ pdfUrl, viewParam, onReleaseUrl }) => {
-  const targetSrc = `${pdfUrl}#toolbar=0&navpanes=0&${viewParam}`;
-  const [displayed, setDisplayed] = useState<{ url: string; src: string }>({
-    url: pdfUrl,
-    src: targetSrc,
-  });
+interface LoadedPdf {
+  url: string;
+  doc: PDFDocumentProxy;
+  pages: PdfPageInfo[];
+}
 
-  const settleTimerRef = useRef<number | null>(null);
-  const prevTargetUrlRef = useRef<string>(pdfUrl);
-  const isSwapping = targetSrc !== displayed.src;
+type PdfJsModule = typeof import("pdfjs-dist");
+
+const MAX_DEVICE_PIXEL_RATIO = 2;
+const LAZY_RENDER_ROOT_MARGIN = "600px 0px";
+
+let pdfJsPromise: Promise<PdfJsModule> | null = null;
+
+function loadPdfJs(): Promise<PdfJsModule> {
+  if (!pdfJsPromise) {
+    pdfJsPromise = Promise.all([
+      import("pdfjs-dist"),
+      import("pdfjs-dist/build/pdf.worker.min.mjs?url"),
+    ])
+      .then(([pdfjs, worker]) => {
+        pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
+        return pdfjs;
+      })
+      .catch((error: unknown) => {
+        pdfJsPromise = null;
+        throw error;
+      });
+  }
+  return pdfJsPromise;
+}
+
+interface PdfPageViewProps {
+  pageInfo: PdfPageInfo;
+  pageNumber: number;
+  totalPages: number;
+  scale: number;
+  scrollRootRef: React.RefObject<HTMLDivElement | null>;
+}
+
+const PdfPageView: React.FC<PdfPageViewProps> = ({
+  pageInfo,
+  pageNumber,
+  totalPages,
+  scale,
+  scrollRootRef,
+}) => {
+  const wrapperRef = useRef<HTMLDivElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [visible, setVisible] = useState(() => typeof IntersectionObserver === "undefined");
+  const [rendered, setRendered] = useState(false);
 
   useEffect(() => {
-    const prevTargetUrl = prevTargetUrlRef.current;
-    prevTargetUrlRef.current = pdfUrl;
-    if (prevTargetUrl !== pdfUrl && prevTargetUrl !== displayed.url) {
-      onReleaseUrl?.(prevTargetUrl);
+    if (visible) return;
+    const node = wrapperRef.current;
+    if (!node) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setVisible(true);
+          observer.disconnect();
+        }
+      },
+      {
+        root: scrollRootRef.current,
+        rootMargin: LAZY_RENDER_ROOT_MARGIN,
+        threshold: 0.01,
+      },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [scrollRootRef, visible]);
+
+  useEffect(() => {
+    if (!visible) return;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    const dpr = Math.min(window.devicePixelRatio || 1, MAX_DEVICE_PIXEL_RATIO);
+    const viewport = pageInfo.page.getViewport({ scale: scale * dpr });
+    const offscreen = document.createElement("canvas");
+    offscreen.width = Math.max(1, Math.ceil(viewport.width));
+    offscreen.height = Math.max(1, Math.ceil(viewport.height));
+
+    let cancelled = false;
+    let renderTask: RenderTask;
+    try {
+      renderTask = pageInfo.page.render({ canvas: offscreen, viewport });
+    } catch {
+      return;
     }
-  }, [pdfUrl, displayed.url, onReleaseUrl]);
+
+    void renderTask.promise
+      .then(() => {
+        if (cancelled) return;
+        canvas.width = offscreen.width;
+        canvas.height = offscreen.height;
+        const context = canvas.getContext("2d");
+        if (!context) return;
+        context.drawImage(offscreen, 0, 0);
+        setRendered(true);
+      })
+      .catch((error: unknown) => {
+        if (cancelled) return;
+        if (error instanceof Error && error.name === "RenderingCancelledException") return;
+      });
+
+    return () => {
+      cancelled = true;
+      renderTask.cancel();
+    };
+  }, [pageInfo, scale, visible]);
+
+  return (
+    <div
+      ref={wrapperRef}
+      role="img"
+      aria-label={`PDF page ${pageNumber} of ${totalPages}`}
+      aria-busy={!rendered}
+      className="relative shrink-0 overflow-hidden rounded-sm bg-white shadow-[0_2px_12px_rgba(15,23,42,0.16)] ring-1 ring-black/5 dark:shadow-[0_4px_24px_rgba(0,0,0,0.45)] dark:ring-white/10"
+      style={{ width: pageInfo.width * scale, height: pageInfo.height * scale }}
+    >
+      {!rendered && (
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 animate-pulse bg-gradient-to-br from-white via-slate-100 to-white"
+        />
+      )}
+      <canvas
+        ref={canvasRef}
+        aria-hidden="true"
+        className={cn(
+          "block size-full transition-opacity duration-150",
+          rendered ? "opacity-100" : "opacity-0",
+        )}
+      />
+    </div>
+  );
+};
+
+const PdfPreviewComponent: React.FC<PdfPreviewProps> = ({
+  pdfUrl,
+  zoom,
+  fitWidth,
+  onReleaseUrl,
+}) => {
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const [availableWidth, setAvailableWidth] = useState(0);
+  const [loaded, setLoaded] = useState<LoadedPdf | null>(null);
+  const [loadError, setLoadError] = useState<{ url: string; message: string } | null>(null);
+
+  const activeDocRef = useRef<PDFDocumentProxy | null>(null);
+  const previousDocRef = useRef<PDFDocumentProxy | null>(null);
+  const loadedUrlRef = useRef<string | null>(null);
+  const pendingUrlRef = useRef<string | null>(null);
+  const pendingScrollRef = useRef<{ top: number; left: number } | null>(null);
+
+  useLayoutEffect(() => {
+    const element = scrollRef.current;
+    if (!element) return;
+
+    const measure = () => {
+      const styles = getComputedStyle(element);
+      const horizontalPadding = parseFloat(styles.paddingLeft) + parseFloat(styles.paddingRight);
+      setAvailableWidth(Math.max(0, element.clientWidth - horizontalPadding));
+    };
+
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    let loadingTask: PDFDocumentLoadingTask | null = null;
+    let resolvedDoc: PDFDocumentProxy | null = null;
+
+    const pendingUrl = pendingUrlRef.current;
+    if (pendingUrl && pendingUrl !== pdfUrl && pendingUrl !== loadedUrlRef.current) {
+      onReleaseUrl?.(pendingUrl);
+    }
+    pendingUrlRef.current = pdfUrl;
+
+    void (async () => {
+      try {
+        const pdfjs = await loadPdfJs();
+        if (cancelled) return;
+
+        loadingTask = pdfjs.getDocument({ url: pdfUrl });
+        const doc = await loadingTask.promise;
+        resolvedDoc = doc;
+        if (cancelled) {
+          void doc.loadingTask.destroy();
+          return;
+        }
+
+        const pages = await Promise.all(
+          Array.from({ length: doc.numPages }, async (_, index) => {
+            const page = await doc.getPage(index + 1);
+            const viewport = page.getViewport({ scale: 1 });
+            return { page, width: viewport.width, height: viewport.height };
+          }),
+        );
+        if (cancelled) {
+          void doc.loadingTask.destroy();
+          return;
+        }
+
+        if (pendingUrlRef.current === pdfUrl) pendingUrlRef.current = null;
+
+        const previousUrl = loadedUrlRef.current;
+        loadedUrlRef.current = pdfUrl;
+        previousDocRef.current = activeDocRef.current;
+        activeDocRef.current = doc;
+
+        const scrollElement = scrollRef.current;
+        pendingScrollRef.current = scrollElement
+          ? { top: scrollElement.scrollTop, left: scrollElement.scrollLeft }
+          : null;
+
+        setLoaded({ url: pdfUrl, doc, pages });
+        if (previousUrl && previousUrl !== pdfUrl) {
+          onReleaseUrl?.(previousUrl);
+        }
+      } catch (error: unknown) {
+        if (cancelled) return;
+        if (pendingUrlRef.current === pdfUrl) pendingUrlRef.current = null;
+        setLoadError({
+          url: pdfUrl,
+          message: error instanceof Error ? error.message : "Failed to load PDF preview.",
+        });
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      if (loadingTask && !resolvedDoc) {
+        void loadingTask.destroy();
+      }
+    };
+  }, [pdfUrl, onReleaseUrl]);
+
+  useEffect(() => {
+    if (!loaded) return;
+    const previousDoc = previousDocRef.current;
+    previousDocRef.current = null;
+    if (previousDoc) {
+      void previousDoc.loadingTask.destroy();
+    }
+  }, [loaded]);
+
+  useLayoutEffect(() => {
+    if (!loaded) return;
+    const position = pendingScrollRef.current;
+    const element = scrollRef.current;
+    pendingScrollRef.current = null;
+    if (!position || !element) return;
+    element.scrollTop = position.top;
+    element.scrollLeft = position.left;
+  }, [loaded]);
 
   useEffect(() => {
     return () => {
-      if (settleTimerRef.current !== null) {
-        window.clearTimeout(settleTimerRef.current);
-        settleTimerRef.current = null;
+      const doc = activeDocRef.current;
+      activeDocRef.current = null;
+      if (doc) {
+        void doc.loadingTask.destroy();
       }
     };
-  }, [targetSrc]);
+  }, []);
 
-  const handlePendingLoad = () => {
-    if (settleTimerRef.current !== null) {
-      window.clearTimeout(settleTimerRef.current);
-    }
-    const nextUrl = pdfUrl;
-    const nextSrc = targetSrc;
-    settleTimerRef.current = window.setTimeout(() => {
-      settleTimerRef.current = null;
-      setDisplayed((prev) => {
-        if (prev.url !== nextUrl) {
-          onReleaseUrl?.(prev.url);
-        }
-        return { url: nextUrl, src: nextSrc };
-      });
-    }, PAINT_SETTLE_MS);
-  };
+  const pages = loaded?.pages ?? [];
+  const currentLoadError = loadError?.url === pdfUrl ? loadError.message : null;
 
   return (
-    <>
-      <iframe
-        key={displayed.src}
-        src={displayed.src}
-        title="RenderCV Preview"
-        className="absolute inset-0 z-10 h-full w-full border-0 opacity-100"
-      />
-      {isSwapping && (
-        <iframe
-          key={targetSrc}
-          src={targetSrc}
-          title="RenderCV Preview Loading"
-          aria-hidden="true"
-          tabIndex={-1}
-          onLoad={handlePendingLoad}
-          className="pointer-events-none absolute inset-0 z-0 h-full w-full border-0 opacity-0"
-        />
+    <div
+      ref={scrollRef}
+      role="region"
+      aria-label="PDF preview"
+      className="absolute inset-0 flex flex-col overflow-auto overscroll-contain px-3 pt-3 pb-20 [scrollbar-gutter:stable] sm:p-6"
+    >
+      {currentLoadError && !loaded ? (
+        <div className="flex flex-1 items-center justify-center p-6 text-center text-sm text-muted-foreground">
+          {currentLoadError}
+        </div>
+      ) : !loaded ? (
+        <div className="flex flex-1 items-center justify-center">
+          <Spinner className="size-5 text-muted-foreground" />
+        </div>
+      ) : (
+        <div className="mx-auto flex min-w-max flex-col items-center gap-3 sm:gap-5">
+          {pages.map((pageInfo, index) => (
+            <PdfPageView
+              key={`${loaded.url}-${index}`}
+              pageInfo={pageInfo}
+              pageNumber={index + 1}
+              totalPages={pages.length}
+              scale={getPdfPageScale({
+                pageWidth: pageInfo.width,
+                availableWidth,
+                fitWidth,
+                zoom,
+              })}
+              scrollRootRef={scrollRef}
+            />
+          ))}
+        </div>
       )}
-    </>
+    </div>
   );
 };
+
+export const PdfPreview = memo(PdfPreviewComponent);
