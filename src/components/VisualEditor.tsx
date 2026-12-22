@@ -1,6 +1,6 @@
 import React, { useState, Suspense, lazy } from "react";
 
-const Editor = lazy(() => import("@monaco-editor/react"));
+const YamlEditor = lazy(() => import("./YamlEditor"));
 import type { RenderCVFormModel, RenderCVSocial, EditorTab } from "../utils/yamlAdapter";
 import { getTabYaml, updateModelFromTabYaml } from "../utils/yamlAdapter";
 import { SOCIAL_PLATFORM_OPTIONS, LANGUAGE_OPTIONS, MONTH_NAMES } from "../config/options";
@@ -184,19 +184,11 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
               </div>
             }
           >
-            <Editor
-              height="100%"
-              defaultLanguage="yaml"
+            <YamlEditor
+              path={`rendercv-${activeTab.toLowerCase()}.yaml`}
               theme={effectiveTheme === "dark" ? "vs-dark" : "light"}
               value={tabYaml}
               onChange={handleTabYamlChange}
-              options={{
-                minimap: { enabled: false },
-                fontSize: 13,
-                wordWrap: "on",
-                scrollBeyondLastLine: false,
-                tabSize: 2,
-              }}
             />
           </Suspense>
         </div>
