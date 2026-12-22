@@ -12,6 +12,7 @@ import {
   Redo2,
   FileEdit,
   Eye,
+  MoreVertical,
 } from "lucide-react";
 import { Sidebar } from "./components/Sidebar";
 import { VisualEditor } from "./components/VisualEditor";
@@ -39,6 +40,12 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Progress } from "@/components/ui/progress";
 import { Spinner } from "@/components/ui/spinner";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+} from "@/components/ui/dropdown-menu";
 
 export default function App() {
   const isMobile = useIsMobile();
@@ -113,6 +120,20 @@ export default function App() {
 
   const handleSelectResume = (id: string) => {
     selectResume(id);
+    if (isMobile) {
+      setMobileSidebarOpen(false);
+    }
+  };
+
+  const handleCreateResume = () => {
+    createResume();
+    if (isMobile) {
+      setMobileSidebarOpen(false);
+    }
+  };
+
+  const handleImportResume = (title: string, yaml: string) => {
+    importResume(title, yaml);
     if (isMobile) {
       setMobileSidebarOpen(false);
     }
@@ -235,13 +256,15 @@ export default function App() {
 
   const previewPane = (
     <div className="flex h-full min-h-0 flex-col overflow-hidden bg-[var(--preview-bg)]">
-      <div className="flex h-9 shrink-0 items-center justify-between border-b border-border bg-[var(--bg-header)] px-4 text-xs text-muted-foreground">
+      <div className="flex h-9 shrink-0 items-center justify-between border-b border-border bg-[var(--bg-header)] px-3 text-xs text-muted-foreground sm:px-4">
         <span className="font-medium">Preview</span>
         <div className="flex items-center gap-2">
           {loading && (
             <Badge variant="secondary" className="gap-1.5 text-[11px] font-medium text-primary">
               <Spinner className="size-3" />
-              <span className="max-w-48 truncate">{progress?.message || "Building PDF..."}</span>
+              <span className="max-w-36 truncate sm:max-w-48">
+                {progress?.message || "Building PDF..."}
+              </span>
             </Badge>
           )}
           {lastRendered && !loading && (
@@ -305,7 +328,7 @@ export default function App() {
 
   return (
     <TooltipProvider>
-      <div className="flex h-screen w-screen overflow-hidden bg-background text-foreground">
+      <div className="flex h-dvh w-full overflow-hidden bg-background text-foreground">
         {/* Desktop Left Sidebar */}
         {!isMobile && (
           <Sidebar
@@ -328,7 +351,7 @@ export default function App() {
             <SheetContent
               side="left"
               showCloseButton={false}
-              className="w-[270px] max-w-[85vw] gap-0 border-r border-sidebar-border bg-sidebar p-0"
+              className="h-dvh w-[270px] max-w-[85vw] gap-0 border-r border-sidebar-border bg-sidebar p-0"
             >
               <SheetTitle className="sr-only">Resumes</SheetTitle>
               <Sidebar
@@ -336,8 +359,8 @@ export default function App() {
                 resumes={resumes}
                 activeId={activeResumeId}
                 onSelect={handleSelectResume}
-                onCreateNew={createResume}
-                onImportYaml={importResume}
+                onCreateNew={handleCreateResume}
+                onImportYaml={handleImportResume}
                 onRename={renameResume}
                 onDuplicate={duplicateResume}
                 onDelete={deleteResume}
@@ -350,9 +373,9 @@ export default function App() {
         {/* Center + Right Pane */}
         <div className="flex h-full min-w-0 flex-1 flex-col overflow-hidden">
           {/* Top Navbar */}
-          <header className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-border bg-[var(--bg-header)] px-3 sm:px-4">
+          <header className="flex h-12 shrink-0 items-center justify-between gap-1 border-b border-border bg-[var(--bg-header)] px-2 sm:gap-2 sm:px-4">
             {/* Left tools: Sidebar Toggle + Undo / Redo */}
-            <div className="flex items-center gap-1">
+            <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
               <Tooltip>
                 <TooltipTrigger
                   render={
@@ -361,7 +384,7 @@ export default function App() {
                       size="icon-sm"
                       aria-label={sidebarToggleLabel}
                       onClick={toggleSidebar}
-                      className="text-muted-foreground hover:text-foreground"
+                      className="size-9 text-muted-foreground hover:text-foreground sm:size-7"
                     />
                   }
                 >
@@ -370,7 +393,7 @@ export default function App() {
                 <TooltipContent side="bottom">{sidebarToggleLabel}</TooltipContent>
               </Tooltip>
 
-              <Separator orientation="vertical" className="mx-1 h-4" />
+              <Separator orientation="vertical" className="mx-0.5 h-4 sm:mx-1" />
 
               <Tooltip>
                 <TooltipTrigger
@@ -381,7 +404,7 @@ export default function App() {
                       aria-label="Undo"
                       onClick={handleUndo}
                       disabled={currentHistory.past.length === 0}
-                      className="text-muted-foreground hover:text-foreground"
+                      className="size-9 text-muted-foreground hover:text-foreground sm:size-7"
                     />
                   }
                 >
@@ -399,7 +422,7 @@ export default function App() {
                       aria-label="Redo"
                       onClick={handleRedo}
                       disabled={currentHistory.future.length === 0}
-                      className="text-muted-foreground hover:text-foreground"
+                      className="size-9 text-muted-foreground hover:text-foreground sm:size-7"
                     />
                   }
                 >
@@ -410,11 +433,11 @@ export default function App() {
             </div>
 
             {/* Right tools: YAML toggle, Zoom, Exports, Theme Toggle */}
-            <div className="flex items-center gap-2 sm:gap-3">
+            <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
               {/* Form / YAML Toggle */}
               <label
                 htmlFor="yaml-view-toggle"
-                className="flex cursor-pointer items-center gap-2 text-[13px] font-medium text-muted-foreground select-none hover:text-foreground"
+                className="flex cursor-pointer items-center gap-1.5 text-[13px] font-medium text-muted-foreground select-none hover:text-foreground sm:gap-2"
               >
                 <Switch
                   id="yaml-view-toggle"
@@ -483,7 +506,7 @@ export default function App() {
               <Separator orientation="vertical" className="hidden h-4 sm:block" />
 
               {/* Export Buttons: YAML, TYP, PDF */}
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1 sm:gap-1.5">
                 <Tooltip>
                   <TooltipTrigger
                     render={
@@ -527,7 +550,7 @@ export default function App() {
                         aria-label="Download PDF"
                         onClick={handleDownloadPdf}
                         disabled={!pdfUrl}
-                        className="bg-secondary/60"
+                        className="size-9 bg-secondary/60 sm:size-7"
                       />
                     }
                   >
@@ -535,6 +558,31 @@ export default function App() {
                   </TooltipTrigger>
                   <TooltipContent side="bottom">Download PDF</TooltipContent>
                 </Tooltip>
+
+                <DropdownMenu>
+                  <DropdownMenuTrigger
+                    render={
+                      <Button
+                        variant="outline"
+                        size="icon-sm"
+                        aria-label="More exports"
+                        className="size-9 bg-secondary/60 sm:hidden"
+                      />
+                    }
+                  >
+                    <MoreVertical className="size-4" />
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-auto min-w-40">
+                    <DropdownMenuItem onClick={handleDownloadYaml} disabled={!activeResume}>
+                      <Download className="size-3.5" />
+                      Download YAML
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={handleDownloadTypst} disabled={!typstSource}>
+                      <Download className="size-3.5" />
+                      Download Typst (.typ)
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
 
                 <Tooltip>
                   <TooltipTrigger
@@ -544,7 +592,7 @@ export default function App() {
                         size="icon-sm"
                         aria-label={`Theme: ${themeMode}`}
                         onClick={cycleTheme}
-                        className="bg-secondary/60"
+                        className="size-9 bg-secondary/60 sm:size-7"
                       />
                     }
                   >

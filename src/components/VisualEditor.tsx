@@ -190,10 +190,10 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
       className="flex h-full min-h-0 flex-col gap-0 bg-card"
     >
       {/* Sub Tabs Navigation (CV | Design | Locale | Settings) */}
-      <div className="shrink-0 border-b border-border bg-background px-4 py-2.5 sm:px-6">
+      <div className="shrink-0 border-b border-border bg-background px-3 py-2 sm:px-6 sm:py-2.5">
         <TabsList className="h-9 w-full sm:w-fit">
           {EDITOR_TABS.map((tab) => (
-            <TabsTrigger key={tab} value={tab} className="min-h-8 px-3 sm:px-4">
+            <TabsTrigger key={tab} value={tab} className="min-h-8 px-2 text-xs sm:px-4 sm:text-sm">
               {tab}
             </TabsTrigger>
           ))}
@@ -220,7 +220,7 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
         </div>
       ) : (
         <ScrollArea className="min-h-0 flex-1">
-          <div className="mx-auto w-full max-w-2xl px-4 py-5 sm:px-6 sm:py-6">
+          <div className="mx-auto w-full max-w-2xl px-3 py-4 sm:px-6 sm:py-6">
             <TabsContent value="CV" className="flex flex-col gap-4">
               <Accordion
                 multiple
@@ -291,9 +291,9 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
                 {/* Social Networks */}
                 <Card size="sm" className="gap-0 py-0 ring-border">
                   <AccordionItem value="social" className="not-last:border-b-0">
-                    <div className="flex items-center gap-2 px-4 py-1.5">
-                      <AccordionTrigger className="flex-1 items-center gap-2 py-1.5 text-sm font-semibold hover:no-underline">
-                        <span>Social Networks</span>
+                    <div className="flex items-center gap-2 px-3 py-1.5 sm:px-4">
+                      <AccordionTrigger className="min-w-0 flex-1 items-center gap-2 py-1.5 text-sm font-semibold hover:no-underline">
+                        <span className="truncate">Social Networks</span>
                         <Badge variant="outline" className="text-[11px] font-normal tabular-nums">
                           {socialNetworks.length}
                         </Badge>
@@ -359,7 +359,7 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
                                         type="button"
                                         variant="ghost"
                                         size="icon-sm"
-                                        className="shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                                        className="size-9 shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive sm:size-7"
                                         onClick={() => handleRemoveSocial(idx)}
                                         aria-label={`Remove social network ${idx + 1}`}
                                       >
@@ -381,9 +381,9 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
                 {/* Custom Connections */}
                 <Card size="sm" className="gap-0 py-0 ring-border">
                   <AccordionItem value="connections" className="not-last:border-b-0">
-                    <div className="flex items-center gap-2 px-4 py-1.5">
-                      <AccordionTrigger className="flex-1 items-center gap-2 py-1.5 text-sm font-semibold hover:no-underline">
-                        <span>Custom Connections</span>
+                    <div className="flex items-center gap-2 px-3 py-1.5 sm:px-4">
+                      <AccordionTrigger className="min-w-0 flex-1 items-center gap-2 py-1.5 text-sm font-semibold hover:no-underline">
+                        <span className="truncate">Custom Connections</span>
                         <Badge variant="outline" className="text-[11px] font-normal tabular-nums">
                           {customConnections.length}
                         </Badge>
@@ -448,7 +448,7 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
                                       type="button"
                                       variant="ghost"
                                       size="icon-sm"
-                                      className="justify-self-end text-destructive hover:bg-destructive/10 hover:text-destructive"
+                                      className="size-9 justify-self-end text-destructive hover:bg-destructive/10 hover:text-destructive sm:size-7"
                                       onClick={() => handleRemoveConnection(idx)}
                                       aria-label={`Remove custom connection ${idx + 1}`}
                                     >

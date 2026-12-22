@@ -74,7 +74,7 @@ interface SettingRowProps {
 }
 
 const SettingRow: React.FC<SettingRowProps> = ({ label, htmlFor, children }) => (
-  <div className="flex items-center justify-between gap-3 py-2 border-b border-border last:border-b-0">
+  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-border py-2 last:border-b-0">
     {htmlFor ? (
       <Label htmlFor={htmlFor} className="text-[13px] font-normal text-muted-foreground">
         {label}
@@ -225,7 +225,7 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({ model, onChange }) =
             <SelectTrigger
               size="sm"
               aria-label={`${label} font family`}
-              className="w-[155px] text-xs"
+              className="w-[140px] text-xs sm:w-[155px]"
             >
               <SelectValue>{activeFont}</SelectValue>
             </SelectTrigger>

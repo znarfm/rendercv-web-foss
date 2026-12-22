@@ -108,7 +108,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   };
 
   return (
-    <aside className="flex h-full w-full shrink-0 flex-col bg-sidebar px-3 py-4 text-sidebar-foreground select-none md:w-[250px] md:border-r md:border-sidebar-border">
+    <aside className="flex h-full min-h-0 w-full shrink-0 flex-col bg-sidebar px-3 py-4 text-sidebar-foreground select-none md:w-[250px] md:border-r md:border-sidebar-border">
       {/* Brand Header */}
       <div className="mb-5 flex items-center gap-2 px-1">
         <FileText className="size-5 shrink-0 text-primary" />
@@ -210,7 +210,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                               aria-label="Save rename"
                               onMouseDown={(e) => e.preventDefault()}
                               onClick={() => commitRename(cv.id)}
-                              className="text-primary hover:text-primary"
+                              className="size-8 text-primary hover:text-primary sm:size-6"
                             />
                           }
                         >
@@ -227,7 +227,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                               aria-label="Cancel rename"
                               onMouseDown={(e) => e.preventDefault()}
                               onClick={() => setRenamingId(null)}
-                              className="text-muted-foreground"
+                              className="size-8 text-muted-foreground sm:size-6"
                             />
                           }
                         >
@@ -242,7 +242,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         type="button"
                         onClick={() => onSelect(cv.id)}
                         className={cn(
-                          "min-w-0 flex-1 truncate rounded-md px-2.5 py-1.5 text-left text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+                          "min-w-0 flex-1 truncate rounded-md px-2.5 py-2.5 text-left text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-ring/50 sm:py-1.5",
                           isActive ? "font-semibold text-foreground" : "font-normal",
                         )}
                       >
@@ -260,10 +260,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                                     size="icon-xs"
                                     aria-label={`Options for ${cv.title || "Untitled Resume"}`}
                                     className={cn(
-                                      "mr-0.5 text-muted-foreground hover:text-foreground",
+                                      "mr-0.5 size-9 text-muted-foreground hover:text-foreground sm:size-6",
                                       isActive
                                         ? "opacity-100"
-                                        : "opacity-60 group-hover/row:opacity-100 focus-visible:opacity-100",
+                                        : "opacity-100 sm:opacity-60 sm:group-hover/row:opacity-100 sm:focus-visible:opacity-100",
                                     )}
                                   />
                                 }
@@ -274,7 +274,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                           </TooltipTrigger>
                           <TooltipContent side="right">Resume options</TooltipContent>
                         </Tooltip>
-                        <DropdownMenuContent align="end" className="min-w-36">
+                        <DropdownMenuContent align="end" className="w-auto min-w-36">
                           <DropdownMenuItem onClick={() => startRename(cv)}>
                             <Pencil className="size-3.5" />
                             Rename
@@ -310,7 +310,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           variant="ghost"
           size="sm"
           onClick={onDownloadAll}
-          className="w-full justify-start px-2 text-xs text-muted-foreground hover:text-foreground"
+          className="h-9 w-full justify-start px-2 text-xs text-muted-foreground hover:text-foreground sm:h-7"
         >
           <Download className="size-3.5" />
           Download all data
@@ -319,7 +319,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           variant="ghost"
           size="sm"
           nativeButton={false}
-          className="w-full justify-start px-2 text-xs text-muted-foreground hover:text-foreground"
+          className="h-9 w-full justify-start px-2 text-xs text-muted-foreground hover:text-foreground sm:h-7"
           render={
             <a href="https://github.com/rendercv/rendercv" target="_blank" rel="noreferrer" />
           }
