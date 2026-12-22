@@ -3,7 +3,13 @@ import {
   createTypstCompiler,
   type TypstCompiler,
 } from "@myriaddreamin/typst.ts/compiler";
-import { preloadFontAssets } from "@myriaddreamin/typst.ts/options.init";
+import { MemoryAccessModel } from "@myriaddreamin/typst.ts/fs/memory";
+import { FetchPackageRegistry } from "@myriaddreamin/typst.ts/fs/package";
+import {
+  preloadFontAssets,
+  withAccessModel,
+  withPackageRegistry,
+} from "@myriaddreamin/typst.ts/options.init";
 import type {
   RenderStage,
   RenderWorkerRequest,
@@ -161,9 +167,14 @@ await micropip.install("rendercv==2.8", deps=False)
 async function ensureTypstCompiler(): Promise<TypstCompiler> {
   if (compilerInstance) return compilerInstance;
 
+  const accessModel = new MemoryAccessModel();
   const compiler = createTypstCompiler();
   await compiler.init({
-    beforeBuild: [preloadFontAssets({ assets: ["text"] })],
+    beforeBuild: [
+      preloadFontAssets({ assets: ["text"] }),
+      withAccessModel(accessModel),
+      withPackageRegistry(new FetchPackageRegistry(accessModel)),
+    ],
     getModule: () => TYPST_COMPILER_WASM_URL,
   });
 
