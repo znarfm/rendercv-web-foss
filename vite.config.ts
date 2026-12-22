@@ -1,3 +1,5 @@
+import path from "node:path";
+import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig, lazyPlugins } from "vite-plus";
 
@@ -17,6 +19,7 @@ export default defineConfig({
   },
   resolve: {
     alias: {
+      "@": path.resolve(import.meta.dirname, "./src"),
       "monaco-editor/esm/vs/editor/editor.worker.js": "monaco-editor/editor/editor.worker.js",
     },
   },
@@ -26,5 +29,5 @@ export default defineConfig({
   build: {
     target: "esnext",
   },
-  plugins: lazyPlugins(() => [react()]),
+  plugins: lazyPlugins(() => [react(), tailwindcss()]),
 });
