@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from "react";
-import Editor from "@monaco-editor/react";
+import React, { useState, Suspense, lazy } from "react";
+
+const Editor = lazy(() => import("@monaco-editor/react"));
 import type {
   RenderCVFormModel,
   RenderCVSocial,
@@ -35,16 +36,15 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
   onChange,
   onTabYamlError,
 }) => {
-  const [tabYaml, setTabYaml] = useState<string>("");
+  const [yamlDraft, setYamlDraft] = useState<{ key: string; value: string } | null>(null);
   const [newKeyword, setNewKeyword] = useState<string>("");
 
-  useEffect(() => {
-    setTabYaml(getTabYaml(model, activeTab));
-  }, [model, activeTab, viewMode]);
+  const draftKey = `${activeTab}:${viewMode}`;
+  const tabYaml = yamlDraft?.key === draftKey ? yamlDraft.value : getTabYaml(model, activeTab);
 
   const handleTabYamlChange = (value?: string) => {
     const val = value ?? "";
-    setTabYaml(val);
+    setYamlDraft({ key: draftKey, value: val });
     const { model: nextModel, error } = updateModelFromTabYaml(model, activeTab, val);
     if (error) {
       onTabYamlError?.(error);
@@ -239,20 +239,28 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
 
       {viewMode === "yaml" ? (
         <div style={{ flex: 1, position: "relative" }}>
-          <Editor
-            height="100%"
-            defaultLanguage="yaml"
-            theme={effectiveTheme === "dark" ? "vs-dark" : "light"}
-            value={tabYaml}
-            onChange={handleTabYamlChange}
-            options={{
-              minimap: { enabled: false },
-              fontSize: 13,
-              wordWrap: "on",
-              scrollBeyondLastLine: false,
-              tabSize: 2,
-            }}
-          />
+          <Suspense
+            fallback={
+              <div style={{ padding: "20px", color: "var(--text-secondary)", fontSize: "13px" }}>
+                Loading YAML editor...
+              </div>
+            }
+          >
+            <Editor
+              height="100%"
+              defaultLanguage="yaml"
+              theme={effectiveTheme === "dark" ? "vs-dark" : "light"}
+              value={tabYaml}
+              onChange={handleTabYamlChange}
+              options={{
+                minimap: { enabled: false },
+                fontSize: 13,
+                wordWrap: "on",
+                scrollBeyondLastLine: false,
+                tabSize: 2,
+              }}
+            />
+          </Suspense>
         </div>
       ) : (
         <div style={{ flex: 1, overflowY: "auto", padding: "24px 32px" }}>

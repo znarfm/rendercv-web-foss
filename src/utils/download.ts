@@ -5,14 +5,18 @@ export function slugifyFilename(title: string | undefined, ext: string, fallback
   return `${trimmed.toLowerCase().replace(/\s+/g, "_")}.${cleanExt}`;
 }
 
-export function downloadBlob(blob: Blob, filename: string): void {
-  const url = URL.createObjectURL(blob);
+export function downloadUrl(url: string, filename: string): void {
   const a = document.createElement("a");
   a.href = url;
   a.download = filename;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
+}
+
+export function downloadBlob(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob);
+  downloadUrl(url, filename);
   URL.revokeObjectURL(url);
 }
 

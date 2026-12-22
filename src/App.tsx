@@ -18,7 +18,7 @@ import {
   type RenderCVFormModel,
   type EditorTab,
 } from "./utils/yamlAdapter";
-import { slugifyFilename, downloadText } from "./utils/download";
+import { slugifyFilename, downloadText, downloadUrl } from "./utils/download";
 import { useTheme } from "./hooks/useTheme";
 import { useSplitPane } from "./hooks/useSplitPane";
 import { useZoom } from "./hooks/useZoom";
@@ -31,8 +31,6 @@ export default function App() {
   });
   const [activeTab, setActiveTab] = useState<EditorTab>("CV");
   const [viewMode, setViewMode] = useState<"form" | "yaml">("form");
-  const [syncWarning, setSyncWarning] = useState<string | null>(null);
-  const [formModel, setFormModel] = useState<RenderCVFormModel | null>(null);
 
   const { themeMode, effectiveTheme, cycleTheme } = useTheme();
   const { leftSplit, containerRef, startResizing } = useSplitPane();
@@ -50,6 +48,30 @@ export default function App() {
   } = useResumes();
   const { pdfUrl, loading, error, lastRendered, progress, scheduleRender } = useCvRenderer();
 
+  const [formState, setFormState] = useState<{
+    resumeId: string | null;
+    model: RenderCVFormModel | null;
+    warning: string | null;
+  }>(() => {
+    if (!activeResume) return { resumeId: null, model: null, warning: null };
+    const { model, error: parseError } = yamlToModel(activeResume.yaml);
+    return { resumeId: activeResumeId, model, warning: parseError ?? null };
+  });
+
+  // Sync parsed form state when switching active resume without calling setState in an effect
+  let formModel = formState.model;
+  let syncWarning = formState.warning;
+  if (activeResume && formState.resumeId !== activeResumeId) {
+    const { model, error: parseError } = yamlToModel(activeResume.yaml);
+    formModel = parseError ? formState.model : model;
+    syncWarning = parseError ?? null;
+    setFormState({ resumeId: activeResumeId, model: formModel, warning: syncWarning });
+  }
+
+  const setSyncWarning = (warning: string | null) => {
+    setFormState((prev) => (prev.warning === warning ? prev : { ...prev, warning }));
+  };
+
   const toggleSidebar = () => {
     setSidebarCollapsed((prev) => {
       const next = !prev;
@@ -58,25 +80,17 @@ export default function App() {
     });
   };
 
-  // Sync editor & trigger immediate render when switching active resume (including initial load)
+  // Trigger immediate render when switching active resume (including initial load)
   useEffect(() => {
     if (!activeResume) return;
-    const { model, error: parseError } = yamlToModel(activeResume.yaml);
-    if (parseError) {
-      setSyncWarning(parseError);
-    } else if (model) {
-      setFormModel(model);
-      setSyncWarning(null);
-    }
     scheduleRender(activeResume.yaml, true);
-    // Intentionally keyed on activeResumeId so in-place form edits don't re-parse or skip debounce
+    // Intentionally keyed on activeResumeId so in-place form edits don't skip debounce
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeResumeId, scheduleRender]);
 
   const handleFormChange = (updatedModel: RenderCVFormModel) => {
-    setFormModel(updatedModel);
+    setFormState({ resumeId: activeResumeId, model: updatedModel, warning: null });
     const newYaml = modelToYaml(updatedModel);
-    setSyncWarning(null);
     updateActiveYaml(newYaml);
     scheduleRender(newYaml);
   };
@@ -84,12 +98,7 @@ export default function App() {
   const handleDownloadPdf = () => {
     if (!pdfUrl) return;
     const filename = slugifyFilename(activeResume?.title, "pdf", "resume.pdf");
-    const a = document.createElement("a");
-    a.href = pdfUrl;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
+    downloadUrl(pdfUrl, filename);
   };
 
   const handleDownloadAll = () => {
@@ -293,6 +302,7 @@ export default function App() {
           >
             {formModel ? (
               <VisualEditor
+                key={activeResumeId}
                 model={formModel}
                 activeTab={activeTab}
                 onTabChange={setActiveTab}
