@@ -10,13 +10,12 @@ import type {
   RenderWorkerResponse,
 } from "../services/renderProtocol";
 
-const PYODIDE_INDEX_URL = "https://cdn.jsdelivr.net/pyodide/v0.27.5/full/";
+const PYODIDE_INDEX_URL = "https://cdn.jsdelivr.net/pyodide/v0.29.3/full/";
 const TYPST_COMPILER_WASM_URL =
   "https://cdn.jsdelivr.net/npm/@myriaddreamin/typst-ts-web-compiler@0.7.0/pkg/typst_ts_web_compiler_bg.wasm";
 
 interface PyodideInterface {
   loadPackage(packages: string | string[]): Promise<void>;
-  pyimport(name: string): { install(packages: string | string[]): Promise<void> };
   runPythonAsync(code: string): Promise<unknown>;
   globals: {
     set(key: string, value: unknown): void;
@@ -136,9 +135,23 @@ async function ensurePyodide(requestId: number): Promise<PyodideInterface> {
   });
 
   emitStatus(requestId, "loading-packages", "Installing RenderCV packages...", 40);
-  await pyodide.loadPackage("micropip");
-  const micropip = pyodide.pyimport("micropip");
-  await micropip.install("rendercv");
+  // Preload Pyodide v0.29.3 prebuilt WASM wheels (pydantic 2.12.5 + pydantic-core 2.41.5 + jinja2 3.1.6).
+  await pyodide.loadPackage(["micropip", "pydantic", "jinja2", "pyyaml"]);
+  await pyodide.runPythonAsync(`
+import micropip
+await micropip.install(
+    [
+        "markdown>=3.10.2",
+        "phonenumbers>=9.0.24",
+        "pydantic-extra-types>=2.11.0",
+        "email-validator",
+        "ruamel.yaml>=0.19.1",
+    ],
+    keep_going=True,
+)
+# Install rendercv with deps=False so micropip keeps Pyodide's prebuilt WASM pydantic-core.
+await micropip.install("rendercv==2.8", deps=False)
+`);
   await pyodide.runPythonAsync(RENDER_HELPER_PYTHON);
 
   pyodideInstance = pyodide;
