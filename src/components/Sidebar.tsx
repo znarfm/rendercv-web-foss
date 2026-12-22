@@ -5,6 +5,7 @@ import {
   FileText,
   Download,
   Code2,
+  ExternalLink,
   MoreVertical,
   Pencil,
   Copy,
@@ -13,6 +14,7 @@ import {
   X,
 } from "lucide-react";
 import type { ResumeRecord } from "../utils/cvStorage";
+import { Logo } from "./Logo";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -111,7 +113,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     <aside className="flex h-full min-h-0 w-full shrink-0 flex-col bg-sidebar px-3 py-4 text-sidebar-foreground select-none md:w-[250px] md:border-r md:border-sidebar-border">
       {/* Brand Header */}
       <div className="mb-5 flex items-center gap-2 px-1">
-        <FileText className="size-5 shrink-0 text-primary" />
+        <Logo className="size-6 shrink-0 text-foreground" />
         <span className="text-base font-bold tracking-tight text-foreground">RenderCV</span>
         <Badge variant="secondary" className="px-1.5 text-[10px]">
           OSS
@@ -331,6 +333,23 @@ export const Sidebar: React.FC<SidebarProps> = ({
         >
           <Code2 className="size-3.5" />
           RenderCV Core (MIT)
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          nativeButton={false}
+          className="h-9 w-full justify-start px-2 text-xs text-muted-foreground hover:text-foreground sm:h-7"
+          render={
+            <a
+              href="https://rendercv.com"
+              target="_blank"
+              rel="noreferrer"
+              aria-label="Official RenderCV website (rendercv.com)"
+            />
+          }
+        >
+          <ExternalLink className="size-3.5" />
+          Built for rendercv.com
         </Button>
       </div>
 
