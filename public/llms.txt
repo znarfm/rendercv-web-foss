@@ -1,0 +1,25 @@
+# RenderCV Web FOSS
+
+> Free, open-source, client-side RenderCV editor and PDF resume builder that runs entirely in the browser using Pyodide and Typst WASM.
+
+RenderCV Web FOSS requires zero backend: all resume data stays in browser local storage, YAML is rendered by RenderCV via Pyodide in a Web Worker, and Typst compiles the live PDF preview client-side.
+
+## App
+
+- [RenderCV Web App](https://rendercv.meinard.dev/): Interactive visual form editor (CV, Design, Locale, Settings), Monaco YAML editor, multiple resume management, light/dark/system themes, and live PDF preview/export.
+
+## Source & Documentation
+
+- [GitHub Repository](https://github.com/znarfm/rendercv-web-foss): Source code, build scripts, and self-hosting instructions for RenderCV Web FOSS.
+- [RenderCV Documentation](https://docs.rendercv.com): Upstream YAML schema, theme options, and CV authoring guide.
+- [RenderCV Website](https://rendercv.com): Official RenderCV project homepage.
+- [RenderCV GitHub](https://github.com/rendercv/rendercv): Upstream Python/Typst CV generator.
+
+## Built-In Themes
+
+- `classic`: Timeless clean two-column layout
+- `harvard`: Formal academic and executive styling
+- `engineeringresumes`: Standard r/EngineeringResumes layout
+- `engineeringclassic`: Dense traditional technical resume
+- `sb2nov`: Compact single-page tech resume format
+- `moderncv`: Popular LaTeX-inspired layout

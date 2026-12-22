@@ -3,34 +3,112 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>RenderCV Web</title>
+    <title>RenderCV Web — Free Client-Side Resume Builder &amp; YAML Editor</title>
     <meta
       name="description"
-      content="Self-hosted web UI for RenderCV with live YAML editing and PDF preview."
+      content="Free, open-source RenderCV editor and PDF resume builder that runs entirely in your browser with Pyodide and Typst WASM. Zero backend, live YAML editing, visual form editor, and instant PDF preview."
     />
+    <meta name="robots" content="index, follow" />
     <meta name="theme-color" content="#ffffff" />
+    <link rel="canonical" href="https://rendercv.meinard.dev/" />
 
     <!-- Open Graph -->
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="RenderCV Web" />
+    <meta property="og:site_name" content="RenderCV Web" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:url" content="https://rendercv.meinard.dev/" />
+    <meta
+      property="og:title"
+      content="RenderCV Web — Free Client-Side Resume Builder &amp; YAML Editor"
+    />
     <meta
       property="og:description"
-      content="Self-hosted web UI for RenderCV with live YAML editing and PDF preview."
+      content="Free, open-source RenderCV editor and PDF resume builder that runs entirely in your browser with Pyodide and Typst WASM. Zero backend, live YAML editing, visual form editor, and instant PDF preview."
+    />
+    <meta property="og:image" content="https://rendercv.meinard.dev/og-image.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="RenderCV Web — free, open-source resume builder and YAML editor running in the browser with Pyodide and Typst WASM"
     />
 
     <!-- Twitter -->
-    <meta name="twitter:card" content="summary" />
-    <meta name="twitter:title" content="RenderCV Web" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:url" content="https://rendercv.meinard.dev/" />
+    <meta
+      name="twitter:title"
+      content="RenderCV Web — Free Client-Side Resume Builder &amp; YAML Editor"
+    />
     <meta
       name="twitter:description"
-      content="Self-hosted web UI for RenderCV with live YAML editing and PDF preview."
+      content="Free, open-source RenderCV editor and PDF resume builder that runs entirely in your browser with Pyodide and Typst WASM. Zero backend, live YAML editing, visual form editor, and instant PDF preview."
     />
+    <meta name="twitter:image" content="https://rendercv.meinard.dev/og-image.jpg" />
+    <meta
+      name="twitter:image:alt"
+      content="RenderCV Web — free, open-source resume builder and YAML editor running in the browser with Pyodide and Typst WASM"
+    />
+
+    <!-- Structured Data -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "@id": "https://rendercv.meinard.dev/#webapp",
+        "name": "RenderCV Web",
+        "alternateName": "RenderCV Web FOSS",
+        "url": "https://rendercv.meinard.dev/",
+        "description": "Free, open-source RenderCV editor and PDF resume builder that runs entirely in your browser with Pyodide and Typst WASM. Zero backend, live YAML editing, visual form editor, and instant PDF preview.",
+        "applicationCategory": "BusinessApplication",
+        "operatingSystem": "All",
+        "browserRequirements": "Requires JavaScript and WebAssembly support.",
+        "isAccessibleForFree": true,
+        "codeRepository": "https://github.com/znarfm/rendercv-web-foss",
+        "image": "https://rendercv.meinard.dev/og-image.jpg",
+        "author": {
+          "@type": "Person",
+          "name": "Meinard",
+          "url": "https://meinard.dev"
+        },
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "featureList": [
+          "Visual form editor synced with RenderCV YAML",
+          "Monaco YAML editor with schema validation",
+          "In-browser PDF compilation via Pyodide and Typst WASM",
+          "Zero backend with local browser storage for multiple resumes",
+          "Six built-in themes: Classic, Harvard, Engineering Resumes, Engineering Classic, Sb2nov, and ModernCV"
+        ],
+        "isBasedOn": "https://github.com/rendercv/rendercv"
+      }
+    </script>
 
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
     <link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   </head>
   <body>
+    <noscript>
+      <main>
+        <h1>RenderCV Web</h1>
+        <p>
+          Free, open-source, zero-backend RenderCV editor and PDF resume builder. Runs entirely in
+          your browser via Pyodide and Typst WASM.
+        </p>
+        <p>Enable JavaScript to use the interactive visual editor, YAML editor, and PDF preview.</p>
+        <ul>
+          <li><a href="https://docs.rendercv.com">RenderCV Documentation</a></li>
+          <li><a href="https://rendercv.com">RenderCV Website</a></li>
+          <li><a href="https://github.com/znarfm/rendercv-web-foss">Source Code on GitHub</a></li>
+          <li>Made by <a href="https://meinard.dev">Meinard</a></li>
+        </ul>
+      </main>
+    </noscript>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
