@@ -321,7 +321,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
           nativeButton={false}
           className="h-9 w-full justify-start px-2 text-xs text-muted-foreground hover:text-foreground sm:h-7"
           render={
-            <a href="https://github.com/rendercv/rendercv" target="_blank" rel="noreferrer" />
+            <a
+              href="https://github.com/rendercv/rendercv"
+              target="_blank"
+              rel="noreferrer"
+              aria-label="RenderCV Core (MIT) on GitHub"
+            />
           }
         >
           <Code2 className="size-3.5" />

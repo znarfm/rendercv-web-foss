@@ -1,6 +1,15 @@
 export type ThemeMode = "system" | "light" | "dark";
 
+export const THEME_STORAGE_KEY = "rendercv_theme_mode";
+
 const ZOOM_STEPS = [50, 75, 90, 100, 110, 125, 150, 200];
+
+export function parseThemeMode(value: string | null): ThemeMode {
+  if (value === "light" || value === "dark" || value === "system") {
+    return value;
+  }
+  return "system";
+}
 
 export function resolveEffectiveTheme(
   mode: ThemeMode,

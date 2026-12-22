@@ -16,9 +16,10 @@ Requires `pnpm`.
 
 ```bash
 pnpm install
-pnpm dev      # Start local dev server
-pnpm build    # Typecheck and build for production
-pnpm test     # Run Vitest unit tests
-pnpm lint     # Typecheck codebase
-pnpm preview  # Preview production build
+pnpm dev        # Start local dev server
+pnpm build      # Typecheck and build for production
+pnpm test       # Run Vitest unit tests
+pnpm lint       # Lint code
+pnpm typecheck  # Typecheck codebase
+pnpm preview    # Preview production build
 ```

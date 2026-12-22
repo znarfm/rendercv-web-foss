@@ -10,7 +10,7 @@ export default defineConfig({
   },
   fmt: {},
   lint: {
-    plugins: ["react", "typescript", "oxc", "unicorn", "vitest"],
+    plugins: ["react", "typescript", "oxc", "unicorn", "vitest", "jsx-a11y"],
     jsPlugins: [{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }],
     rules: {
       "vite-plus/prefer-vite-plus-imports": "error",
@@ -25,9 +25,6 @@ export default defineConfig({
   },
   worker: {
     format: "es",
-  },
-  build: {
-    target: "esnext",
   },
   plugins: lazyPlugins(() => [react(), tailwindcss()]),
 });
