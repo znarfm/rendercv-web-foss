@@ -25,12 +25,20 @@ const RENDER_CACHE_MAX = 10;
 const IMMUTABLE_CACHE_PREFIXES = [
   "https://cdn.jsdelivr.net/pyodide/v0.29.3/",
   "https://cdn.jsdelivr.net/npm/@myriaddreamin/typst-ts-web-compiler@0.7.0/",
+  "https://cdn.jsdelivr.net/gh/typst/typst-assets@v0.13.1/",
+  "https://cdn.jsdelivr.net/gh/typst/typst-dev-assets@v0.13.1/",
   "https://files.pythonhosted.org/packages/",
   "https://packages.typst.org/",
 ];
 
+const SWR_CACHE_PREFIXES = ["https://pypi.org/pypi/"];
+
 function isCacheableImmutableUrl(url: string): boolean {
   return IMMUTABLE_CACHE_PREFIXES.some((prefix) => url.startsWith(prefix));
+}
+
+function isCacheableSwrUrl(url: string): boolean {
+  return SWR_CACHE_PREFIXES.some((prefix) => url.startsWith(prefix));
 }
 
 function installAssetCacheFetch(): void {
@@ -42,14 +50,30 @@ function installAssetCacheFetch(): void {
     const url =
       typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
 
-    if (method.toUpperCase() !== "GET" || !isCacheableImmutableUrl(url)) {
+    const isImmutable = isCacheableImmutableUrl(url);
+    const isSwr = !isImmutable && isCacheableSwrUrl(url);
+
+    if (method.toUpperCase() !== "GET" || (!isImmutable && !isSwr)) {
       return nativeFetch(input, init);
     }
 
     try {
       const cache = await caches.open(ASSET_CACHE_NAME);
       const cached = await cache.match(url);
-      if (cached) return cached;
+      if (cached) {
+        if (isSwr) {
+          void nativeFetch(input, init)
+            .then((fresh) => {
+              if (fresh.ok) {
+                void cache.put(url, fresh);
+              }
+            })
+            .catch(() => {
+              // Ignore background refresh failures; cached metadata was already served.
+            });
+        }
+        return cached;
+      }
 
       const response = await nativeFetch(input, init);
       if (response.ok) {
@@ -258,7 +282,8 @@ async function loadTypstCompiler(): Promise<TypstCompiler> {
       withAccessModel(accessModel),
       withPackageRegistry(new FetchPackageRegistry(accessModel)),
     ],
-    getModule: () => TYPST_COMPILER_WASM_URL,
+    // Pass single object required by wasm-bindgen init (typst.ts 0.7.0 types still declare bare URL).
+    getModule: () => ({ module_or_path: TYPST_COMPILER_WASM_URL }) as unknown as string,
   });
 
   compilerInstance = compiler;
