@@ -1,16 +1,31 @@
 import { useState, useEffect } from "react";
-import { type ThemeMode, resolveEffectiveTheme } from "../utils/themeAndZoom";
+import {
+  THEME_STORAGE_KEY,
+  parseThemeMode,
+  resolveEffectiveTheme,
+  type ThemeMode,
+} from "../utils/themeAndZoom";
 
-const THEME_STORAGE_KEY = "rendercv_theme_mode";
+const THEME_COLORS = {
+  light: "#ffffff",
+  dark: "#121214",
+} as const;
+
+function applyThemeToDocument(theme: "light" | "dark"): void {
+  document.documentElement.setAttribute("data-theme", theme);
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", THEME_COLORS[theme]);
+}
+
+export function applyInitialTheme(): void {
+  const themeMode = parseThemeMode(localStorage.getItem(THEME_STORAGE_KEY));
+  const systemPrefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+  applyThemeToDocument(resolveEffectiveTheme(themeMode, systemPrefersDark));
+}
 
 export function useTheme() {
-  const [themeMode, setThemeMode] = useState<ThemeMode>(() => {
-    const stored = localStorage.getItem(THEME_STORAGE_KEY);
-    if (stored === "light" || stored === "dark" || stored === "system") {
-      return stored;
-    }
-    return "system";
-  });
+  const [themeMode, setThemeMode] = useState<ThemeMode>(() =>
+    parseThemeMode(localStorage.getItem(THEME_STORAGE_KEY)),
+  );
 
   const [systemPrefersDark, setSystemPrefersDark] = useState<boolean>(() => {
     return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
@@ -19,7 +34,7 @@ export function useTheme() {
   const effectiveTheme = resolveEffectiveTheme(themeMode, systemPrefersDark);
 
   useEffect(() => {
-    document.documentElement.setAttribute("data-theme", effectiveTheme);
+    applyThemeToDocument(effectiveTheme);
     localStorage.setItem(THEME_STORAGE_KEY, themeMode);
   }, [themeMode, effectiveTheme]);
 

@@ -228,9 +228,8 @@ const PdfPageView: React.FC<PdfPageViewProps> = ({
   }, [pageInfo, scale, visible]);
 
   return (
-    <div
+    <article
       ref={wrapperRef}
-      role="group"
       aria-label={`PDF page ${pageNumber} of ${totalPages}`}
       aria-busy={!rendered}
       className="relative shrink-0 overflow-hidden rounded-sm bg-white shadow-[0_2px_12px_rgba(15,23,42,0.16)] ring-1 ring-black/5 dark:shadow-[0_4px_24px_rgba(0,0,0,0.45)] dark:ring-white/10"
@@ -278,7 +277,7 @@ const PdfPageView: React.FC<PdfPageViewProps> = ({
           />
         );
       })}
-    </div>
+    </article>
   );
 };
 
@@ -418,9 +417,8 @@ const PdfPreviewComponent: React.FC<PdfPreviewProps> = ({
   const currentLoadError = loadError?.url === pdfUrl ? loadError.message : null;
 
   return (
-    <div
+    <section
       ref={scrollRef}
-      role="region"
       aria-label="PDF preview"
       className="absolute inset-0 flex flex-col overflow-auto overscroll-contain px-3 pt-3 pb-20 [scrollbar-gutter:stable] sm:p-6"
     >
@@ -452,7 +450,7 @@ const PdfPreviewComponent: React.FC<PdfPreviewProps> = ({
           ))}
         </div>
       )}
-    </div>
+    </section>
   );
 };
 

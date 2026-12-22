@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import {
   Download,
   AlertCircle,
@@ -85,28 +85,25 @@ export default function App() {
     releasePdfUrl,
   } = useCvRenderer();
 
-  const [formState, setFormState] = useState<{
-    resumeId: string | null;
-    model: RenderCVFormModel | null;
-    warning: string | null;
-  }>(() => {
-    if (!activeResume) return { resumeId: null, model: null, warning: null };
-    const { model, error: parseError } = yamlToModel(activeResume.yaml);
-    return { resumeId: activeResumeId, model, warning: parseError ?? null };
-  });
+  const parsedForm = useMemo(
+    () => (activeResume ? yamlToModel(activeResume.yaml) : { model: null, error: null }),
+    [activeResume],
+  );
+  const formModel = parsedForm.model;
 
-  // Sync parsed form state when switching active resume without calling setState in an effect
-  let formModel = formState.model;
-  let syncWarning = formState.warning;
-  if (activeResume && formState.resumeId !== activeResumeId) {
-    const { model, error: parseError } = yamlToModel(activeResume.yaml);
-    formModel = parseError ? formState.model : model;
-    syncWarning = parseError ?? null;
-    setFormState({ resumeId: activeResumeId, model: formModel, warning: syncWarning });
-  }
+  const [tabWarning, setTabWarning] = useState<{
+    resumeId: string;
+    warning: string | null;
+  }>({ resumeId: activeResumeId, warning: null });
+  const syncWarning =
+    (tabWarning.resumeId === activeResumeId ? tabWarning.warning : null) ?? parsedForm.error;
 
   const setSyncWarning = (warning: string | null) => {
-    setFormState((prev) => (prev.warning === warning ? prev : { ...prev, warning }));
+    setTabWarning((prev) =>
+      prev.resumeId === activeResumeId && prev.warning === warning
+        ? prev
+        : { resumeId: activeResumeId, warning },
+    );
   };
 
   const toggleSidebar = () => {
@@ -162,7 +159,11 @@ export default function App() {
       : { resumeId: activeResumeId, past: [], future: [] };
 
   const applyModelUpdate = (updatedModel: RenderCVFormModel) => {
-    setFormState({ resumeId: activeResumeId, model: updatedModel, warning: null });
+    setTabWarning((prev) =>
+      prev.resumeId === activeResumeId && prev.warning === null
+        ? prev
+        : { resumeId: activeResumeId, warning: null },
+    );
     const newYaml = modelToYaml(updatedModel);
     updateActiveYaml(newYaml);
     scheduleRender(newYaml);
