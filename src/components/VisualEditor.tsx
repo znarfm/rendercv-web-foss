@@ -26,6 +26,10 @@ interface VisualEditorProps {
   onTabYamlError?: (err: string | null) => void;
 }
 
+function parseHighlights(value: string): string[] {
+  return value.split("\n").filter((l) => l.trim() !== "");
+}
+
 export const VisualEditor: React.FC<VisualEditorProps> = ({
   model,
   activeTab,
@@ -84,6 +88,16 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
     });
   };
 
+
+  const handleAddKeyword = () => {
+    const kw = newKeyword.trim();
+    if (!kw) return;
+    const current = ((model.settings as any)?.bold_keywords as string[]) || [];
+    if (!current.includes(kw)) {
+      updateSettings({ bold_keywords: [...current, kw] });
+    }
+    setNewKeyword("");
+  };
 
   // Social
   const handleAddSocial = () => {
@@ -326,7 +340,7 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
                       value={(exp.highlights || []).join("\n")}
                       onChange={(e) =>
                         handleUpdateExperience(idx, {
-                          highlights: e.target.value.split("\n").filter((l) => l.trim() !== ""),
+                          highlights: parseHighlights(e.target.value),
                         })
                       }
                     />
@@ -379,7 +393,7 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
                       value={(edu.highlights || []).join("\n")}
                       onChange={(e) =>
                         handleUpdateEducation(idx, {
-                          highlights: e.target.value.split("\n").filter((l) => l.trim() !== ""),
+                          highlights: parseHighlights(e.target.value),
                         })
                       }
                     />
@@ -527,24 +541,12 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
                     onKeyDown={(e) => {
                       if (e.key === "Enter" && newKeyword.trim()) {
                         e.preventDefault();
-                        const current = ((model.settings as any)?.bold_keywords as string[]) || [];
-                        if (!current.includes(newKeyword.trim())) {
-                          updateSettings({ bold_keywords: [...current, newKeyword.trim()] });
-                        }
-                        setNewKeyword("");
+                        handleAddKeyword();
                       }
                     }}
                   />
                   <button
-                    onClick={() => {
-                      if (newKeyword.trim()) {
-                        const current = ((model.settings as any)?.bold_keywords as string[]) || [];
-                        if (!current.includes(newKeyword.trim())) {
-                          updateSettings({ bold_keywords: [...current, newKeyword.trim()] });
-                        }
-                        setNewKeyword("");
-                      }
-                    }}
+                    onClick={handleAddKeyword}
                     style={{
                       background: "var(--accent)",
                       color: "#ffffff",

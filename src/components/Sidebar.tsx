@@ -23,7 +23,7 @@ interface SidebarProps {
   onRename: (id: string, newTitle: string) => void;
   onDuplicate: (id: string) => void;
   onDelete: (id: string) => void;
-  onImportPdfClick: () => void;
+  onImportPdfClick?: () => void;
   onDownloadAll: () => void;
 }
 
@@ -155,26 +155,28 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </button>
 
       {/* Action: Or import from PDF */}
-      <div
-        onClick={onImportPdfClick}
-        style={{
-          border: "1px dashed var(--border-color)",
-          borderRadius: "8px",
-          padding: "12px",
-          textAlign: "center",
-          backgroundColor: "var(--bg-input)",
-          cursor: "pointer",
-          marginBottom: "20px",
-        }}
-      >
-        <Upload size={18} color="var(--text-secondary)" style={{ margin: "0 auto 4px" }} />
-        <div style={{ fontSize: "12px", fontWeight: 600, color: "var(--text-primary)" }}>
-          Or import from PDF
+      {onImportPdfClick && (
+        <div
+          onClick={onImportPdfClick}
+          style={{
+            border: "1px dashed var(--border-color)",
+            borderRadius: "8px",
+            padding: "12px",
+            textAlign: "center",
+            backgroundColor: "var(--bg-input)",
+            cursor: "pointer",
+            marginBottom: "20px",
+          }}
+        >
+          <Upload size={18} color="var(--text-secondary)" style={{ margin: "0 auto 4px" }} />
+          <div style={{ fontSize: "12px", fontWeight: 600, color: "var(--text-primary)" }}>
+            Or import from PDF
+          </div>
+          <div style={{ fontSize: "11px", color: "var(--text-secondary)" }}>
+            Drag and drop is supported
+          </div>
         </div>
-        <div style={{ fontSize: "11px", color: "var(--text-secondary)" }}>
-          Drag and drop is supported
-        </div>
-      </div>
+      )}
 
       {/* CV List with 3-dots Menu */}
       <div style={{ flex: 1, overflowY: "auto" }}>

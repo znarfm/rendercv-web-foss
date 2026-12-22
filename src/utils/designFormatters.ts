@@ -4,7 +4,6 @@ export interface ParsedDimension {
 }
 
 export const VALID_UNITS = ["in", "cm", "pt", "em"] as const;
-export type DimensionUnit = (typeof VALID_UNITS)[number];
 
 export function parseDimension(dimStr?: string): ParsedDimension {
   if (!dimStr || typeof dimStr !== "string") {

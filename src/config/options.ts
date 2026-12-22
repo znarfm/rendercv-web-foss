@@ -36,11 +36,6 @@ export const FONT_OPTIONS: SelectOption[] = [
   { value: "Linux Libertine", label: "Linux Libertine (Classic Serif)" },
 ];
 
-export const PAGE_SIZE_OPTIONS: SelectOption[] = [
-  { value: "letter", label: "US Letter (8.5 × 11 in)" },
-  { value: "a4", label: "A4 (210 × 297 mm)" },
-];
-
 export const LANGUAGE_OPTIONS: SelectOption[] = [
   { value: "english", label: "🇬🇧 English" },
   { value: "arabic", label: "🇸🇦 Arabic" },

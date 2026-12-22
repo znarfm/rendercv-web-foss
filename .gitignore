@@ -30,3 +30,8 @@ dist-ssr
 .env
 .env.*
 !.env.example
+
+# Agent skills and lockfiles
+.agents/
+.claude/
+skills-lock.json

@@ -66,6 +66,24 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({ model, onChange }) =
     updateDeep("typography", patch);
   };
 
+  const updateConnections = (patch: Record<string, any>) => {
+    updateDeep("header", {
+      connections: {
+        ...(design.header?.connections || {}),
+        ...patch,
+      },
+    });
+  };
+
+  const updateHighlights = (patch: Record<string, any>) => {
+    updateDeep("entries", {
+      highlights: {
+        ...(design.entries?.highlights || {}),
+        ...patch,
+      },
+    });
+  };
+
   const updateTypographySub = (subKey: "bold" | "small_caps" | "font_family" | "font_size", patch: Record<string, any>) => {
     const currentTypo = (model.design as any)?.typography || {};
     onChange({
@@ -176,16 +194,7 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({ model, onChange }) =
                   key={id}
                   type="button"
                   onClick={() => updateDeep("page", { size: id })}
-                  style={{
-                    padding: "4px 10px",
-                    borderRadius: "4px",
-                    fontSize: "12px",
-                    fontWeight: isSelected ? 600 : 400,
-                    border: "none",
-                    background: isSelected ? "var(--accent-subtle, #f3e8ff)" : "transparent",
-                    color: isSelected ? "var(--accent, #7c3aed)" : "var(--text-secondary)",
-                    cursor: "pointer",
-                  }}
+                  style={{ ...segmentedButtonStyle(isSelected), padding: "4px 10px", fontWeight: isSelected ? 600 : 400 }}
                 >
                   {label}
                 </button>
@@ -308,18 +317,7 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({ model, onChange }) =
                   key={align.id}
                   type="button"
                   onClick={() => updateTypography({ alignment: align.id })}
-                  style={{
-                    padding: "4px 8px",
-                    borderRadius: "4px",
-                    border: "none",
-                    background: isSelected ? "var(--accent-subtle, #f3e8ff)" : "transparent",
-                    color: isSelected ? "var(--accent, #7c3aed)" : "var(--text-secondary)",
-                    cursor: "pointer",
-                    fontSize: "12px",
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "4px",
-                  }}
+                  style={{ ...segmentedButtonStyle(isSelected), display: "flex", alignItems: "center", gap: "4px" }}
                 >
                   {align.icon}
                   {align.label}
@@ -340,15 +338,7 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({ model, onChange }) =
                   key={pos}
                   type="button"
                   onClick={() => updateTypography({ date_and_location_column_alignment: pos })}
-                  style={{
-                    padding: "4px 8px",
-                    borderRadius: "4px",
-                    border: "none",
-                    background: isSelected ? "var(--accent-subtle, #f3e8ff)" : "transparent",
-                    color: isSelected ? "var(--accent, #7c3aed)" : "var(--text-secondary)",
-                    cursor: "pointer",
-                    fontSize: "12px",
-                  }}
+                  style={segmentedButtonStyle(isSelected)}
                 >
                   {pos === "left" && <AlignLeft size={14} />}
                   {pos === "center" && "≡"}
@@ -478,15 +468,7 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({ model, onChange }) =
                   key={align}
                   type="button"
                   onClick={() => updateDeep("header", { alignment: align })}
-                  style={{
-                    padding: "4px 8px",
-                    borderRadius: "4px",
-                    border: "none",
-                    background: isSelected ? "var(--accent-subtle, #f3e8ff)" : "transparent",
-                    color: isSelected ? "var(--accent, #7c3aed)" : "var(--text-secondary)",
-                    cursor: "pointer",
-                    fontSize: "12px",
-                  }}
+                  style={segmentedButtonStyle(isSelected)}
                 >
                   {align === "left" && <AlignLeft size={14} />}
                   {align === "center" && "≡"}
@@ -513,16 +495,7 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({ model, onChange }) =
                   key={pos}
                   type="button"
                   onClick={() => updateDeep("header", { photo_position: pos })}
-                  style={{
-                    padding: "4px 10px",
-                    borderRadius: "4px",
-                    border: "none",
-                    background: isSelected ? "var(--accent-subtle, #f3e8ff)" : "transparent",
-                    color: isSelected ? "var(--accent, #7c3aed)" : "var(--text-secondary)",
-                    cursor: "pointer",
-                    fontSize: "12px",
-                    fontWeight: isSelected ? 600 : 400,
-                  }}
+                  style={{ ...segmentedButtonStyle(isSelected), padding: "4px 10px", fontWeight: isSelected ? 600 : 400 }}
                 >
                   {pos.charAt(0).toUpperCase() + pos.slice(1)}
                 </button>
@@ -581,17 +554,8 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({ model, onChange }) =
                 <button
                   key={id}
                   type="button"
-                  onClick={() => updateDeep("header", { connections: { ...(design.header?.connections || {}), phone_number_format: id } })}
-                  style={{
-                    padding: "4px 8px",
-                    borderRadius: "4px",
-                    border: "none",
-                    background: isSelected ? "var(--accent-subtle, #f3e8ff)" : "transparent",
-                    color: isSelected ? "var(--accent, #7c3aed)" : "var(--text-secondary)",
-                    cursor: "pointer",
-                    fontSize: "12px",
-                    fontWeight: isSelected ? 600 : 400,
-                  }}
+                  onClick={() => updateConnections({ phone_number_format: id })}
+                  style={{ ...segmentedButtonStyle(isSelected), fontWeight: isSelected ? 600 : 400 }}
                 >
                   {label}
                 </button>
@@ -603,21 +567,21 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({ model, onChange }) =
           <span style={labelStyle}>Hyperlink</span>
           <ToggleSwitch
             checked={Boolean(design.header?.connections?.hyperlink ?? true)}
-            onChange={(v) => updateDeep("header", { connections: { ...(design.header?.connections || {}), hyperlink: v } })}
+            onChange={(v) => updateConnections({ hyperlink: v })}
           />
         </div>
         <div style={rowStyle}>
           <span style={labelStyle}>Show Icons</span>
           <ToggleSwitch
             checked={Boolean(design.header?.connections?.show_icons ?? true)}
-            onChange={(v) => updateDeep("header", { connections: { ...(design.header?.connections || {}), show_icons: v } })}
+            onChange={(v) => updateConnections({ show_icons: v })}
           />
         </div>
         <div style={rowStyle}>
           <span style={labelStyle}>Display URLs Instead of Usernames</span>
           <ToggleSwitch
             checked={Boolean(design.header?.connections?.display_urls_instead_of_usernames ?? false)}
-            onChange={(v) => updateDeep("header", { connections: { ...(design.header?.connections || {}), display_urls_instead_of_usernames: v } })}
+            onChange={(v) => updateConnections({ display_urls_instead_of_usernames: v })}
           />
         </div>
         <div style={rowStyle}>
@@ -625,14 +589,14 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({ model, onChange }) =
           <input
             style={{ width: "40px", textAlign: "center", border: "1px solid var(--border-color)", borderRadius: "4px", background: "transparent", color: "var(--text-primary)", padding: "2px" }}
             value={design.header?.connections?.separator ?? "|"}
-            onChange={(e) => updateDeep("header", { connections: { ...(design.header?.connections || {}), separator: e.target.value } })}
+            onChange={(e) => updateConnections({ separator: e.target.value })}
           />
         </div>
         <div style={rowStyle}>
           <span style={labelStyle}>Space Between Connections</span>
           <DimensionInput
             value={design.header?.connections?.space_between_connections || "0.5cm"}
-            onChange={(v) => updateDeep("header", { connections: { ...(design.header?.connections || {}), space_between_connections: v } })}
+            onChange={(v) => updateConnections({ space_between_connections: v })}
           />
         </div>
       </div>
@@ -675,15 +639,7 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({ model, onChange }) =
                         key={st.id}
                         type="button"
                         onClick={() => updateDeep("section_titles", { type: st.id })}
-                        style={{
-                          padding: "4px 8px",
-                          borderRadius: "4px",
-                          border: isSelected ? "1px solid var(--accent, #7c3aed)" : "1px solid var(--border-color)",
-                          background: isSelected ? "var(--accent-subtle, #f3e8ff)" : "transparent",
-                          color: isSelected ? "var(--accent, #7c3aed)" : "var(--text-primary)",
-                          fontSize: "12px",
-                          cursor: "pointer",
-                        }}
+                        style={segmentedButtonStyle(isSelected, true)}
                       >
                         {st.label}
                       </button>
@@ -740,15 +696,12 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({ model, onChange }) =
                       <button
                         key={b.glyph}
                         type="button"
-                        onClick={() => updateDeep("entries", { highlights: { ...(design.entries?.highlights || {}), bullet: b.glyph } })}
+                        onClick={() => updateHighlights({ bullet: b.glyph })}
                         style={{
+                          ...segmentedButtonStyle(isSelected, true),
+                          padding: 0,
                           width: "28px",
                           height: "28px",
-                          borderRadius: "4px",
-                          border: isSelected ? "1px solid var(--accent, #7c3aed)" : "1px solid var(--border-color)",
-                          background: isSelected ? "var(--accent-subtle, #f3e8ff)" : "transparent",
-                          color: isSelected ? "var(--accent, #7c3aed)" : "var(--text-primary)",
-                          cursor: "pointer",
                           fontSize: "14px",
                           display: "flex",
                           alignItems: "center",
@@ -765,7 +718,7 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({ model, onChange }) =
                 <span style={labelStyle}>Space Between Bullet & Text</span>
                 <DimensionInput
                   value={design.entries?.highlights?.space_between_bullet_and_text || "0.3em"}
-                  onChange={(v) => updateDeep("entries", { highlights: { ...(design.entries?.highlights || {}), space_between_bullet_and_text: v } })}
+                  onChange={(v) => updateHighlights({ space_between_bullet_and_text: v })}
                 />
               </div>
             </div>
@@ -872,3 +825,17 @@ const subHintStyle: React.CSSProperties = {
   display: "block",
   marginTop: "2px",
 };
+
+function segmentedButtonStyle(active: boolean, bordered = false): React.CSSProperties {
+  return {
+    padding: "4px 8px",
+    borderRadius: "4px",
+    border: bordered
+      ? active ? "1px solid var(--accent)" : "1px solid var(--border-color)"
+      : "none",
+    background: active ? "var(--accent-subtle)" : "transparent",
+    color: active ? "var(--accent)" : bordered ? "var(--text-primary)" : "var(--text-secondary)",
+    fontSize: "12px",
+    cursor: "pointer",
+  };
+}

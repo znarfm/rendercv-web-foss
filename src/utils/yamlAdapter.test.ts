@@ -1,5 +1,4 @@
-// @ts-ignore
-import { describe, it, expect } from "bun:test";
+import { describe, it, expect } from "vitest";
 import {
   yamlToModel,
   getTabYaml,

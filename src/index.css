@@ -15,6 +15,7 @@
   --text-primary: #0f172a;
   --text-secondary: #64748b;
   --accent: #2563eb;
+  --accent-subtle: rgba(37, 99, 235, 0.12);
   --preview-bg: #e2e8f0;
   --resizer-bg: #cbd5e1;
   --resizer-hover: #3b82f6;
@@ -33,6 +34,7 @@
   --text-primary: #f4f4f5;
   --text-secondary: #a1a1aa;
   --accent: #38bdf8;
+  --accent-subtle: rgba(56, 189, 248, 0.15);
   --preview-bg: #27272a;
   --resizer-bg: #3f3f46;
   --resizer-hover: #38bdf8;

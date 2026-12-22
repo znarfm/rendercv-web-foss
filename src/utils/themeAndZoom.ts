@@ -1,6 +1,6 @@
 export type ThemeMode = "system" | "light" | "dark";
 
-export const ZOOM_STEPS = [50, 75, 90, 100, 110, 125, 150, 200];
+const ZOOM_STEPS = [50, 75, 90, 100, 110, 125, 150, 200];
 
 export function getNextTheme(current: ThemeMode): ThemeMode {
   if (current === "system") return "light";
