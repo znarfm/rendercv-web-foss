@@ -36,7 +36,7 @@ export default function App() {
 
   const { themeMode, effectiveTheme, cycleTheme } = useTheme();
   const { leftSplit, containerRef, startResizing } = useSplitPane();
-  const { zoom, previewScrollRef, zoomIn, zoomOut, resetZoom } = useZoom();
+  const { zoom, fitWidth, previewScrollRef, zoomIn, zoomOut, resetZoom } = useZoom();
   const {
     resumes,
     activeResumeId,
@@ -175,7 +175,7 @@ export default function App() {
               </button>
               <button
                 onClick={resetZoom}
-                title="Reset Zoom"
+                title="Fit width (reset zoom)"
                 style={{
                   background: "none",
                   border: "none",
@@ -188,7 +188,7 @@ export default function App() {
                   textAlign: "center",
                 }}
               >
-                {zoom}%
+                {fitWidth ? "Fit" : `${zoom}%`}
               </button>
               <button onClick={zoomIn} title="Zoom In" style={toolBtnStyle}>
                 <Plus size={14} color="var(--text-secondary)" />
@@ -386,8 +386,8 @@ export default function App() {
 
               {pdfUrl ? (
                 <iframe
-                  key={`${pdfUrl}-${zoom}`}
-                  src={`${pdfUrl}#toolbar=0&navpanes=0&zoom=${zoom}`}
+                  key={`${pdfUrl}-${fitWidth ? "fit" : zoom}`}
+                  src={`${pdfUrl}#toolbar=0&navpanes=0&${fitWidth ? "view=FitH" : `zoom=${zoom}`}`}
                   title="RenderCV Preview"
                   style={{ width: "100%", height: "100%", border: "none" }}
                 />

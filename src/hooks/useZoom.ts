@@ -1,21 +1,29 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { getNextZoom, getPrevZoom } from "../utils/themeAndZoom";
 
-const ZOOM_STORAGE_KEY = "rendercv_zoom";
+const ZOOM_STORAGE_KEY = "rendercv_preview_zoom";
 
 function clampZoom(value: number): number {
   return Math.round(Math.min(200, Math.max(50, value)));
 }
 
 export function useZoom() {
+  const [fitWidth, setFitWidth] = useState<boolean>(() => {
+    const saved = localStorage.getItem(ZOOM_STORAGE_KEY);
+    return !saved || saved === "fit";
+  });
+
   const [zoom, setZoom] = useState<number>(() => {
     const saved = localStorage.getItem(ZOOM_STORAGE_KEY);
-    return saved ? clampZoom(Number(saved)) : 100;
+    if (!saved || saved === "fit") return 100;
+    const parsed = Number(saved);
+    return Number.isFinite(parsed) ? clampZoom(parsed) : 100;
   });
 
   const previewScrollRef = useRef<HTMLDivElement | null>(null);
 
   const updateZoom = useCallback((valOrFn: number | ((prev: number) => number)) => {
+    setFitWidth(false);
     setZoom((prev) => {
       const next = typeof valOrFn === "function" ? valOrFn(prev) : valOrFn;
       const clamped = clampZoom(next);
@@ -49,8 +57,10 @@ export function useZoom() {
   }, [updateZoom]);
 
   const resetZoom = useCallback(() => {
-    updateZoom(100);
-  }, [updateZoom]);
+    setFitWidth(true);
+    setZoom(100);
+    localStorage.setItem(ZOOM_STORAGE_KEY, "fit");
+  }, []);
 
-  return { zoom, previewScrollRef, zoomIn, zoomOut, resetZoom };
+  return { zoom, fitWidth, previewScrollRef, zoomIn, zoomOut, resetZoom };
 }
