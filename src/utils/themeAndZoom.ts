@@ -2,12 +2,6 @@ export type ThemeMode = "system" | "light" | "dark";
 
 const ZOOM_STEPS = [50, 75, 90, 100, 110, 125, 150, 200];
 
-export function getNextTheme(current: ThemeMode): ThemeMode {
-  if (current === "system") return "light";
-  if (current === "light") return "dark";
-  return "system";
-}
-
 export function resolveEffectiveTheme(
   mode: ThemeMode,
   systemPrefersDark: boolean,

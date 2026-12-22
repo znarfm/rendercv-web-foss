@@ -6,6 +6,7 @@ import {
   PanelLeft,
   Sun,
   Moon,
+  Monitor,
   Minus,
   Plus,
   Undo2,
@@ -45,6 +46,8 @@ import {
   DropdownMenuTrigger,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
 } from "@/components/ui/dropdown-menu";
 
 export default function App() {
@@ -57,7 +60,7 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<EditorTab>("CV");
   const [viewMode, setViewMode] = useState<"form" | "yaml">("form");
 
-  const { themeMode, effectiveTheme, cycleTheme } = useTheme();
+  const { themeMode, effectiveTheme, setThemeMode } = useTheme();
   const { zoom, fitWidth, previewScrollRef, zoomIn, zoomOut, resetZoom } = useZoom();
   const {
     resumes,
@@ -584,26 +587,56 @@ export default function App() {
                   </DropdownMenuContent>
                 </DropdownMenu>
 
-                <Tooltip>
-                  <TooltipTrigger
-                    render={
-                      <Button
-                        variant="outline"
-                        size="icon-sm"
-                        aria-label={`Theme: ${themeMode}`}
-                        onClick={cycleTheme}
-                        className="size-9 bg-secondary/60 sm:size-7"
-                      />
-                    }
-                  >
-                    {effectiveTheme === "dark" ? (
-                      <Moon className="size-4" />
-                    ) : (
-                      <Sun className="size-4" />
-                    )}
-                  </TooltipTrigger>
-                  <TooltipContent side="bottom">Theme: {themeMode}</TooltipContent>
-                </Tooltip>
+                <DropdownMenu>
+                  <Tooltip>
+                    <TooltipTrigger
+                      render={
+                        <DropdownMenuTrigger
+                          render={
+                            <Button
+                              variant="outline"
+                              size="icon-sm"
+                              aria-label={`Theme: ${themeMode}`}
+                              className="size-9 bg-secondary/60 sm:size-7"
+                            />
+                          }
+                        />
+                      }
+                    >
+                      {themeMode === "system" ? (
+                        <Monitor className="size-4" />
+                      ) : themeMode === "dark" ? (
+                        <Moon className="size-4" />
+                      ) : (
+                        <Sun className="size-4" />
+                      )}
+                    </TooltipTrigger>
+                    <TooltipContent side="bottom">Theme: {themeMode}</TooltipContent>
+                  </Tooltip>
+                  <DropdownMenuContent align="end" className="w-auto min-w-36">
+                    <DropdownMenuRadioGroup
+                      value={themeMode}
+                      onValueChange={(value) => {
+                        if (value === "system" || value === "light" || value === "dark") {
+                          setThemeMode(value);
+                        }
+                      }}
+                    >
+                      <DropdownMenuRadioItem value="system">
+                        <Monitor className="size-3.5" />
+                        System
+                      </DropdownMenuRadioItem>
+                      <DropdownMenuRadioItem value="light">
+                        <Sun className="size-3.5" />
+                        Light
+                      </DropdownMenuRadioItem>
+                      <DropdownMenuRadioItem value="dark">
+                        <Moon className="size-3.5" />
+                        Dark
+                      </DropdownMenuRadioItem>
+                    </DropdownMenuRadioGroup>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
             </div>
           </header>

@@ -1,11 +1,15 @@
-import { useState, useEffect, useCallback } from "react";
-import { type ThemeMode, getNextTheme, resolveEffectiveTheme } from "../utils/themeAndZoom";
+import { useState, useEffect } from "react";
+import { type ThemeMode, resolveEffectiveTheme } from "../utils/themeAndZoom";
 
 const THEME_STORAGE_KEY = "rendercv_theme_mode";
 
 export function useTheme() {
   const [themeMode, setThemeMode] = useState<ThemeMode>(() => {
-    return (localStorage.getItem(THEME_STORAGE_KEY) as ThemeMode) || "system";
+    const stored = localStorage.getItem(THEME_STORAGE_KEY);
+    if (stored === "light" || stored === "dark" || stored === "system") {
+      return stored;
+    }
+    return "system";
   });
 
   const [systemPrefersDark, setSystemPrefersDark] = useState<boolean>(() => {
@@ -26,9 +30,5 @@ export function useTheme() {
     return () => mq.removeEventListener("change", handler);
   }, []);
 
-  const cycleTheme = useCallback(() => {
-    setThemeMode((prev) => getNextTheme(prev));
-  }, []);
-
-  return { themeMode, effectiveTheme, cycleTheme };
+  return { themeMode, effectiveTheme, setThemeMode };
 }

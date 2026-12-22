@@ -1,13 +1,7 @@
 import { describe, it, expect } from "vite-plus/test";
-import { getNextTheme, resolveEffectiveTheme, getNextZoom, getPrevZoom } from "./themeAndZoom";
+import { resolveEffectiveTheme, getNextZoom, getPrevZoom } from "./themeAndZoom";
 
 describe("theme and zoom utilities", () => {
-  it("cycles themes correctly: system -> light -> dark -> system", () => {
-    expect(getNextTheme("system")).toBe("light");
-    expect(getNextTheme("light")).toBe("dark");
-    expect(getNextTheme("dark")).toBe("system");
-  });
-
   it("resolves system theme based on prefers-color-scheme", () => {
     expect(resolveEffectiveTheme("light", false)).toBe("light");
     expect(resolveEffectiveTheme("dark", false)).toBe("dark");
