@@ -8,7 +8,7 @@ import type {
 
 export type { RenderProgress, RenderStage };
 
-export interface RenderResult {
+interface RenderResult {
   blob: Blob;
   typstSource: string | null;
 }

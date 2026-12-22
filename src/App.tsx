@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import {
   Download,
   AlertCircle,
@@ -10,11 +10,13 @@ import {
   Plus,
   Undo2,
   Redo2,
+  FileEdit,
+  Eye,
+  MoreVertical,
 } from "lucide-react";
 import { Sidebar } from "./components/Sidebar";
 import { VisualEditor } from "./components/VisualEditor";
 import { PdfPreview } from "./components/PdfPreview";
-import { ToggleSwitch } from "./components/design/ToggleSwitch";
 import {
   yamlToModel,
   modelToYaml,
@@ -23,20 +25,39 @@ import {
 } from "./utils/yamlAdapter";
 import { slugifyFilename, downloadText, downloadUrl } from "./utils/download";
 import { useTheme } from "./hooks/useTheme";
-import { useSplitPane } from "./hooks/useSplitPane";
 import { useZoom } from "./hooks/useZoom";
 import { useResumes } from "./hooks/useResumes";
 import { useCvRenderer } from "./hooks/useCvRenderer";
+import { useIsMobile } from "./hooks/use-mobile";
+import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
+import { Separator } from "@/components/ui/separator";
+import { Badge } from "@/components/ui/badge";
+import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from "@/components/ui/tooltip";
+import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "@/components/ui/resizable";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Progress } from "@/components/ui/progress";
+import { Spinner } from "@/components/ui/spinner";
+import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+} from "@/components/ui/dropdown-menu";
 
 export default function App() {
+  const isMobile = useIsMobile();
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
     return localStorage.getItem("rendercv_sidebar_collapsed") === "true";
   });
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState<boolean>(false);
+  const [mobileTab, setMobileTab] = useState<"editor" | "preview">("editor");
   const [activeTab, setActiveTab] = useState<EditorTab>("CV");
   const [viewMode, setViewMode] = useState<"form" | "yaml">("form");
 
   const { themeMode, effectiveTheme, cycleTheme } = useTheme();
-  const { leftSplit, containerRef, startResizing } = useSplitPane();
   const { zoom, fitWidth, previewScrollRef, zoomIn, zoomOut, resetZoom } = useZoom();
   const {
     resumes,
@@ -86,11 +107,36 @@ export default function App() {
   };
 
   const toggleSidebar = () => {
+    if (isMobile) {
+      setMobileSidebarOpen((prev) => !prev);
+      return;
+    }
     setSidebarCollapsed((prev) => {
       const next = !prev;
       localStorage.setItem("rendercv_sidebar_collapsed", String(next));
       return next;
     });
+  };
+
+  const handleSelectResume = (id: string) => {
+    selectResume(id);
+    if (isMobile) {
+      setMobileSidebarOpen(false);
+    }
+  };
+
+  const handleCreateResume = () => {
+    createResume();
+    if (isMobile) {
+      setMobileSidebarOpen(false);
+    }
+  };
+
+  const handleImportResume = (title: string, yaml: string) => {
+    importResume(title, yaml);
+    if (isMobile) {
+      setMobileSidebarOpen(false);
+    }
   };
 
   // Trigger immediate render when switching active resume (including initial load)
@@ -178,415 +224,443 @@ export default function App() {
     );
   };
 
-  return (
-    <div
-      style={{
-        display: "flex",
-        height: "100vh",
-        width: "100vw",
-        background: "var(--bg-page)",
-        overflow: "hidden",
-      }}
-    >
-      {/* 1. Left Sidebar */}
-      <Sidebar
-        collapsed={sidebarCollapsed}
-        resumes={resumes}
-        activeId={activeResumeId}
-        onSelect={selectResume}
-        onCreateNew={createResume}
-        onImportYaml={importResume}
-        onRename={renameResume}
-        onDuplicate={duplicateResume}
-        onDelete={deleteResume}
-        onDownloadAll={handleDownloadAll}
-      />
+  const sidebarToggleLabel = isMobile
+    ? mobileSidebarOpen
+      ? "Close Sidebar"
+      : "Open Sidebar"
+    : sidebarCollapsed
+      ? "Open Sidebar"
+      : "Close Sidebar";
 
-      {/* Center + Right Pane */}
+  const editorPane = (
+    <div className="flex h-full min-h-0 flex-col overflow-hidden bg-background">
+      {formModel ? (
+        <VisualEditor
+          key={activeResumeId}
+          model={formModel}
+          activeTab={activeTab}
+          onTabChange={setActiveTab}
+          viewMode={viewMode}
+          effectiveTheme={effectiveTheme}
+          onChange={handleFormChange}
+          onTabYamlError={setSyncWarning}
+        />
+      ) : (
+        <div className="flex flex-1 items-center justify-center gap-2 p-5 text-sm text-muted-foreground">
+          <Spinner />
+          <span>Loading editor...</span>
+        </div>
+      )}
+    </div>
+  );
+
+  const previewPane = (
+    <div className="flex h-full min-h-0 flex-col overflow-hidden bg-[var(--preview-bg)]">
+      <div className="flex h-9 shrink-0 items-center justify-between border-b border-border bg-[var(--bg-header)] px-3 text-xs text-muted-foreground sm:px-4">
+        <span className="font-medium">Preview</span>
+        <div className="flex items-center gap-2">
+          {loading && (
+            <Badge variant="secondary" className="gap-1.5 text-[11px] font-medium text-primary">
+              <Spinner className="size-3" />
+              <span className="max-w-36 truncate sm:max-w-48">
+                {progress?.message || "Building PDF..."}
+              </span>
+            </Badge>
+          )}
+          {lastRendered && !loading && (
+            <Badge
+              variant="outline"
+              className="gap-1 text-[11px] font-medium text-emerald-600 dark:text-emerald-400"
+            >
+              <CheckCircle2 className="size-3" />
+              {lastRendered.toLocaleTimeString()}
+            </Badge>
+          )}
+        </div>
+      </div>
+
       <div
-        style={{
-          flex: 1,
-          display: "flex",
-          flexDirection: "column",
-          height: "100%",
-          overflow: "hidden",
-          minWidth: 0,
-        }}
+        ref={previewScrollRef}
+        className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden"
       >
-        {/* Top Navbar */}
-        <header
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            padding: "8px 16px",
-            backgroundColor: "var(--bg-header)",
-            borderBottom: "1px solid var(--border-color)",
-            height: "48px",
-            boxSizing: "border-box",
-          }}
-        >
-          {/* Left tools: Sidebar Toggle + Undo / Redo */}
-          <div style={{ display: "flex", alignItems: "center", gap: "4px" }}>
-            <button
-              onClick={toggleSidebar}
-              title={sidebarCollapsed ? "Open Sidebar" : "Close Sidebar"}
-              style={toolBtnStyle}
-            >
-              <PanelLeft size={18} color="var(--text-secondary)" />
-            </button>
-            <div
-              style={{
-                width: "1px",
-                height: "18px",
-                backgroundColor: "var(--border-color)",
-                margin: "0 4px",
-              }}
-            />
-            <button
-              onClick={handleUndo}
-              disabled={currentHistory.past.length === 0}
-              title="Undo"
-              style={{
-                ...toolBtnStyle,
-                opacity: currentHistory.past.length === 0 ? 0.35 : 1,
-                cursor: currentHistory.past.length === 0 ? "not-allowed" : "pointer",
-              }}
-            >
-              <Undo2 size={16} color="var(--text-secondary)" />
-            </button>
-            <button
-              onClick={handleRedo}
-              disabled={currentHistory.future.length === 0}
-              title="Redo"
-              style={{
-                ...toolBtnStyle,
-                opacity: currentHistory.future.length === 0 ? 0.35 : 1,
-                cursor: currentHistory.future.length === 0 ? "not-allowed" : "pointer",
-              }}
-            >
-              <Redo2 size={16} color="var(--text-secondary)" />
-            </button>
-          </div>
-
-          {/* Right tools: YAML toggle, Zoom (- 100% +), Download, Theme Toggle */}
-          <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-            {/* YAML Toggle */}
-            <label
-              htmlFor="yaml-view-toggle"
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "8px",
-                fontSize: "13px",
-                fontWeight: 500,
-                color: "var(--text-secondary)",
-                cursor: "pointer",
-                userSelect: "none",
-              }}
-            >
-              <ToggleSwitch
-                id="yaml-view-toggle"
-                checked={viewMode === "yaml"}
-                onChange={(checked) => setViewMode(checked ? "yaml" : "form")}
-              />
-              <span>YAML</span>
-            </label>
-
-            <div style={{ width: "1px", height: "18px", backgroundColor: "var(--border-color)" }} />
-
-            {/* Zoom Controls (- 100% +) */}
-            <div style={{ display: "flex", alignItems: "center", gap: "4px" }}>
-              <button onClick={zoomOut} title="Zoom Out" style={toolBtnStyle}>
-                <Minus size={14} color="var(--text-secondary)" />
-              </button>
-              <button
-                onClick={resetZoom}
-                title="Fit width (reset zoom)"
-                style={{
-                  background: "none",
-                  border: "none",
-                  fontSize: "12px",
-                  fontWeight: 600,
-                  color: "var(--text-primary)",
-                  cursor: "pointer",
-                  padding: "4px 6px",
-                  minWidth: "44px",
-                  textAlign: "center",
-                }}
-              >
-                {fitWidth ? "Fit" : `${zoom}%`}
-              </button>
-              <button onClick={zoomIn} title="Zoom In" style={toolBtnStyle}>
-                <Plus size={14} color="var(--text-secondary)" />
-              </button>
-            </div>
-
-            <div style={{ width: "1px", height: "18px", backgroundColor: "var(--border-color)" }} />
-
-            {/* Export Buttons: YAML, TYP, PDF */}
-            <button
-              onClick={handleDownloadYaml}
-              disabled={!activeResume}
-              title="Download YAML"
-              style={{
-                ...toolBtnStyle,
-                fontSize: "11px",
-                fontWeight: 600,
-                color: "var(--text-secondary)",
-                border: "1px solid var(--border-color)",
-                borderRadius: "6px",
-                padding: "5px 8px",
-                opacity: !activeResume ? 0.4 : 1,
-              }}
-            >
-              YAML
-            </button>
-            <button
-              onClick={handleDownloadTypst}
-              disabled={!typstSource}
-              title="Download Typst (.typ)"
-              style={{
-                ...toolBtnStyle,
-                fontSize: "11px",
-                fontWeight: 600,
-                color: "var(--text-secondary)",
-                border: "1px solid var(--border-color)",
-                borderRadius: "6px",
-                padding: "5px 8px",
-                opacity: !typstSource ? 0.4 : 1,
-                cursor: !typstSource ? "not-allowed" : "pointer",
-              }}
-            >
-              TYP
-            </button>
-            <button
-              onClick={handleDownloadPdf}
-              disabled={!pdfUrl}
-              title="Download PDF"
-              style={{
-                ...toolBtnStyle,
-                background: pdfUrl ? "var(--bg-input)" : "transparent",
-                border: "1px solid var(--border-color)",
-                borderRadius: "6px",
-                opacity: !pdfUrl ? 0.4 : 1,
-                cursor: !pdfUrl ? "not-allowed" : "pointer",
-                padding: "6px 10px",
-              }}
-            >
-              <Download size={16} color="var(--text-primary)" />
-            </button>
-
-            {/* Theme Toggle (Sun / Moon) */}
-            <button
-              onClick={cycleTheme}
-              title={`Theme: ${themeMode} (click to toggle)`}
-              style={{
-                ...toolBtnStyle,
-                background: "var(--bg-input)",
-                border: "1px solid var(--border-color)",
-                borderRadius: "6px",
-                padding: "6px",
-              }}
-            >
-              {effectiveTheme === "dark" ? (
-                <Moon size={16} color="var(--text-primary)" />
-              ) : (
-                <Sun size={16} color="var(--text-primary)" />
-              )}
-            </button>
-          </div>
-        </header>
-
-        {/* Sync Warning Banner */}
-        {syncWarning && (
-          <div
-            style={{
-              background: "#fef3c7",
-              color: "#92400e",
-              borderBottom: "1px solid #fde68a",
-              padding: "6px 16px",
-              fontSize: "12px",
-              display: "flex",
-              alignItems: "center",
-              gap: "8px",
-            }}
-          >
-            <AlertCircle size={14} />
-            <span>{syncWarning} (Visual form preserves last valid state)</span>
-          </div>
+        {loading && pdfUrl && (
+          <Progress
+            value={progress?.progress ?? null}
+            className="pointer-events-none absolute inset-x-0 top-0 z-30 gap-0 [&_[data-slot=progress-track]]:h-0.5 [&_[data-slot=progress-track]]:rounded-none"
+          />
         )}
 
-        {/* Main Split: Center Editor + Resizer Divider + Right Preview */}
-        <div
-          ref={containerRef}
-          style={{
-            display: "flex",
-            flex: 1,
-            overflow: "hidden",
-            position: "relative",
-          }}
-        >
-          {/* Left / Center Editor Pane */}
-          <div
-            style={{
-              width: `${leftSplit}%`,
-              display: "flex",
-              flexDirection: "column",
-              height: "100%",
-              overflow: "hidden",
-            }}
+        {error && (
+          <Alert
+            variant="destructive"
+            className="absolute inset-x-2.5 top-2.5 z-20 w-auto border-destructive/40 bg-card shadow-md"
           >
-            {formModel ? (
-              <VisualEditor
-                key={activeResumeId}
-                model={formModel}
-                activeTab={activeTab}
-                onTabChange={setActiveTab}
-                viewMode={viewMode}
-                effectiveTheme={effectiveTheme}
-                onChange={handleFormChange}
-                onTabYamlError={setSyncWarning}
-              />
+            <AlertCircle className="size-4" />
+            <AlertTitle className="text-xs">Render error</AlertTitle>
+            <AlertDescription className="max-h-44 overflow-y-auto font-mono text-xs whitespace-pre-wrap">
+              {error}
+            </AlertDescription>
+          </Alert>
+        )}
+
+        {pdfUrl ? (
+          <PdfPreview
+            pdfUrl={pdfUrl}
+            viewParam={fitWidth ? "view=FitH" : `zoom=${zoom}`}
+            onReleaseUrl={releasePdfUrl}
+          />
+        ) : (
+          <div className="flex w-full max-w-xs flex-col items-center gap-3 px-6 text-center text-sm text-muted-foreground">
+            {loading ? (
+              <>
+                <Spinner className="size-5 text-primary" />
+                <span>{progress?.message || "Generating initial PDF preview..."}</span>
+                <Progress value={progress?.progress ?? null} className="w-full gap-0" />
+              </>
             ) : (
-              <div style={{ padding: "20px", color: "var(--text-secondary)" }}>
-                Loading editor...
-              </div>
+              <span>No preview available</span>
             )}
           </div>
-
-          {/* Draggable Divider Handle Bar */}
-          <div
-            onMouseDown={startResizing}
-            style={{
-              width: "6px",
-              cursor: "col-resize",
-              backgroundColor: "var(--border-color)",
-              transition: "background-color 0.15s",
-              zIndex: 10,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-            onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "var(--accent)")}
-            onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "var(--border-color)")}
-          >
-            <div
-              style={{
-                width: "2px",
-                height: "24px",
-                backgroundColor: "var(--text-secondary)",
-                borderRadius: "1px",
-              }}
-            />
-          </div>
-
-          {/* Right Preview Pane */}
-          <div
-            style={{
-              flex: 1,
-              display: "flex",
-              flexDirection: "column",
-              backgroundColor: "var(--preview-bg)",
-              overflow: "hidden",
-            }}
-          >
-            <div
-              style={{
-                padding: "6px 16px",
-                backgroundColor: "var(--bg-header)",
-                borderBottom: "1px solid var(--border-color)",
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                fontSize: "12px",
-                color: "var(--text-secondary)",
-              }}
-            >
-              <span>Preview</span>
-              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                {loading && (
-                  <span style={{ color: "var(--accent)" }}>
-                    {progress?.message || "Building PDF..."}
-                  </span>
-                )}
-                {lastRendered && !loading && (
-                  <span
-                    style={{ display: "flex", alignItems: "center", gap: "4px", color: "#10b981" }}
-                  >
-                    <CheckCircle2 size={12} /> {lastRendered.toLocaleTimeString()}
-                  </span>
-                )}
-              </div>
-            </div>
-
-            <div
-              ref={previewScrollRef}
-              style={{
-                flex: 1,
-                position: "relative",
-                overflow: "hidden",
-                display: "flex",
-                justifyContent: "center",
-                alignItems: "center",
-              }}
-            >
-              {error && (
-                <div
-                  style={{
-                    position: "absolute",
-                    top: 10,
-                    left: 10,
-                    right: 10,
-                    background: "#fef2f2",
-                    color: "#991b1b",
-                    border: "1px solid #fecaca",
-                    borderRadius: "6px",
-                    padding: "10px 14px",
-                    fontSize: "12px",
-                    maxHeight: "180px",
-                    overflowY: "auto",
-                    whiteSpace: "pre-wrap",
-                    fontFamily: "monospace",
-                    display: "flex",
-                    gap: "8px",
-                    zIndex: 20,
-                  }}
-                >
-                  <AlertCircle size={16} style={{ flexShrink: 0, marginTop: "2px" }} />
-                  <div>{error}</div>
-                </div>
-              )}
-
-              {pdfUrl ? (
-                <PdfPreview
-                  pdfUrl={pdfUrl}
-                  viewParam={fitWidth ? "view=FitH" : `zoom=${zoom}`}
-                  onReleaseUrl={releasePdfUrl}
-                />
-              ) : (
-                <div style={{ color: "var(--text-secondary)", fontSize: "14px" }}>
-                  {loading
-                    ? progress?.message || "Generating initial PDF preview..."
-                    : "No preview available"}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
+        )}
       </div>
     </div>
   );
-}
 
-const toolBtnStyle: React.CSSProperties = {
-  background: "none",
-  border: "none",
-  cursor: "pointer",
-  padding: "6px",
-  borderRadius: "4px",
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
-  transition: "background 0.15s",
-};
+  return (
+    <TooltipProvider>
+      <div className="flex h-dvh w-full overflow-hidden bg-background text-foreground">
+        {/* Desktop Left Sidebar */}
+        {!isMobile && (
+          <Sidebar
+            collapsed={sidebarCollapsed}
+            resumes={resumes}
+            activeId={activeResumeId}
+            onSelect={handleSelectResume}
+            onCreateNew={createResume}
+            onImportYaml={importResume}
+            onRename={renameResume}
+            onDuplicate={duplicateResume}
+            onDelete={deleteResume}
+            onDownloadAll={handleDownloadAll}
+          />
+        )}
+
+        {/* Mobile Slide-Over Sidebar */}
+        {isMobile && (
+          <Sheet open={mobileSidebarOpen} onOpenChange={setMobileSidebarOpen}>
+            <SheetContent
+              side="left"
+              showCloseButton={false}
+              className="h-dvh w-[270px] max-w-[85vw] gap-0 border-r border-sidebar-border bg-sidebar p-0"
+            >
+              <SheetTitle className="sr-only">Resumes</SheetTitle>
+              <Sidebar
+                collapsed={false}
+                resumes={resumes}
+                activeId={activeResumeId}
+                onSelect={handleSelectResume}
+                onCreateNew={handleCreateResume}
+                onImportYaml={handleImportResume}
+                onRename={renameResume}
+                onDuplicate={duplicateResume}
+                onDelete={deleteResume}
+                onDownloadAll={handleDownloadAll}
+              />
+            </SheetContent>
+          </Sheet>
+        )}
+
+        {/* Center + Right Pane */}
+        <div className="flex h-full min-w-0 flex-1 flex-col overflow-hidden">
+          {/* Top Navbar */}
+          <header className="flex h-12 shrink-0 items-center justify-between gap-1 border-b border-border bg-[var(--bg-header)] px-2 sm:gap-2 sm:px-4">
+            {/* Left tools: Sidebar Toggle + Undo / Redo */}
+            <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label={sidebarToggleLabel}
+                      onClick={toggleSidebar}
+                      className="size-9 text-muted-foreground hover:text-foreground sm:size-7"
+                    />
+                  }
+                >
+                  <PanelLeft className="size-4" />
+                </TooltipTrigger>
+                <TooltipContent side="bottom">{sidebarToggleLabel}</TooltipContent>
+              </Tooltip>
+
+              <Separator orientation="vertical" className="mx-0.5 h-4 sm:mx-1" />
+
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label="Undo"
+                      onClick={handleUndo}
+                      disabled={currentHistory.past.length === 0}
+                      className="size-9 text-muted-foreground hover:text-foreground sm:size-7"
+                    />
+                  }
+                >
+                  <Undo2 className="size-4" />
+                </TooltipTrigger>
+                <TooltipContent side="bottom">Undo</TooltipContent>
+              </Tooltip>
+
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label="Redo"
+                      onClick={handleRedo}
+                      disabled={currentHistory.future.length === 0}
+                      className="size-9 text-muted-foreground hover:text-foreground sm:size-7"
+                    />
+                  }
+                >
+                  <Redo2 className="size-4" />
+                </TooltipTrigger>
+                <TooltipContent side="bottom">Redo</TooltipContent>
+              </Tooltip>
+            </div>
+
+            {/* Right tools: YAML toggle, Zoom, Exports, Theme Toggle */}
+            <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
+              {/* Form / YAML Toggle */}
+              <label
+                htmlFor="yaml-view-toggle"
+                className="flex cursor-pointer items-center gap-1.5 text-[13px] font-medium text-muted-foreground select-none hover:text-foreground sm:gap-2"
+              >
+                <Switch
+                  id="yaml-view-toggle"
+                  checked={viewMode === "yaml"}
+                  onCheckedChange={(checked) => setViewMode(checked ? "yaml" : "form")}
+                />
+                <span>YAML</span>
+              </label>
+
+              <Separator orientation="vertical" className="hidden h-4 sm:block" />
+
+              {/* Zoom Controls */}
+              <div className="hidden items-center gap-0.5 sm:flex">
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <Button
+                        variant="ghost"
+                        size="icon-xs"
+                        aria-label="Zoom Out"
+                        onClick={zoomOut}
+                        className="text-muted-foreground hover:text-foreground"
+                      />
+                    }
+                  >
+                    <Minus className="size-3.5" />
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom">Zoom out</TooltipContent>
+                </Tooltip>
+
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <Button
+                        variant="ghost"
+                        size="xs"
+                        aria-label="Fit width"
+                        onClick={resetZoom}
+                        className="min-w-11 px-1.5 text-center text-xs font-semibold tabular-nums"
+                      />
+                    }
+                  >
+                    {fitWidth ? "Fit" : `${zoom}%`}
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom">Fit width (reset zoom)</TooltipContent>
+                </Tooltip>
+
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <Button
+                        variant="ghost"
+                        size="icon-xs"
+                        aria-label="Zoom In"
+                        onClick={zoomIn}
+                        className="text-muted-foreground hover:text-foreground"
+                      />
+                    }
+                  >
+                    <Plus className="size-3.5" />
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom">Zoom in</TooltipContent>
+                </Tooltip>
+              </div>
+
+              <Separator orientation="vertical" className="hidden h-4 sm:block" />
+
+              {/* Export Buttons: YAML, TYP, PDF */}
+              <div className="flex items-center gap-1 sm:gap-1.5">
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <Button
+                        variant="outline"
+                        size="xs"
+                        onClick={handleDownloadYaml}
+                        disabled={!activeResume}
+                        className="hidden text-[11px] font-semibold sm:inline-flex"
+                      />
+                    }
+                  >
+                    YAML
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom">Download YAML</TooltipContent>
+                </Tooltip>
+
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <Button
+                        variant="outline"
+                        size="xs"
+                        onClick={handleDownloadTypst}
+                        disabled={!typstSource}
+                        className="hidden text-[11px] font-semibold sm:inline-flex"
+                      />
+                    }
+                  >
+                    TYP
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom">Download Typst (.typ)</TooltipContent>
+                </Tooltip>
+
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <Button
+                        variant="outline"
+                        size="icon-sm"
+                        aria-label="Download PDF"
+                        onClick={handleDownloadPdf}
+                        disabled={!pdfUrl}
+                        className="size-9 bg-secondary/60 sm:size-7"
+                      />
+                    }
+                  >
+                    <Download className="size-4" />
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom">Download PDF</TooltipContent>
+                </Tooltip>
+
+                <DropdownMenu>
+                  <DropdownMenuTrigger
+                    render={
+                      <Button
+                        variant="outline"
+                        size="icon-sm"
+                        aria-label="More exports"
+                        className="size-9 bg-secondary/60 sm:hidden"
+                      />
+                    }
+                  >
+                    <MoreVertical className="size-4" />
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-auto min-w-40">
+                    <DropdownMenuItem onClick={handleDownloadYaml} disabled={!activeResume}>
+                      <Download className="size-3.5" />
+                      Download YAML
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={handleDownloadTypst} disabled={!typstSource}>
+                      <Download className="size-3.5" />
+                      Download Typst (.typ)
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <Button
+                        variant="outline"
+                        size="icon-sm"
+                        aria-label={`Theme: ${themeMode}`}
+                        onClick={cycleTheme}
+                        className="size-9 bg-secondary/60 sm:size-7"
+                      />
+                    }
+                  >
+                    {effectiveTheme === "dark" ? (
+                      <Moon className="size-4" />
+                    ) : (
+                      <Sun className="size-4" />
+                    )}
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom">Theme: {themeMode}</TooltipContent>
+                </Tooltip>
+              </div>
+            </div>
+          </header>
+
+          {/* Sync Warning Banner */}
+          {syncWarning && (
+            <Alert className="rounded-none border-x-0 border-t-0 border-amber-200 bg-amber-50 px-4 py-1.5 text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/50 dark:text-amber-200">
+              <AlertCircle className="size-3.5" />
+              <AlertDescription className="text-xs text-current">
+                {syncWarning} (Visual form preserves last valid state)
+              </AlertDescription>
+            </Alert>
+          )}
+
+          {/* Main Workspace: Mobile Tabs or Desktop Resizable Split */}
+          {isMobile ? (
+            <Tabs
+              value={mobileTab}
+              onValueChange={(value) => {
+                if (value === "editor" || value === "preview") {
+                  setMobileTab(value);
+                }
+              }}
+              className="min-h-0 flex-1 gap-0"
+            >
+              <div className="shrink-0 border-b border-border bg-[var(--bg-header)] px-3 py-1.5">
+                <TabsList className="w-full">
+                  <TabsTrigger value="editor">
+                    <FileEdit className="size-3.5" />
+                    Editor
+                  </TabsTrigger>
+                  <TabsTrigger value="preview">
+                    <Eye className="size-3.5" />
+                    Preview
+                  </TabsTrigger>
+                </TabsList>
+              </div>
+              <TabsContent value="editor" className="min-h-0 overflow-hidden">
+                {editorPane}
+              </TabsContent>
+              <TabsContent value="preview" className="min-h-0 overflow-hidden">
+                {previewPane}
+              </TabsContent>
+            </Tabs>
+          ) : (
+            <ResizablePanelGroup orientation="horizontal" className="min-h-0 flex-1">
+              <ResizablePanel defaultSize="50%" minSize="25%">
+                {editorPane}
+              </ResizablePanel>
+              <ResizableHandle withHandle className="w-1.5 bg-border hover:bg-primary/60" />
+              <ResizablePanel defaultSize="50%" minSize="25%">
+                {previewPane}
+              </ResizablePanel>
+            </ResizablePanelGroup>
+          )}
+        </div>
+      </div>
+    </TooltipProvider>
+  );
+}

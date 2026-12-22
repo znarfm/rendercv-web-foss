@@ -13,6 +13,37 @@ import {
   X,
 } from "lucide-react";
 import type { ResumeRecord } from "../utils/cvStorage";
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Separator } from "@/components/ui/separator";
+import { Badge } from "@/components/ui/badge";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+} from "@/components/ui/dropdown-menu";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
+import {
+  Empty,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+  EmptyDescription,
+} from "@/components/ui/empty";
 
 interface SidebarProps {
   collapsed: boolean;
@@ -39,24 +70,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onDelete,
   onDownloadAll,
 }) => {
-  const [menuOpenId, setMenuOpenId] = useState<string | null>(null);
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState<string>("");
+  const [pendingDelete, setPendingDelete] = useState<ResumeRecord | null>(null);
 
-  const menuRef = useRef<HTMLDivElement | null>(null);
   const renameInputRef = useRef<HTMLInputElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-
-  // Close context menu on outside click
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
-        setMenuOpenId(null);
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
 
   useEffect(() => {
     if (renamingId && renameInputRef.current) {
@@ -72,95 +91,49 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const startRename = (cv: ResumeRecord) => {
     setRenamingId(cv.id);
     setRenameValue(cv.title);
-    setMenuOpenId(null);
   };
 
   const commitRename = (id: string) => {
-    if (renameValue.trim()) {
-      onRename(id, renameValue.trim());
+    const trimmed = renameValue.trim();
+    if (trimmed) {
+      onRename(id, trimmed);
     }
     setRenamingId(null);
   };
 
+  const confirmDelete = () => {
+    if (!pendingDelete) return;
+    onDelete(pendingDelete.id);
+    setPendingDelete(null);
+  };
+
   return (
-    <aside
-      style={{
-        width: "250px",
-        flexShrink: 0,
-        backgroundColor: "var(--bg-sidebar)",
-        borderRight: "1px solid var(--border-color)",
-        display: "flex",
-        flexDirection: "column",
-        height: "100%",
-        padding: "16px 12px",
-        boxSizing: "border-box",
-        userSelect: "none",
-        transition: "width 0.15s ease",
-      }}
-    >
+    <aside className="flex h-full min-h-0 w-full shrink-0 flex-col bg-sidebar px-3 py-4 text-sidebar-foreground select-none md:w-[250px] md:border-r md:border-sidebar-border">
       {/* Brand Header */}
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: "8px",
-          marginBottom: "20px",
-          padding: "0 4px",
-        }}
-      >
-        <FileText size={20} color="var(--accent)" />
-        <span
-          style={{
-            fontWeight: 700,
-            fontSize: "16px",
-            color: "var(--text-primary)",
-            letterSpacing: "-0.2px",
-          }}
-        >
-          RenderCV
-        </span>
-        <span
-          style={{
-            fontSize: "11px",
-            color: "var(--text-secondary)",
-            background: "var(--bg-input)",
-            padding: "1px 6px",
-            borderRadius: "4px",
-          }}
-        >
+      <div className="mb-5 flex items-center gap-2 px-1">
+        <FileText className="size-5 shrink-0 text-primary" />
+        <span className="text-base font-bold tracking-tight text-foreground">RenderCV</span>
+        <Badge variant="secondary" className="px-1.5 text-[10px]">
           OSS
-        </span>
+        </Badge>
       </div>
 
       {/* Action: Create New CV */}
-      <button
+      <Button
+        variant="outline"
         onClick={onCreateNew}
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: "8px",
-          width: "100%",
-          padding: "8px 12px",
-          backgroundColor: "var(--bg-card)",
-          border: "1px solid var(--border-color)",
-          borderRadius: "6px",
-          color: "var(--text-primary)",
-          fontSize: "13px",
-          fontWeight: 500,
-          cursor: "pointer",
-          marginBottom: "10px",
-        }}
+        className="mb-2.5 w-full justify-start bg-card"
       >
-        <Plus size={16} />
+        <Plus className="size-4" />
         Create new CV
-      </button>
+      </Button>
 
       {/* Action: Import YAML */}
       <input
         ref={fileInputRef}
         type="file"
         accept=".yaml,.yml"
-        style={{ display: "none" }}
+        className="hidden"
         onChange={(e) => {
           const file = e.target.files?.[0];
           if (!file) return;
@@ -171,299 +144,214 @@ export const Sidebar: React.FC<SidebarProps> = ({
           e.target.value = "";
         }}
       />
-      <button
+      <Button
+        variant="ghost"
+        size="sm"
         onClick={() => fileInputRef.current?.click()}
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: "8px",
-          width: "100%",
-          padding: "8px 12px",
-          backgroundColor: "transparent",
-          border: "1px dashed var(--border-color)",
-          borderRadius: "6px",
-          color: "var(--text-secondary)",
-          fontSize: "12px",
-          fontWeight: 500,
-          cursor: "pointer",
-          marginBottom: "20px",
-        }}
+        className="mb-5 w-full justify-start border border-dashed border-border text-xs text-muted-foreground hover:text-foreground"
       >
-        <Upload size={14} />
+        <Upload className="size-3.5" />
         Import YAML
-      </button>
+      </Button>
 
-      {/* CV List with 3-dots Menu */}
-      <div style={{ flex: 1, overflowY: "auto" }}>
-        <div
-          style={{
-            fontSize: "11px",
-            fontWeight: 600,
-            color: "var(--text-secondary)",
-            textTransform: "uppercase",
-            marginBottom: "8px",
-            padding: "0 6px",
-          }}
-        >
+      {/* CV List */}
+      <ScrollArea className="-mx-1 min-h-0 flex-1 px-1">
+        <div className="mb-2 px-1.5 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
           CVs
         </div>
-        <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
-          {resumes.map((cv) => {
-            const isActive = cv.id === activeId;
-            const isMenuOpen = menuOpenId === cv.id;
-            const isRenaming = renamingId === cv.id;
 
-            return (
-              <div
-                key={cv.id}
-                style={{
-                  position: "relative",
-                  display: "flex",
-                  alignItems: "center",
-                  borderRadius: "6px",
-                  backgroundColor: isActive ? "var(--bg-input)" : "transparent",
-                  border: "1px solid",
-                  borderColor: isActive ? "var(--border-color)" : "transparent",
-                }}
-              >
-                {isRenaming ? (
-                  <div
-                    style={{ display: "flex", alignItems: "center", width: "100%", padding: "2px" }}
-                  >
-                    <input
-                      ref={renameInputRef}
-                      style={{
-                        flex: 1,
-                        padding: "4px 6px",
-                        background: "var(--bg-card)",
-                        border: "1px solid var(--accent)",
-                        borderRadius: "4px",
-                        color: "var(--text-primary)",
-                        fontSize: "13px",
-                        outline: "none",
-                        minWidth: 0,
-                      }}
-                      value={renameValue}
-                      onChange={(e) => setRenameValue(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") commitRename(cv.id);
-                        if (e.key === "Escape") setRenamingId(null);
-                      }}
-                    />
-                    <div
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: "2px",
-                        marginLeft: "4px",
-                      }}
-                    >
-                      <button
-                        onMouseDown={(e) => {
-                          e.preventDefault();
-                          commitRename(cv.id);
+        {resumes.length === 0 ? (
+          <Empty className="gap-2 border border-dashed border-border px-3 py-6">
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <FileText className="size-4" />
+              </EmptyMedia>
+              <EmptyTitle className="text-xs">No resumes yet</EmptyTitle>
+              <EmptyDescription className="text-xs">
+                Create a new CV or import a YAML file.
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        ) : (
+          <div className="flex flex-col gap-0.5 pb-2">
+            {resumes.map((cv) => {
+              const isActive = cv.id === activeId;
+              const isRenaming = renamingId === cv.id;
+
+              return (
+                <div
+                  key={cv.id}
+                  className={cn(
+                    "group/row flex items-center rounded-md border transition-colors",
+                    isActive
+                      ? "border-border bg-secondary text-foreground"
+                      : "border-transparent text-muted-foreground hover:bg-accent hover:text-accent-foreground",
+                  )}
+                >
+                  {isRenaming ? (
+                    <div className="flex w-full items-center gap-1 p-1">
+                      <Input
+                        ref={renameInputRef}
+                        aria-label="Rename resume"
+                        value={renameValue}
+                        onChange={(e) => setRenameValue(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") commitRename(cv.id);
+                          if (e.key === "Escape") setRenamingId(null);
                         }}
-                        title="Save rename"
-                        style={{
-                          background: "none",
-                          border: "none",
-                          color: "var(--accent)",
-                          cursor: "pointer",
-                          padding: "4px",
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                        }}
-                      >
-                        <Check size={14} />
-                      </button>
-                      <button
-                        onMouseDown={(e) => {
-                          e.preventDefault();
-                          setRenamingId(null);
-                        }}
-                        title="Cancel"
-                        style={{
-                          background: "none",
-                          border: "none",
-                          color: "var(--text-secondary)",
-                          cursor: "pointer",
-                          padding: "4px",
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                        }}
-                      >
-                        <X size={14} />
-                      </button>
+                        className="h-7 bg-card px-2 text-xs"
+                      />
+                      <Tooltip>
+                        <TooltipTrigger
+                          render={
+                            <Button
+                              variant="ghost"
+                              size="icon-xs"
+                              aria-label="Save rename"
+                              onMouseDown={(e) => e.preventDefault()}
+                              onClick={() => commitRename(cv.id)}
+                              className="size-8 text-primary hover:text-primary sm:size-6"
+                            />
+                          }
+                        >
+                          <Check className="size-3.5" />
+                        </TooltipTrigger>
+                        <TooltipContent side="top">Save</TooltipContent>
+                      </Tooltip>
+                      <Tooltip>
+                        <TooltipTrigger
+                          render={
+                            <Button
+                              variant="ghost"
+                              size="icon-xs"
+                              aria-label="Cancel rename"
+                              onMouseDown={(e) => e.preventDefault()}
+                              onClick={() => setRenamingId(null)}
+                              className="size-8 text-muted-foreground sm:size-6"
+                            />
+                          }
+                        >
+                          <X className="size-3.5" />
+                        </TooltipTrigger>
+                        <TooltipContent side="top">Cancel</TooltipContent>
+                      </Tooltip>
                     </div>
-                  </div>
-                ) : (
-                  <button
-                    onClick={() => onSelect(cv.id)}
-                    style={{
-                      flex: 1,
-                      display: "flex",
-                      alignItems: "center",
-                      padding: "8px 10px",
-                      background: "none",
-                      color: isActive ? "var(--text-primary)" : "var(--text-secondary)",
-                      border: "none",
-                      cursor: "pointer",
-                      textAlign: "left",
-                      fontSize: "13px",
-                      fontWeight: isActive ? 600 : 400,
-                      overflow: "hidden",
-                    }}
-                  >
-                    <span
-                      style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
-                    >
-                      {cv.title || "Untitled Resume"}
-                    </span>
-                  </button>
-                )}
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => onSelect(cv.id)}
+                        className={cn(
+                          "min-w-0 flex-1 truncate rounded-md px-2.5 py-2.5 text-left text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-ring/50 sm:py-1.5",
+                          isActive ? "font-semibold text-foreground" : "font-normal",
+                        )}
+                      >
+                        {cv.title || "Untitled Resume"}
+                      </button>
 
-                {/* 3-dots Menu Button */}
-                {!isRenaming && (
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setMenuOpenId(isMenuOpen ? null : cv.id);
-                    }}
-                    title="Resume options"
-                    style={{
-                      background: "none",
-                      border: "none",
-                      padding: "6px",
-                      cursor: "pointer",
-                      color: "var(--text-secondary)",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      opacity: isActive || isMenuOpen ? 1 : 0.6,
-                    }}
-                  >
-                    <MoreVertical size={14} />
-                  </button>
-                )}
+                      <DropdownMenu>
+                        <Tooltip>
+                          <TooltipTrigger
+                            render={
+                              <DropdownMenuTrigger
+                                render={
+                                  <Button
+                                    variant="ghost"
+                                    size="icon-xs"
+                                    aria-label={`Options for ${cv.title || "Untitled Resume"}`}
+                                    className={cn(
+                                      "mr-0.5 size-9 text-muted-foreground hover:text-foreground sm:size-6",
+                                      isActive
+                                        ? "opacity-100"
+                                        : "opacity-100 sm:opacity-60 sm:group-hover/row:opacity-100 sm:focus-visible:opacity-100",
+                                    )}
+                                  />
+                                }
+                              />
+                            }
+                          >
+                            <MoreVertical className="size-3.5" />
+                          </TooltipTrigger>
+                          <TooltipContent side="right">Resume options</TooltipContent>
+                        </Tooltip>
+                        <DropdownMenuContent align="end" className="w-auto min-w-36">
+                          <DropdownMenuItem onClick={() => startRename(cv)}>
+                            <Pencil className="size-3.5" />
+                            Rename
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => onDuplicate(cv.id)}>
+                            <Copy className="size-3.5" />
+                            Duplicate
+                          </DropdownMenuItem>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem
+                            variant="destructive"
+                            onClick={() => setPendingDelete(cv)}
+                          >
+                            <Trash2 className="size-3.5" />
+                            Delete
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </ScrollArea>
 
-                {/* Dropdown Popover */}
-                {isMenuOpen && (
-                  <div
-                    ref={menuRef}
-                    style={{
-                      position: "absolute",
-                      right: "0",
-                      top: "100%",
-                      zIndex: 50,
-                      backgroundColor: "var(--bg-card)",
-                      border: "1px solid var(--border-color)",
-                      borderRadius: "6px",
-                      boxShadow:
-                        "0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1)",
-                      padding: "4px",
-                      minWidth: "130px",
-                    }}
-                  >
-                    <button onClick={() => startRename(cv)} style={menuItemStyle}>
-                      <Pencil size={13} /> Rename
-                    </button>
-                    <button
-                      onClick={() => {
-                        onDuplicate(cv.id);
-                        setMenuOpenId(null);
-                      }}
-                      style={menuItemStyle}
-                    >
-                      <Copy size={13} /> Duplicate
-                    </button>
-                    <div
-                      style={{
-                        height: "1px",
-                        backgroundColor: "var(--border-color)",
-                        margin: "4px 0",
-                      }}
-                    />
-                    <button
-                      onClick={() => {
-                        setMenuOpenId(null);
-                        if (confirm(`Delete "${cv.title}"?`)) {
-                          onDelete(cv.id);
-                        }
-                      }}
-                      style={{ ...menuItemStyle, color: "#ef4444" }}
-                    >
-                      <Trash2 size={13} /> Delete
-                    </button>
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      </div>
+      <Separator className="my-3" />
 
       {/* Bottom links */}
-      <div
-        style={{
-          borderTop: "1px solid var(--border-color)",
-          paddingTop: "12px",
-          display: "flex",
-          flexDirection: "column",
-          gap: "6px",
+      <div className="flex flex-col gap-1">
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={onDownloadAll}
+          className="h-9 w-full justify-start px-2 text-xs text-muted-foreground hover:text-foreground sm:h-7"
+        >
+          <Download className="size-3.5" />
+          Download all data
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          nativeButton={false}
+          className="h-9 w-full justify-start px-2 text-xs text-muted-foreground hover:text-foreground sm:h-7"
+          render={
+            <a href="https://github.com/rendercv/rendercv" target="_blank" rel="noreferrer" />
+          }
+        >
+          <Code2 className="size-3.5" />
+          RenderCV Core (MIT)
+        </Button>
+      </div>
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog
+        open={pendingDelete !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingDelete(null);
         }}
       >
-        <button
-          onClick={onDownloadAll}
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: "8px",
-            background: "none",
-            border: "none",
-            color: "var(--text-secondary)",
-            fontSize: "12px",
-            cursor: "pointer",
-            padding: "4px 6px",
-          }}
-        >
-          <Download size={14} />
-          Download all data
-        </button>
-        <a
-          href="https://github.com/rendercv/rendercv"
-          target="_blank"
-          rel="noreferrer"
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: "8px",
-            color: "var(--text-secondary)",
-            fontSize: "12px",
-            textDecoration: "none",
-            padding: "4px 6px",
-          }}
-        >
-          <Code2 size={14} />
-          RenderCV Core (MIT)
-        </a>
-      </div>
+        <AlertDialogContent size="sm">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete resume?</AlertDialogTitle>
+            <AlertDialogDescription>
+              &ldquo;{pendingDelete?.title || "Untitled Resume"}&rdquo; will be permanently deleted
+              from local storage.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction variant="destructive" onClick={confirmDelete}>
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </aside>
   );
-};
-
-const menuItemStyle: React.CSSProperties = {
-  display: "flex",
-  alignItems: "center",
-  gap: "8px",
-  width: "100%",
-  padding: "6px 8px",
-  background: "none",
-  border: "none",
-  borderRadius: "4px",
-  color: "var(--text-primary)",
-  fontSize: "12px",
-  cursor: "pointer",
-  textAlign: "left",
 };

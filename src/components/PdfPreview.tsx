@@ -8,14 +8,6 @@ interface PdfPreviewProps {
 
 const PAINT_SETTLE_MS = 120;
 
-const frameStyle: React.CSSProperties = {
-  position: "absolute",
-  inset: 0,
-  width: "100%",
-  height: "100%",
-  border: "none",
-};
-
 export const PdfPreview: React.FC<PdfPreviewProps> = ({ pdfUrl, viewParam, onReleaseUrl }) => {
   const targetSrc = `${pdfUrl}#toolbar=0&navpanes=0&${viewParam}`;
   const [displayed, setDisplayed] = useState<{ url: string; src: string }>({
@@ -67,7 +59,7 @@ export const PdfPreview: React.FC<PdfPreviewProps> = ({ pdfUrl, viewParam, onRel
         key={displayed.src}
         src={displayed.src}
         title="RenderCV Preview"
-        style={{ ...frameStyle, zIndex: 1, opacity: 1 }}
+        className="absolute inset-0 z-10 h-full w-full border-0 opacity-100"
       />
       {isSwapping && (
         <iframe
@@ -77,7 +69,7 @@ export const PdfPreview: React.FC<PdfPreviewProps> = ({ pdfUrl, viewParam, onRel
           aria-hidden="true"
           tabIndex={-1}
           onLoad={handlePendingLoad}
-          style={{ ...frameStyle, zIndex: 0, opacity: 0, pointerEvents: "none" }}
+          className="pointer-events-none absolute inset-0 z-0 h-full w-full border-0 opacity-0"
         />
       )}
     </>

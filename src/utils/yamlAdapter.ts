@@ -5,7 +5,7 @@ export interface RenderCVSocial {
   username: string;
 }
 
-export interface RenderCVExperience {
+interface RenderCVExperience {
   company: string;
   position: string;
   date: string;
@@ -13,7 +13,7 @@ export interface RenderCVExperience {
   highlights?: string[];
 }
 
-export interface RenderCVEducation {
+interface RenderCVEducation {
   institution: string;
   degree?: string;
   area?: string;
@@ -22,7 +22,7 @@ export interface RenderCVEducation {
   highlights?: string[];
 }
 
-export interface RenderCVSections {
+interface RenderCVSections {
   experience?: RenderCVExperience[];
   education?: RenderCVEducation[];
   [key: string]: unknown;
