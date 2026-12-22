@@ -51,6 +51,10 @@ export interface RenderCVFormModel {
 
 export type EditorTab = "CV" | "Design" | "Locale" | "Settings";
 
+function dumpYaml(data: unknown): string {
+  return yaml.dump(data, { indent: 2, lineWidth: -1, noRefs: true });
+}
+
 export function yamlToModel(yamlStr: string): { model: RenderCVFormModel | null; error: string | null } {
   try {
     const raw = yaml.load(yamlStr);
@@ -60,6 +64,7 @@ export function yamlToModel(yamlStr: string): { model: RenderCVFormModel | null;
 
     const doc = raw as Record<string, any>;
     const model: RenderCVFormModel = {
+      ...doc,
       cv: {
         name: doc.cv?.name || "",
         headline: doc.cv?.headline || "",
@@ -79,7 +84,6 @@ export function yamlToModel(yamlStr: string): { model: RenderCVFormModel | null;
         ? { language: "english", ...doc.locale }
         : undefined,
       settings: doc.settings && Object.keys(doc.settings).length > 0 ? doc.settings : undefined,
-      ...doc,
     };
 
     return { model, error: null };
@@ -103,11 +107,7 @@ export function modelToYaml(model: RenderCVFormModel): string {
   if (model.settings && Object.keys(model.settings).length > 0) {
     clean.settings = model.settings;
   }
-  return yaml.dump(clean, {
-    indent: 2,
-    lineWidth: -1,
-    noRefs: true,
-  });
+  return dumpYaml(clean);
 }
 
 // Slice tab-specific object to YAML snippet
@@ -125,7 +125,7 @@ export function getTabYaml(model: RenderCVFormModel, tab: EditorTab): string {
     slice = { settings: model.settings || {} };
   }
 
-  return yaml.dump(slice, { indent: 2, lineWidth: -1, noRefs: true });
+  return dumpYaml(slice);
 }
 
 // Update model from tab-specific YAML snippet

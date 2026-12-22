@@ -1,32 +1,24 @@
-# React + TypeScript + Vite
+# RenderCV Web FOSS
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Client-side [RenderCV](https://rendercv.com) editor and PDF previewer with zero backend required. Runs RenderCV via Pyodide and compiles Typst to PDF/SVG in the browser via Typst WASM, suitable for static hosting.
 
-Currently, two official plugins are available:
+## Features
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- Visual form editor (CV, Design, Locale, Settings) synced with YAML
+- Monaco YAML editor for raw or tab-scoped editing
+- Live in-browser rendering using Pyodide + Typst WASM
+- Multiple resume management in browser storage
+- Light, dark, and system theme modes with preview zoom controls
 
-## React Compiler
+## Development
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Requires `pnpm`.
 
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+pnpm install
+pnpm dev      # Start local dev server
+pnpm build    # Typecheck and build for production
+pnpm test     # Run Vitest unit tests
+pnpm lint     # Typecheck codebase
+pnpm preview  # Preview production build
 ```
-
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
