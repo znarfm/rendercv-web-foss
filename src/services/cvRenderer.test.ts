@@ -12,7 +12,7 @@ class MockWorker {
   onmessage: ((event: MessageEvent<RenderWorkerResponse>) => void) | null = null;
   onerror: ((event: ErrorEvent) => void) | null = null;
   postedMessages: RenderWorkerRequest[] = [];
-  terminate = vi.fn();
+  terminate = vi.fn<() => void>();
 
   postMessage(message: RenderWorkerRequest): void {
     this.postedMessages.push(message);

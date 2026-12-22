@@ -1,7 +1,7 @@
 import { useState, useRef, useCallback, useEffect } from "react";
 import { renderCvToPdf, onRenderProgress, type RenderProgress } from "../services/cvRenderer";
 
-const RENDER_DEBOUNCE_MS = 1500;
+const RENDER_DEBOUNCE_MS = 400;
 
 export function useCvRenderer() {
   const [pdfUrl, setPdfUrl] = useState<string | null>(null);

@@ -112,6 +112,8 @@ let pyodideInstance: PyodideInterface | null = null;
 let compilerInstance: TypstCompiler | null = null;
 let latestRequestId = 0;
 let renderQueue: Promise<void> = Promise.resolve();
+let lastRenderedYaml: string | null = null;
+let lastRenderedPdf: Uint8Array | null = null;
 
 function emitStatus(
   requestId: number,
@@ -186,8 +188,24 @@ async function handleRender(request: RenderWorkerRequest): Promise<void> {
   const { requestId, yamlContent } = request;
   if (requestId !== latestRequestId) return;
 
+  if (lastRenderedPdf && yamlContent === lastRenderedYaml) {
+    const pdfBytes = lastRenderedPdf.slice();
+    workerScope.postMessage(
+      {
+        type: "RENDER_SUCCESS",
+        requestId,
+        pdfBytes,
+      },
+      [pdfBytes.buffer],
+    );
+    return;
+  }
+
   try {
-    const pyodide = await ensurePyodide(requestId);
+    const [pyodide, compiler] = await Promise.all([
+      ensurePyodide(requestId),
+      ensureTypstCompiler(),
+    ]);
     if (requestId !== latestRequestId) return;
 
     emitStatus(requestId, "generating-typst", "Generating Typst source...", 65);
@@ -206,8 +224,6 @@ async function handleRender(request: RenderWorkerRequest): Promise<void> {
     if (requestId !== latestRequestId) return;
 
     emitStatus(requestId, "compiling-pdf", "Compiling PDF with Typst...", 85);
-    const compiler = await ensureTypstCompiler();
-    if (requestId !== latestRequestId) return;
 
     compiler.addSource("/main.typ", typstSource);
     const { result, diagnostics } = await compiler.compile({
@@ -234,7 +250,9 @@ async function handleRender(request: RenderWorkerRequest): Promise<void> {
     if (requestId !== latestRequestId) return;
 
     // Copy out of WASM linear memory so transferring the buffer never detaches it.
-    const pdfBytes = new Uint8Array(result);
+    lastRenderedYaml = yamlContent;
+    lastRenderedPdf = new Uint8Array(result);
+    const pdfBytes = lastRenderedPdf.slice();
     workerScope.postMessage(
       {
         type: "RENDER_SUCCESS",
