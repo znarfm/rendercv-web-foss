@@ -10,12 +10,19 @@ export function useCvRenderer() {
   const [lastRendered, setLastRendered] = useState<Date | null>(null);
   const [progress, setProgress] = useState<RenderProgress | null>(null);
 
-  const pdfUrlRef = useRef<string | null>(null);
+  const activeUrlsRef = useRef<Set<string>>(new Set());
   const debounceRef = useRef<number | null>(null);
   const mountedRef = useRef<boolean>(true);
 
+  const releasePdfUrl = useCallback((url: string) => {
+    if (activeUrlsRef.current.delete(url)) {
+      URL.revokeObjectURL(url);
+    }
+  }, []);
+
   useEffect(() => {
     mountedRef.current = true;
+    const activeUrls = activeUrlsRef.current;
     const unsubscribe = onRenderProgress((nextProgress) => {
       if (mountedRef.current) {
         setProgress(nextProgress);
@@ -29,10 +36,10 @@ export function useCvRenderer() {
         window.clearTimeout(debounceRef.current);
         debounceRef.current = null;
       }
-      if (pdfUrlRef.current) {
-        URL.revokeObjectURL(pdfUrlRef.current);
-        pdfUrlRef.current = null;
+      for (const url of activeUrls) {
+        URL.revokeObjectURL(url);
       }
+      activeUrls.clear();
     };
   }, []);
 
@@ -47,10 +54,7 @@ export function useCvRenderer() {
       if (!mountedRef.current) return;
 
       const nextUrl = URL.createObjectURL(blob);
-      if (pdfUrlRef.current) {
-        URL.revokeObjectURL(pdfUrlRef.current);
-      }
-      pdfUrlRef.current = nextUrl;
+      activeUrlsRef.current.add(nextUrl);
       setPdfUrl(nextUrl);
       setLastRendered(new Date());
     } catch (err: unknown) {
@@ -87,5 +91,5 @@ export function useCvRenderer() {
     [executeRender],
   );
 
-  return { pdfUrl, loading, error, lastRendered, progress, scheduleRender };
+  return { pdfUrl, loading, error, lastRendered, progress, scheduleRender, releasePdfUrl };
 }

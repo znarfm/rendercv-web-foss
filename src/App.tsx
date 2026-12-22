@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { Sidebar } from "./components/Sidebar";
 import { VisualEditor } from "./components/VisualEditor";
+import { PdfPreview } from "./components/PdfPreview";
 import { ToggleSwitch } from "./components/design/ToggleSwitch";
 import {
   yamlToModel,
@@ -46,7 +47,8 @@ export default function App() {
     deleteResume,
     updateActiveYaml,
   } = useResumes();
-  const { pdfUrl, loading, error, lastRendered, progress, scheduleRender } = useCvRenderer();
+  const { pdfUrl, loading, error, lastRendered, progress, scheduleRender, releasePdfUrl } =
+    useCvRenderer();
 
   const [formState, setFormState] = useState<{
     resumeId: string | null;
@@ -422,11 +424,10 @@ export default function App() {
               )}
 
               {pdfUrl ? (
-                <iframe
-                  key={`${pdfUrl}-${fitWidth ? "fit" : zoom}`}
-                  src={`${pdfUrl}#toolbar=0&navpanes=0&${fitWidth ? "view=FitH" : `zoom=${zoom}`}`}
-                  title="RenderCV Preview"
-                  style={{ width: "100%", height: "100%", border: "none" }}
+                <PdfPreview
+                  pdfUrl={pdfUrl}
+                  viewParam={fitWidth ? "view=FitH" : `zoom=${zoom}`}
+                  onReleaseUrl={releasePdfUrl}
                 />
               ) : (
                 <div style={{ color: "var(--text-secondary)", fontSize: "14px" }}>
