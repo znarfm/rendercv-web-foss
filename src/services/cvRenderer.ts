@@ -11,6 +11,8 @@ export type { RenderProgress, RenderStage };
 interface RenderResult {
   blob: Blob;
   typstSource: string | null;
+  markdownSource: string | null;
+  htmlSource: string | null;
 }
 
 interface PendingRender {
@@ -62,6 +64,8 @@ function handleWorkerMessage(event: MessageEvent<RenderWorkerResponse>): void {
     current.resolve({
       blob: new Blob([bytes], { type: "application/pdf" }),
       typstSource: data.typstSource ?? null,
+      markdownSource: data.markdownSource ?? null,
+      htmlSource: data.htmlSource ?? null,
     });
     return;
   }

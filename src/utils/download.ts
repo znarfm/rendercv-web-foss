@@ -14,7 +14,7 @@ export function downloadUrl(url: string, filename: string): void {
   document.body.removeChild(a);
 }
 
-function downloadBlob(blob: Blob, filename: string): void {
+export function downloadBlob(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob);
   downloadUrl(url, filename);
   URL.revokeObjectURL(url);

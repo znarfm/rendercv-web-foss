@@ -101,7 +101,7 @@ describe("cvRenderer", () => {
     expect(events).toHaveLength(2);
   });
 
-  it("renderCvToPdf resolves with a PDF Blob and typstSource", async () => {
+  it("renderCvToPdf resolves with a PDF Blob and source exports", async () => {
     const expected = new Uint8Array([37, 80, 68, 70, 45, 49, 46, 55]);
     const promise = renderCvToPdf("cv:\n  name: John Doe\n");
     const requestId = mockWorker.getRenderMessages()[0].requestId;
@@ -111,14 +111,34 @@ describe("cvRenderer", () => {
       requestId,
       pdfBytes: expected,
       typstSource: "// typst",
+      markdownSource: "# John Doe",
+      htmlSource: "<h1>John Doe</h1>",
     });
 
-    const { blob, typstSource } = await promise;
+    const { blob, typstSource, markdownSource, htmlSource } = await promise;
     expect(blob).toBeInstanceOf(Blob);
     expect(blob.type).toBe("application/pdf");
     expect(typstSource).toBe("// typst");
+    expect(markdownSource).toBe("# John Doe");
+    expect(htmlSource).toBe("<h1>John Doe</h1>");
     const actual = new Uint8Array(await blob.arrayBuffer());
     expect(actual).toEqual(expected);
+  });
+
+  it("renderCvToPdf defaults missing optional sources to null", async () => {
+    const promise = renderCvToPdf("cv:\n  name: Minimal\n");
+    const requestId = mockWorker.getRenderMessages()[0].requestId;
+
+    mockWorker.emitMessage({
+      type: "RENDER_SUCCESS",
+      requestId,
+      pdfBytes: new Uint8Array([1, 2, 3]),
+    });
+
+    const { typstSource, markdownSource, htmlSource } = await promise;
+    expect(typstSource).toBeNull();
+    expect(markdownSource).toBeNull();
+    expect(htmlSource).toBeNull();
   });
 
   it("renderCvToPdf rejects on RENDER_ERROR and worker.onerror", async () => {

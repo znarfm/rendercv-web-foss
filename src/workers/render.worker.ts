@@ -107,6 +107,7 @@ const workerScope = globalThis as unknown as {
 };
 
 const RENDER_HELPER_PYTHON = `
+import json
 import pathlib
 import tempfile
 import traceback
@@ -120,7 +121,7 @@ def _load_yaml(yaml_content: str):
         import yaml
         return yaml.safe_load(yaml_content)
 
-def _extract_typst_content(result, tmp_path: pathlib.Path) -> str:
+def _extract_file_content(result, tmp_path: pathlib.Path, pattern: str):
     if isinstance(result, str):
         possible_path = pathlib.Path(result)
         if possible_path.exists() and possible_path.is_file():
@@ -128,12 +129,12 @@ def _extract_typst_content(result, tmp_path: pathlib.Path) -> str:
         return result
     if isinstance(result, pathlib.Path) and result.exists() and result.is_file():
         return result.read_text(encoding="utf-8")
-    typ_files = sorted(tmp_path.rglob("*.typ"))
-    if typ_files:
-        return typ_files[0].read_text(encoding="utf-8")
-    raise RuntimeError("RenderCV did not produce a Typst (.typ) output file.")
+    files = sorted(tmp_path.rglob(pattern))
+    if files:
+        return files[0].read_text(encoding="utf-8")
+    return None
 
-def render_yaml_to_typst(yaml_content: str) -> str:
+def render_yaml_to_outputs(yaml_content: str) -> str:
     try:
         data = _load_yaml(yaml_content)
         if not isinstance(data, dict):
@@ -142,6 +143,8 @@ def render_yaml_to_typst(yaml_content: str) -> str:
         with tempfile.TemporaryDirectory() as tmp_dir:
             tmp_path = pathlib.Path(tmp_dir)
             typ_out = tmp_path / "cv.typ"
+            md_out = tmp_path / "cv.md"
+            html_out = tmp_path / "cv.html"
 
             # RenderCV v2.x API
             try:
@@ -153,14 +156,44 @@ def render_yaml_to_typst(yaml_content: str) -> str:
                     render_cmd = data["settings"].setdefault("render_command", {})
                     if isinstance(render_cmd, dict):
                         render_cmd["typst_path"] = str(typ_out)
+                        render_cmd["markdown_path"] = str(md_out)
+                        render_cmd["html_path"] = str(html_out)
                         render_cmd["dont_generate_pdf"] = True
                         render_cmd["dont_generate_png"] = True
-                        render_cmd["dont_generate_html"] = True
-                        render_cmd["dont_generate_markdown"] = True
+                        render_cmd["dont_generate_html"] = False
+                        render_cmd["dont_generate_markdown"] = False
 
                 model = RenderCVModel.model_validate(data)
-                result = generate_typst(model)
-                return _extract_typst_content(result, tmp_path)
+                typst_result = generate_typst(model)
+                typst_source = _extract_file_content(typst_result, tmp_path, "*.typ")
+                if typst_source is None:
+                    raise RuntimeError("RenderCV did not produce a Typst (.typ) output file.")
+
+                markdown_source = None
+                html_source = None
+                try:
+                    from rendercv.renderer.markdown import generate_markdown
+
+                    md_result = generate_markdown(model)
+                    markdown_source = _extract_file_content(md_result, tmp_path, "*.md")
+                    md_path = pathlib.Path(md_result) if isinstance(md_result, (str, pathlib.Path)) else md_out
+                    if md_path.exists() and md_path.is_file():
+                        try:
+                            from rendercv.renderer.html import generate_html
+
+                            html_result = generate_html(model, md_path)
+                            html_source = _extract_file_content(html_result, tmp_path, "*.html")
+                        except Exception:
+                            html_source = None
+                except Exception:
+                    markdown_source = None
+                    html_source = None
+
+                return json.dumps({
+                    "typst": typst_source,
+                    "markdown": markdown_source,
+                    "html": html_source,
+                })
             except ImportError:
                 pass
 
@@ -170,7 +203,14 @@ def render_yaml_to_typst(yaml_content: str) -> str:
 
             model = RenderCVDataModel.model_validate(data)
             result = create_a_typst_file(model, tmp_path)
-            return _extract_typst_content(result, tmp_path)
+            typst_source = _extract_file_content(result, tmp_path, "*.typ")
+            if typst_source is None:
+                raise RuntimeError("RenderCV did not produce a Typst (.typ) output file.")
+            return json.dumps({
+                "typst": typst_source,
+                "markdown": None,
+                "html": None,
+            })
     except Exception as exc:
         tb = traceback.format_exc()
         raise RuntimeError(f"RenderCV Typst generation failed: {exc}\\n{tb}") from exc
@@ -179,6 +219,8 @@ def render_yaml_to_typst(yaml_content: str) -> str:
 interface CachedRender {
   pdfBytes: Uint8Array;
   typstSource: string;
+  markdownSource?: string;
+  htmlSource?: string;
 }
 
 type RenderCommand = Extract<RenderWorkerRequest, { type: "RENDER" }>;
@@ -314,6 +356,8 @@ async function handleRender(request: RenderCommand): Promise<void> {
         requestId,
         pdfBytes,
         typstSource: cached.typstSource,
+        markdownSource: cached.markdownSource,
+        htmlSource: cached.htmlSource,
       },
       [pdfBytes.buffer],
     );
@@ -329,10 +373,23 @@ async function handleRender(request: RenderCommand): Promise<void> {
 
     emitStatus(requestId, "generating-typst", "Generating Typst source...", 65);
     pyodide.globals.set("__rendercv_yaml_input__", yamlContent);
-    let typstSource: string;
+    let typstSource = "";
+    let markdownSource: string | undefined;
+    let htmlSource: string | undefined;
     try {
-      const output = await pyodide.runPythonAsync("render_yaml_to_typst(__rendercv_yaml_input__)");
-      typstSource = typeof output === "string" ? output : "";
+      const output = await pyodide.runPythonAsync(
+        "render_yaml_to_outputs(__rendercv_yaml_input__)",
+      );
+      if (typeof output === "string") {
+        const parsed = JSON.parse(output) as {
+          typst?: unknown;
+          markdown?: unknown;
+          html?: unknown;
+        };
+        typstSource = typeof parsed.typst === "string" ? parsed.typst : "";
+        markdownSource = typeof parsed.markdown === "string" ? parsed.markdown : undefined;
+        htmlSource = typeof parsed.html === "string" ? parsed.html : undefined;
+      }
     } finally {
       pyodide.globals.delete("__rendercv_yaml_input__");
     }
@@ -370,7 +427,12 @@ async function handleRender(request: RenderCommand): Promise<void> {
 
     // Copy out of WASM linear memory so transferring the buffer never detaches it.
     const storedBytes = new Uint8Array(result);
-    setCachedRender(yamlContent, { pdfBytes: storedBytes, typstSource });
+    setCachedRender(yamlContent, {
+      pdfBytes: storedBytes,
+      typstSource,
+      markdownSource,
+      htmlSource,
+    });
     const pdfBytes = storedBytes.slice();
     workerScope.postMessage(
       {
@@ -378,6 +440,8 @@ async function handleRender(request: RenderCommand): Promise<void> {
         requestId,
         pdfBytes,
         typstSource,
+        markdownSource,
+        htmlSource,
       },
       [pdfBytes.buffer],
     );

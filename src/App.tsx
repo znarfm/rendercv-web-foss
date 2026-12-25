@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import {
   Download,
+  ChevronDown,
   AlertCircle,
   CheckCircle2,
   PanelLeft,
@@ -24,7 +25,9 @@ import {
   type RenderCVFormModel,
   type EditorTab,
 } from "./utils/yamlAdapter";
-import { slugifyFilename, downloadText, downloadUrl } from "./utils/download";
+import { slugifyFilename, downloadBlob, downloadText, downloadUrl } from "./utils/download";
+import { createZipBlob } from "./utils/zip";
+import { exportPdfAsPng } from "./utils/pdfExport";
 import { useTheme } from "./hooks/useTheme";
 import { useZoom } from "./hooks/useZoom";
 import { useResumes } from "./hooks/useResumes";
@@ -59,6 +62,7 @@ export default function App() {
   const [mobileTab, setMobileTab] = useState<"editor" | "preview">("editor");
   const [activeTab, setActiveTab] = useState<EditorTab>("CV");
   const [viewMode, setViewMode] = useState<"form" | "yaml">("form");
+  const [exportingPng, setExportingPng] = useState<boolean>(false);
 
   const { themeMode, effectiveTheme, setThemeMode } = useTheme();
   const { zoom, fitWidth, previewScrollRef, zoomIn, zoomOut, resetZoom } = useZoom();
@@ -77,6 +81,8 @@ export default function App() {
   const {
     pdfUrl,
     typstSource,
+    markdownSource,
+    htmlSource,
     loading,
     error,
     lastRendered,
@@ -220,12 +226,46 @@ export default function App() {
     downloadText(typstSource, filename, "text/plain;charset=utf-8");
   };
 
+  const handleDownloadHtml = () => {
+    if (!htmlSource) return;
+    const filename = slugifyFilename(activeResume?.title, "html", "resume.html");
+    downloadText(htmlSource, filename, "text/html;charset=utf-8");
+  };
+
+  const handleDownloadMarkdown = () => {
+    if (!markdownSource) return;
+    const filename = slugifyFilename(activeResume?.title, "md", "resume.md");
+    downloadText(markdownSource, filename, "text/markdown;charset=utf-8");
+  };
+
+  const handleDownloadPng = async () => {
+    if (!pdfUrl || exportingPng) return;
+    setExportingPng(true);
+    try {
+      await exportPdfAsPng(pdfUrl, activeResume?.title);
+    } finally {
+      setExportingPng(false);
+    }
+  };
+
   const handleDownloadAll = () => {
-    downloadText(
-      JSON.stringify(resumes, null, 2),
-      "rendercv_resumes.json",
-      "application/json;charset=utf-8",
-    );
+    const encoder = new TextEncoder();
+    const usedNames = new Set<string>();
+    const entries = resumes.map((resume) => {
+      const baseFilename = slugifyFilename(resume.title, "yaml", "resume.yaml");
+      let filename = baseFilename;
+      if (usedNames.has(filename)) {
+        const stem = baseFilename.replace(/\.yaml$/, "");
+        let suffix = 2;
+        while (usedNames.has(`${stem}_${suffix}.yaml`)) {
+          suffix += 1;
+        }
+        filename = `${stem}_${suffix}.yaml`;
+      }
+      usedNames.add(filename);
+      return { name: filename, data: encoder.encode(resume.yaml) };
+    });
+    downloadBlob(createZipBlob(entries), "rendercv_resumes.zip");
   };
 
   const sidebarToggleLabel = isMobile
@@ -542,41 +582,51 @@ export default function App() {
 
               <Separator orientation="vertical" className="hidden h-4 sm:block" />
 
-              {/* Export Buttons: YAML, TYP, PDF */}
+              {/* Export Controls: Quick PDF download + Export menu */}
               <div className="flex items-center gap-1 sm:gap-1.5">
-                <Tooltip>
-                  <TooltipTrigger
+                <DropdownMenu>
+                  <DropdownMenuTrigger
                     render={
                       <Button
                         variant="outline"
                         size="xs"
-                        onClick={handleDownloadYaml}
-                        disabled={!activeResume}
-                        className="hidden text-[11px] font-semibold sm:inline-flex"
+                        className="hidden gap-1 text-[11px] font-semibold sm:inline-flex"
                       />
                     }
                   >
-                    YAML
-                  </TooltipTrigger>
-                  <TooltipContent side="bottom">Download YAML</TooltipContent>
-                </Tooltip>
-
-                <Tooltip>
-                  <TooltipTrigger
-                    render={
-                      <Button
-                        variant="outline"
-                        size="xs"
-                        onClick={handleDownloadTypst}
-                        disabled={!typstSource}
-                        className="hidden text-[11px] font-semibold sm:inline-flex"
-                      />
-                    }
-                  >
-                    TYP
-                  </TooltipTrigger>
-                  <TooltipContent side="bottom">Download Typst (.typ)</TooltipContent>
-                </Tooltip>
+                    Export
+                    <ChevronDown className="size-3" />
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-auto min-w-44">
+                    <DropdownMenuItem onClick={handleDownloadPdf} disabled={!pdfUrl}>
+                      <Download className="size-3.5" />
+                      Download PDF
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={handleDownloadYaml} disabled={!activeResume}>
+                      <Download className="size-3.5" />
+                      Download YAML
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={handleDownloadTypst} disabled={!typstSource}>
+                      <Download className="size-3.5" />
+                      Download Typst (.typ)
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={handleDownloadHtml} disabled={!htmlSource}>
+                      <Download className="size-3.5" />
+                      Download HTML (.html)
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={handleDownloadMarkdown} disabled={!markdownSource}>
+                      <Download className="size-3.5" />
+                      Download Markdown (.md)
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onClick={() => void handleDownloadPng()}
+                      disabled={!pdfUrl || exportingPng}
+                    >
+                      <Download className="size-3.5" />
+                      {exportingPng ? "Exporting PNG..." : "Download PNG"}
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
 
                 <Tooltip>
                   <TooltipTrigger
@@ -609,7 +659,7 @@ export default function App() {
                   >
                     <MoreVertical className="size-4" />
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-auto min-w-40">
+                  <DropdownMenuContent align="end" className="w-auto min-w-44">
                     <DropdownMenuItem onClick={handleDownloadYaml} disabled={!activeResume}>
                       <Download className="size-3.5" />
                       Download YAML
@@ -617,6 +667,21 @@ export default function App() {
                     <DropdownMenuItem onClick={handleDownloadTypst} disabled={!typstSource}>
                       <Download className="size-3.5" />
                       Download Typst (.typ)
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={handleDownloadHtml} disabled={!htmlSource}>
+                      <Download className="size-3.5" />
+                      Download HTML (.html)
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={handleDownloadMarkdown} disabled={!markdownSource}>
+                      <Download className="size-3.5" />
+                      Download Markdown (.md)
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onClick={() => void handleDownloadPng()}
+                      disabled={!pdfUrl || exportingPng}
+                    >
+                      <Download className="size-3.5" />
+                      {exportingPng ? "Exporting PNG..." : "Download PNG"}
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
