@@ -1,4 +1,5 @@
-import { useState, useEffect, useEffectEvent, useMemo, useRef } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
+import { formatForDisplay, useHotkey, useHotkeys } from "@tanstack/react-hotkeys";
 import { toast } from "sonner";
 import {
   Download,
@@ -22,7 +23,9 @@ import {
   FileType,
   Code2,
   Image,
+  Search,
 } from "lucide-react";
+import { CommandPalette } from "./components/CommandPalette";
 import { Sidebar } from "./components/Sidebar";
 import { VisualEditor } from "./components/VisualEditor";
 import { PdfPreview } from "./components/PdfPreview";
@@ -52,7 +55,7 @@ import { useCvRenderer } from "./hooks/useCvRenderer";
 import { useIsMobile } from "./hooks/use-mobile";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
-import { Kbd, KbdGroup } from "@/components/ui/kbd";
+import { Kbd } from "@/components/ui/kbd";
 import { Toaster } from "@/components/ui/sonner";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
@@ -73,19 +76,6 @@ import {
   DropdownMenuRadioItem,
 } from "@/components/ui/dropdown-menu";
 
-const MOD_KEY =
-  typeof navigator !== "undefined" && /Mac|iPhone|iPad|iPod/i.test(navigator.platform)
-    ? "⌘"
-    : "Ctrl";
-
-function isEditableTarget(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false;
-  if (target.isContentEditable) return true;
-  if (target.closest(".monaco-editor")) return true;
-  const tag = target.tagName;
-  return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
-}
-
 export default function App() {
   const isMobile = useIsMobile();
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
@@ -93,6 +83,7 @@ export default function App() {
   });
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState<boolean>(false);
   const [mobileTab, setMobileTab] = useState<"editor" | "preview">("editor");
+  const [commandOpen, setCommandOpen] = useState<boolean>(false);
   const [activeTab, setActiveTab] = useState<EditorTab>("CV");
   const [viewMode, setViewMode] = useState<"form" | "yaml">("form");
   const [exportingPng, setExportingPng] = useState<boolean>(false);
@@ -381,45 +372,73 @@ export default function App() {
     applyModelUpdate(next);
   };
 
-  const onGlobalKeyDown = useEffectEvent((event: KeyboardEvent) => {
-    if (!(event.metaKey || event.ctrlKey) || event.altKey) return;
-    if (isEditableTarget(event.target)) return;
-
-    const key = event.key.toLowerCase();
-    if (key === "z" && !event.shiftKey) {
-      if (currentHistory.past.length > 0) {
-        event.preventDefault();
-        handleUndo();
-      }
-      return;
-    }
-    if ((key === "z" && event.shiftKey) || key === "y") {
-      if (currentHistory.future.length > 0) {
-        event.preventDefault();
-        handleRedo();
-      }
-      return;
-    }
-    if (key === "=" || key === "+") {
-      event.preventDefault();
-      zoomIn();
-      return;
-    }
-    if (key === "-") {
-      event.preventDefault();
-      zoomOut();
-      return;
-    }
-    if (key === "0") {
-      event.preventDefault();
-      resetZoom();
-    }
+  // Mod+K works anywhere (including inside inputs and Monaco) to toggle Command Palette
+  useHotkey("Mod+K", () => setCommandOpen((prev) => !prev), {
+    ignoreInputs: false,
+    preventDefault: true,
   });
 
-  useEffect(() => {
-    window.addEventListener("keydown", onGlobalKeyDown);
-    return () => window.removeEventListener("keydown", onGlobalKeyDown);
-  }, []);
+  useHotkeys(
+    [
+      {
+        hotkey: "Mod+Z",
+        callback: handleUndo,
+        options: { enabled: currentHistory.past.length > 0, preventDefault: true },
+      },
+      {
+        hotkey: "Mod+Shift+Z",
+        callback: handleRedo,
+        options: { enabled: currentHistory.future.length > 0, preventDefault: true },
+      },
+      {
+        hotkey: "Mod+Y",
+        callback: handleRedo,
+        options: { enabled: currentHistory.future.length > 0, preventDefault: true },
+      },
+      {
+        hotkey: "Mod+=",
+        callback: zoomIn,
+        options: { preventDefault: true },
+      },
+      {
+        hotkey: "Mod+-",
+        callback: zoomOut,
+        options: { preventDefault: true },
+      },
+      {
+        hotkey: "Mod+0",
+        callback: resetZoom,
+        options: { preventDefault: true },
+      },
+    ],
+    {
+      ignoreInputs: true,
+    },
+  );
+
+  const handleSelectSection = (sectionKey: string) => {
+    setActiveTab("CV");
+    setViewMode("form");
+    if (isMobile) setMobileTab("editor");
+    window.setTimeout(() => {
+      const target = document.querySelector<HTMLElement>(
+        `[data-section-key="${CSS.escape(sectionKey)}"]`,
+      );
+      target?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 60);
+  };
+
+  const handleSelectCvTheme = (theme: string) => {
+    if (!formModel) return;
+    handleFormChange({
+      ...formModel,
+      design: {
+        ...formModel.design,
+        theme,
+      },
+    });
+    toast.success(`Theme set to "${theme}"`);
+  };
 
   const handleDownloadPdf = () => {
     if (!pdfUrl) return;
@@ -722,10 +741,7 @@ export default function App() {
                   </TooltipTrigger>
                   <TooltipContent side="bottom" className="gap-2">
                     <span>Undo</span>
-                    <KbdGroup>
-                      <Kbd>{MOD_KEY}</Kbd>
-                      <Kbd>Z</Kbd>
-                    </KbdGroup>
+                    <Kbd>{formatForDisplay("Mod+Z")}</Kbd>
                   </TooltipContent>
                 </Tooltip>
 
@@ -746,18 +762,36 @@ export default function App() {
                   </TooltipTrigger>
                   <TooltipContent side="bottom" className="gap-2">
                     <span>Redo</span>
-                    <KbdGroup>
-                      <Kbd>{MOD_KEY}</Kbd>
-                      <Kbd>Shift</Kbd>
-                      <Kbd>Z</Kbd>
-                    </KbdGroup>
+                    <Kbd>{formatForDisplay("Mod+Shift+Z")}</Kbd>
                   </TooltipContent>
                 </Tooltip>
               </ButtonGroup>
             </div>
 
-            {/* Right tools: YAML toggle, Zoom, Exports, Theme Toggle */}
+            {/* Right tools: Command Palette, YAML toggle, Zoom, Exports, Theme Toggle */}
             <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Button
+                      variant="outline"
+                      size="xs"
+                      aria-label="Open command palette"
+                      onClick={() => setCommandOpen(true)}
+                      className="hidden h-7 gap-1.5 bg-secondary/40 px-2 text-xs font-normal text-muted-foreground hover:text-foreground md:inline-flex"
+                    />
+                  }
+                >
+                  <Search className="size-3.5" />
+                  <span>Search</span>
+                  <Kbd className="ml-1 h-4 px-1 text-[10px]">{formatForDisplay("Mod+K")}</Kbd>
+                </TooltipTrigger>
+                <TooltipContent side="bottom" className="gap-2">
+                  <span>Command palette</span>
+                  <Kbd>{formatForDisplay("Mod+K")}</Kbd>
+                </TooltipContent>
+              </Tooltip>
+
               {/* Form / YAML Toggle */}
               <label
                 htmlFor="yaml-view-toggle"
@@ -791,10 +825,7 @@ export default function App() {
                   </TooltipTrigger>
                   <TooltipContent side="bottom" className="gap-2">
                     <span>Zoom out</span>
-                    <KbdGroup>
-                      <Kbd>{MOD_KEY}</Kbd>
-                      <Kbd>-</Kbd>
-                    </KbdGroup>
+                    <Kbd>{formatForDisplay("Mod+-")}</Kbd>
                   </TooltipContent>
                 </Tooltip>
 
@@ -814,10 +845,7 @@ export default function App() {
                   </TooltipTrigger>
                   <TooltipContent side="bottom" className="gap-2">
                     <span>Fit width</span>
-                    <KbdGroup>
-                      <Kbd>{MOD_KEY}</Kbd>
-                      <Kbd>0</Kbd>
-                    </KbdGroup>
+                    <Kbd>{formatForDisplay("Mod+0")}</Kbd>
                   </TooltipContent>
                 </Tooltip>
 
@@ -837,10 +865,7 @@ export default function App() {
                   </TooltipTrigger>
                   <TooltipContent side="bottom" className="gap-2">
                     <span>Zoom in</span>
-                    <KbdGroup>
-                      <Kbd>{MOD_KEY}</Kbd>
-                      <Kbd>+</Kbd>
-                    </KbdGroup>
+                    <Kbd>{formatForDisplay("Mod+=")}</Kbd>
                   </TooltipContent>
                 </Tooltip>
               </ButtonGroup>
@@ -1061,6 +1086,47 @@ export default function App() {
           )}
         </div>
       </div>
+      <CommandPalette
+        open={commandOpen}
+        onOpenChange={setCommandOpen}
+        resumes={resumes}
+        activeResumeId={activeResumeId}
+        sectionKeys={Object.keys(formModel?.cv.sections ?? {})}
+        currentCvTheme={
+          typeof formModel?.design?.theme === "string" ? formModel.design.theme : "classic"
+        }
+        themeMode={themeMode}
+        viewMode={viewMode}
+        canUndo={currentHistory.past.length > 0}
+        canRedo={currentHistory.future.length > 0}
+        canExportPdf={Boolean(pdfUrl)}
+        canExportTypst={Boolean(typstSource)}
+        canExportHtml={Boolean(htmlSource)}
+        canExportMarkdown={Boolean(markdownSource)}
+        onSelectTab={(tab) => {
+          setActiveTab(tab);
+          if (isMobile) setMobileTab("editor");
+        }}
+        onSelectSection={handleSelectSection}
+        onSelectCvTheme={handleSelectCvTheme}
+        onSelectResume={handleSelectResume}
+        onCreateResume={handleCreateResume}
+        onToggleViewMode={() => setViewMode((prev) => (prev === "yaml" ? "form" : "yaml"))}
+        onToggleSidebar={toggleSidebar}
+        onUndo={handleUndo}
+        onRedo={handleRedo}
+        onZoomIn={zoomIn}
+        onZoomOut={zoomOut}
+        onResetZoom={resetZoom}
+        onSetThemeMode={setThemeMode}
+        onExportPdf={handleDownloadPdf}
+        onExportYaml={handleDownloadYaml}
+        onExportTypst={handleDownloadTypst}
+        onExportHtml={handleDownloadHtml}
+        onExportMarkdown={handleDownloadMarkdown}
+        onExportPng={() => void handleDownloadPng()}
+        onExportAll={handleDownloadAll}
+      />
       <Toaster theme={themeMode} position="bottom-right" />
     </TooltipProvider>
   );
