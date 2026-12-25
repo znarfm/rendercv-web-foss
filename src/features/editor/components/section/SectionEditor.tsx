@@ -61,6 +61,12 @@ import {
 interface SectionEditorProps {
   sections: Record<string, unknown>;
   onChange: (next: Record<string, unknown>) => void;
+  openSections?: string[] | null;
+  onOpenSectionsChange?: (updater: (prev: string[]) => string[]) => void;
+  openEntries?: Record<string, string[]>;
+  onOpenEntriesChange?: (
+    updater: (prev: Record<string, string[]>) => Record<string, string[]>,
+  ) => void;
 }
 
 type DragHandleTarget =
@@ -68,11 +74,43 @@ type DragHandleTarget =
   | { kind: "entry"; sectionKey: string; index: number }
   | null;
 
-export const SectionEditor: React.FC<SectionEditorProps> = ({ sections, onChange }) => {
+export const SectionEditor: React.FC<SectionEditorProps> = ({
+  sections,
+  onChange,
+  openSections: controlledOpenSections,
+  onOpenSectionsChange,
+  openEntries: controlledOpenEntries,
+  onOpenEntriesChange,
+}) => {
   const [newTitle, setNewTitle] = useState("");
   const [newType, setNewType] = useState<EntryType>("normal");
-  const [openSections, setOpenSections] = useState<string[]>(() => Object.keys(sections));
-  const [openEntries, setOpenEntries] = useState<Record<string, string[]>>({});
+  const [localOpenSections, setLocalOpenSections] = useState<string[]>(() => Object.keys(sections));
+  const [localOpenEntries, setLocalOpenEntries] = useState<Record<string, string[]>>({});
+  const openSections =
+    controlledOpenSections !== undefined
+      ? (controlledOpenSections ?? Object.keys(sections))
+      : localOpenSections;
+  const openEntries = controlledOpenEntries ?? localOpenEntries;
+  const setOpenSections = (updater: string[] | ((prev: string[]) => string[])) => {
+    const fn = typeof updater === "function" ? updater : () => updater;
+    if (onOpenSectionsChange) {
+      onOpenSectionsChange(fn);
+    } else {
+      setLocalOpenSections(fn);
+    }
+  };
+  const setOpenEntries = (
+    updater:
+      | Record<string, string[]>
+      | ((prev: Record<string, string[]>) => Record<string, string[]>),
+  ) => {
+    const fn = typeof updater === "function" ? updater : () => updater;
+    if (onOpenEntriesChange) {
+      onOpenEntriesChange(fn);
+    } else {
+      setLocalOpenEntries(fn);
+    }
+  };
   const [renamingKey, setRenamingKey] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState("");
   const [renameError, setRenameError] = useState<string | null>(null);
@@ -321,8 +359,8 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({ sections, onChange
               } ${dragSection === sectionIdx ? "opacity-60" : ""}`}
             >
               <AccordionItem value={key} className="not-last:border-b-0">
-                <div className="flex flex-col px-3 py-1.5">
-                  <div className="flex items-center gap-1.5 sm:gap-2">
+                <div className="flex flex-col px-3 py-2">
+                  <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
                     <span
                       data-drag-handle="section"
                       aria-hidden="true"
@@ -379,14 +417,20 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({ sections, onChange
                       </div>
                     ) : (
                       <>
-                        <AccordionTrigger className="min-w-0 flex-1 items-center gap-2 py-1.5 hover:no-underline">
+                        <AccordionTrigger className="min-w-0 flex-1 items-center gap-2 py-1.5 pr-1 hover:no-underline">
                           <span className="truncate text-sm font-semibold text-foreground">
                             {title}
                           </span>
-                          <Badge variant="secondary" className="hidden font-normal sm:inline-flex">
+                          <Badge
+                            variant="secondary"
+                            className="hidden shrink-0 font-normal sm:inline-flex"
+                          >
                             {entryType}
                           </Badge>
-                          <Badge variant="outline" className="text-[11px] font-normal tabular-nums">
+                          <Badge
+                            variant="outline"
+                            className="shrink-0 text-[11px] font-normal tabular-nums"
+                          >
                             {items.length}
                           </Badge>
                         </AccordionTrigger>
@@ -580,13 +624,13 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({ sections, onChange
                               e.stopPropagation();
                               dragHandleTargetRef.current = null;
                             }}
-                            className={`rounded-lg border bg-muted/35 not-last:border-b transition-shadow ${
+                            className={`rounded-lg border bg-muted/30 transition-shadow not-last:border-b ${
                               isEntryDropTarget
                                 ? "border-primary ring-1 ring-primary/60"
                                 : "border-border"
                             } ${isDraggingEntry ? "opacity-60" : ""}`}
                           >
-                            <div className="flex items-center gap-1.5 px-2.5 py-1">
+                            <div className="flex min-w-0 items-center gap-1 px-2.5 py-1.5 sm:gap-1.5">
                               <span
                                 data-drag-handle="entry"
                                 aria-hidden="true"
@@ -602,7 +646,7 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({ sections, onChange
                               >
                                 <GripVertical className="size-3.5" />
                               </span>
-                              <AccordionTrigger className="min-w-0 flex-1 items-center py-1.5 text-xs font-medium text-foreground hover:no-underline">
+                              <AccordionTrigger className="min-w-0 flex-1 items-center gap-1.5 py-1 pr-1 text-xs font-medium text-foreground hover:no-underline">
                                 <span className="truncate">{summary}</span>
                               </AccordionTrigger>
                               <div className="flex shrink-0 items-center gap-0.5">
