@@ -127,7 +127,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <div className="mb-2 flex items-center gap-2 px-1">
             <Logo className="size-6 shrink-0 text-foreground" />
             <span className="text-base font-bold tracking-tight text-foreground">RenderCV</span>
-            <Badge variant="secondary" className="px-1.5 text-[10px]">
+            <Badge variant="secondary" className="px-1.5 text-[11px]">
               OSS
             </Badge>
           </div>

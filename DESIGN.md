@@ -9,8 +9,10 @@ colors:
   slate-mist: "#f1f5f9"
   slate-canvas: "#e2e8f0"
   slate-ink: "#0f172a"
-  slate-muted: "#64748b"
+  slate-muted: "#475569"
   crimson-alert: "#dc2626"
+  emerald-success: "#047857"
+  amber-warning: "#78350f"
   obsidian-page: "#121214"
   graphite-sidebar: "#18181b"
   graphite-header: "#1c1c1f"
@@ -19,7 +21,9 @@ colors:
   graphite-border: "#2e2e33"
   zinc-ink: "#f4f4f5"
   zinc-muted: "#a1a1aa"
-  coral-alert: "#ef4444"
+  coral-alert: "#f87171"
+  mint-success: "#34d399"
+  sand-warning: "#fde68a"
 typography:
   title:
     fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif'
@@ -149,7 +153,7 @@ A crisp, cool utility palette built around neutral slate/zinc surfaces and a sin
 - **Slate Mist** (`#f1f5f9`): Light-mode input wells, secondary surfaces, and hover accents (`--bg-input`, `--ui-accent`).
 - **Slate Canvas** (`#e2e8f0`): Light-mode preview backdrop (`--preview-bg`) and structural border (`--border-color`).
 - **Slate Ink** (`#0f172a`): Light-mode primary text (`--text-primary`).
-- **Slate Muted** (`#64748b`): Light-mode secondary text, toolbar icons, and muted labels (`--text-secondary`).
+- **Slate Muted** (`#475569`): Light-mode secondary text, toolbar icons, and muted labels (`--text-secondary`). Passes WCAG AA across white (`7.58:1`), sidebar (`7.24:1`), and input (`6.92:1`) surfaces.
 - **Obsidian Page** (`#121214`): Dark-mode main page background (`--bg-page`).
 - **Graphite Sidebar** (`#18181b`): Dark-mode sidebar surface (`--bg-sidebar`).
 - **Graphite Header** (`#1c1c1f`): Dark-mode top bar and pane header (`--bg-header`).
@@ -161,9 +165,9 @@ A crisp, cool utility palette built around neutral slate/zinc surfaces and a sin
 
 ### Semantic
 
-- **Crimson Alert** (`#dc2626`) / **Coral Alert** (`#ef4444`): Destructive actions and render error states in light and dark modes respectively.
-- **Sync Warning Banner**: Amber utility bar (`border-amber-200 bg-amber-50 text-amber-900` in light; `border-amber-900/50 bg-amber-950/50 text-amber-200` in dark) when YAML diverges from valid form state.
-- **Render Success Indicator**: Emerald text (`text-emerald-600` in light; `text-emerald-400` in dark) on the preview timestamp badge.
+- **Crimson Alert** (`#dc2626`) / **Coral Alert** (`#f87171`): Destructive actions and render error states in light and dark modes respectively (`5.87:1` on dark card surface).
+- **Emerald Success** (`#047857`) / **Mint Success** (`#34d399`): Semantic `--success` token for the preview timestamp badge (`5.48:1` light, `8.84:1` dark).
+- **Amber Warning** (`#78350f` on `#fffbeb`) / **Sand Warning** (`#fde68a` on `rgba(69, 26, 3, 0.5)`): Semantic `--warning`, `--warning-bg`, and `--warning-border` tokens for the YAML sync warning banner.
 
 ### Named Rules
 
@@ -276,7 +280,7 @@ A dense `48px` single-row workbench bar grouping:
 - **Do** preserve `100dvh` locked viewport scrolling with independent scroll containers for sidebar, editor, and preview.
 - **Do** use `tabular-nums` on every numeric readout that updates live (zoom percentage, page count, render timestamp).
 - **Do** pair icon-only buttons with descriptive `aria-label` attributes, tooltips, and `<Kbd>` shortcut hints.
-- **Do** respect `prefers-reduced-motion: reduce` (global rule in `src/index.css` collapses animation/transition durations to `0.01ms`).
+- **Do** respect `prefers-reduced-motion: reduce` (global rule in `src/index.css` disables fast/spatial animations while keeping gentle `120ms` color/opacity feedback and slowed loading indicators).
 - **Do** keep dark-mode input borders at `#3f3f46` (`--input`) and foreground on Sky Cyan primary buttons at `#09090b` for WCAG AA contrast.
 - **Do** keep touch targets at least `36px–40px` on mobile (`< 640px`).
 

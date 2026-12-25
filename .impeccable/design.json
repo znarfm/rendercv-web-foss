@@ -112,7 +112,7 @@
       "slate-muted": {
         "role": "neutral",
         "displayName": "Slate Muted",
-        "canonical": "#64748b",
+        "canonical": "#475569",
         "tonalRamp": [
           "#0f172a",
           "#1e293b",
@@ -262,7 +262,7 @@
       "coral-alert": {
         "role": "semantic",
         "displayName": "Coral Alert",
-        "canonical": "#ef4444",
+        "canonical": "#f87171",
         "tonalRamp": [
           "#450a0a",
           "#7f1d1d",
@@ -443,7 +443,7 @@
       "Do preserve `100dvh` locked viewport scrolling with independent scroll containers for sidebar, editor, and preview.",
       "Do use `tabular-nums` on every numeric readout that updates live (zoom percentage, page count, render timestamp).",
       "Do pair icon-only buttons with descriptive `aria-label` attributes, tooltips, and `<Kbd>` shortcut hints.",
-      "Do respect `prefers-reduced-motion: reduce` (global rule in `src/index.css` collapses animation/transition durations to `0.01ms`).",
+      "Do respect `prefers-reduced-motion: reduce` (global rule in `src/index.css` disables fast/spatial animations while keeping gentle `120ms` color/opacity feedback and slowed loading indicators).",
       "Do keep dark-mode input borders at `#3f3f46` (`--input`) and foreground on Sky Cyan primary buttons at `#09090b` for WCAG AA contrast.",
       "Do keep touch targets at least `36px–40px` on mobile (`< 640px`)."
     ],
@@ -458,6 +458,6 @@
   "designMdFingerprint": {
     "algorithm": "sha256",
     "normalization": "lf-v1",
-    "digest": "3a432b28ef45b3d3f6df341eaa79bb2dc110c67399c7ba3cb48d464f58213ee9"
+    "digest": "5d233902362c42b88955d067f6ade9e7b0b558febee80c6d5b601af3ab898468"
   }
 }

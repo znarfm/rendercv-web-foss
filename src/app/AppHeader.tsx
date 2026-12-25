@@ -141,7 +141,7 @@ export function AppHeader({
           >
             <Search className="size-3.5" />
             <span>Search</span>
-            <Kbd className="ml-1 h-4 px-1 text-[10px]">{formatForDisplay("Mod+K")}</Kbd>
+            <Kbd className="ml-1 h-4 px-1 text-[11px]">{formatForDisplay("Mod+K")}</Kbd>
           </TooltipTrigger>
           <TooltipContent side="bottom" className="gap-2">
             <span>Command palette</span>
