@@ -41,7 +41,7 @@ export const CustomConnectionsSection: React.FC<CustomConnectionsSectionProps> =
           type="button"
           variant="ghost"
           size="sm"
-          className="h-8 shrink-0 gap-1 px-2 text-xs text-tab-cv hover:bg-tab-cv-subtle hover:text-tab-cv"
+          className="shrink-0 gap-1 px-2 text-xs text-tab-cv hover:bg-tab-cv-subtle hover:text-tab-cv"
           onClick={onAdd}
           aria-label="Add custom connection"
         >
@@ -89,7 +89,7 @@ export const CustomConnectionsSection: React.FC<CustomConnectionsSectionProps> =
                         type="button"
                         variant="ghost"
                         size="icon-sm"
-                        className="size-9 justify-self-end text-destructive hover:bg-destructive/10 hover:text-destructive sm:size-7"
+                        className="shrink-0 justify-self-end text-destructive hover:bg-destructive/10 hover:text-destructive"
                         onClick={() =>
                           onRequestDelete(idx, conn.placeholder || "Custom connection")
                         }

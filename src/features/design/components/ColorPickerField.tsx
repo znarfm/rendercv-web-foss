@@ -19,8 +19,11 @@ export const ColorPickerField: React.FC<ColorPickerFieldProps> = ({
 }) => {
   const inputRef = useRef<HTMLInputElement>(null);
   const textInputId = useId();
+  const errorId = useId();
   const hex = rgbToHex(value);
   const [draft, setDraft] = useState<string | null>(null);
+  const currentValue = draft ?? hex;
+  const isValidHex = HEX_PATTERN.test(currentValue.trim());
 
   const handlePickerChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setDraft(null);
@@ -36,47 +39,56 @@ export const ColorPickerField: React.FC<ColorPickerFieldProps> = ({
   };
 
   const handleTextBlur = () => {
-    setDraft(null);
+    if (isValidHex) setDraft(null);
   };
 
   return (
-    <div className="flex items-center justify-between gap-3 py-2 border-b border-border last:border-b-0">
-      <Label htmlFor={textInputId} className="text-[13px] font-normal text-muted-foreground">
-        {label}
-      </Label>
-      <div className="flex items-center gap-2 shrink-0">
-        <div className="relative flex items-center">
-          <Button
-            type="button"
-            variant="outline"
-            size="icon-xs"
-            onClick={() => inputRef.current?.click()}
-            title={`Pick color (${value})`}
-            aria-label={`Pick ${label} color, current ${value}`}
-            className="size-7 rounded-full border-border p-0 shadow-xs cursor-pointer pointer-coarse:size-9 sm:size-6"
-            style={{ backgroundColor: hex }}
-          />
-          <input
-            ref={inputRef}
-            type="color"
-            value={hex}
-            onChange={handlePickerChange}
-            tabIndex={-1}
-            aria-hidden="true"
-            className="sr-only"
+    <div className="border-b border-border py-2 last:border-b-0">
+      <div className="flex items-center justify-between gap-3">
+        <Label htmlFor={textInputId} className="text-[13px] font-normal text-muted-foreground">
+          {label}
+        </Label>
+        <div className="flex shrink-0 items-center gap-2">
+          <div className="relative flex items-center">
+            <Button
+              type="button"
+              variant="outline"
+              size="icon-xs"
+              onClick={() => inputRef.current?.click()}
+              title={`Pick color (${value})`}
+              aria-label={`Pick ${label} color, current ${value}`}
+              className="size-9 cursor-pointer rounded-full border-border p-0 shadow-xs lg:size-6"
+              style={{ backgroundColor: hex }}
+            />
+            <input
+              ref={inputRef}
+              type="color"
+              value={hex}
+              onChange={handlePickerChange}
+              tabIndex={-1}
+              aria-hidden="true"
+              className="sr-only"
+            />
+          </div>
+          <Input
+            id={textInputId}
+            type="text"
+            value={currentValue}
+            onChange={handleTextChange}
+            onBlur={handleTextBlur}
+            title={value}
+            spellCheck={false}
+            aria-invalid={!isValidHex}
+            aria-describedby={!isValidHex ? errorId : undefined}
+            className="h-9 w-[86px] px-2 text-right font-mono text-xs tabular-nums lg:h-7 lg:w-[82px]"
           />
         </div>
-        <Input
-          id={textInputId}
-          type="text"
-          value={draft ?? hex}
-          onChange={handleTextChange}
-          onBlur={handleTextBlur}
-          title={value}
-          spellCheck={false}
-          className="h-7 w-[82px] px-2 text-right font-mono text-xs tabular-nums pointer-coarse:h-9"
-        />
       </div>
+      {!isValidHex && (
+        <p id={errorId} role="alert" className="mt-1 text-right text-[11px] text-destructive">
+          Enter a hex color like #2563eb.
+        </p>
+      )}
     </div>
   );
 };

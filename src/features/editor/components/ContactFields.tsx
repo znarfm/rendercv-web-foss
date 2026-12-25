@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { str } from "@/lib/utils";
@@ -13,6 +13,8 @@ interface TextFieldProps {
   onChange: (v: string) => void;
   placeholder?: string;
   type?: React.HTMLInputTypeAttribute;
+  error?: string | null;
+  description?: React.ReactNode;
 }
 
 export const TextField: React.FC<TextFieldProps> = ({
@@ -22,6 +24,8 @@ export const TextField: React.FC<TextFieldProps> = ({
   onChange,
   placeholder,
   type = "text",
+  error,
+  description,
 }) => (
   <Field>
     <FieldLabel htmlFor={id}>{label}</FieldLabel>
@@ -32,7 +36,15 @@ export const TextField: React.FC<TextFieldProps> = ({
       value={value}
       onChange={(e) => onChange(e.target.value)}
       placeholder={placeholder}
+      aria-invalid={Boolean(error)}
+      aria-describedby={error ? `${id}-error` : undefined}
     />
+    {description && <FieldDescription className="text-xs">{description}</FieldDescription>}
+    {error && (
+      <FieldError id={`${id}-error`} className="text-xs">
+        {error}
+      </FieldError>
+    )}
   </Field>
 );
 
@@ -105,7 +117,7 @@ export const MultiValueField: React.FC<MultiValueFieldProps> = ({
           type="button"
           variant="ghost"
           size="sm"
-          className="h-6 gap-1 px-2 text-xs text-primary hover:text-primary pointer-coarse:h-9 pointer-coarse:px-3"
+          className="gap-1 px-2 text-xs text-primary hover:text-primary"
           disabled={!canAdd}
           onClick={() => setRows([...rows, ""])}
           aria-label={`Add ${singularLabel}`}
@@ -134,7 +146,7 @@ export const MultiValueField: React.FC<MultiValueFieldProps> = ({
                       type="button"
                       variant="ghost"
                       size="icon-sm"
-                      className="size-9 shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive sm:size-7"
+                      className="shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive"
                       onClick={() => removeAt(idx)}
                       aria-label={`Remove ${singularLabel} ${idx + 1}`}
                     >

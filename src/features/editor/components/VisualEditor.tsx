@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState, Suspense, lazy } from "react";
-import { Globe, Palette, Settings, User } from "lucide-react";
+import { ChevronsDownUp, ChevronsUpDown, Globe, Palette, Settings, User } from "lucide-react";
 
 import type {
   RenderCVFormModel,
@@ -14,6 +14,12 @@ import {
 } from "@/features/editor/utils/yamlAdapter";
 import type { StoredPhoto } from "@/features/resumes/storage/photoStorage";
 import type { EditorPanelStateController } from "@/features/editor/hooks/useEditorPanelState";
+import {
+  CV_TOP_ACCORDION_KEYS,
+  DESIGN_ACCORDION_KEYS,
+  LOCALE_ACCORDION_KEYS,
+  SETTINGS_ACCORDION_KEYS,
+} from "@/features/editor/hooks/useEditorPanelState";
 import { SectionEditor } from "@/features/editor/components/section/SectionEditor";
 import { CustomConnectionsSection, type CustomConnection } from "./CustomConnectionsSection";
 import { LocaleTab } from "./LocaleTab";
@@ -25,6 +31,7 @@ const DesignEditor = lazy(() =>
   import("@/features/design/components/DesignEditor").then((m) => ({ default: m.DesignEditor })),
 );
 import { Accordion } from "@/components/ui/accordion";
+import { Button } from "@/components/ui/button";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -281,21 +288,79 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
     updateCv({ custom_connections: customConnections.filter((_, i) => i !== index) });
   };
 
+  const sectionKeys = Object.keys(model.cv.sections || {});
+  const defaultOpenSection = sectionKeys.length > 0 ? [sectionKeys[0]] : [];
+  const activeOpenSections =
+    activeTab === "CV"
+      ? (accordionState?.cvSectionsOpen ?? defaultOpenSection)
+      : activeTab === "Design"
+        ? (accordionState?.designOpen ?? [])
+        : activeTab === "Locale"
+          ? (accordionState?.localeOpen ?? [])
+          : (accordionState?.settingsOpen ?? []);
+  const allAccordionsOpen =
+    activeTab === "CV"
+      ? CV_TOP_ACCORDION_KEYS.every((key) => accordionState?.cvTopOpen.includes(key)) &&
+        sectionKeys.every((key) => activeOpenSections.includes(key))
+      : activeTab === "Design"
+        ? DESIGN_ACCORDION_KEYS.every((key) => activeOpenSections.includes(key))
+        : activeTab === "Locale"
+          ? LOCALE_ACCORDION_KEYS.every((key) => activeOpenSections.includes(key))
+          : SETTINGS_ACCORDION_KEYS.every((key) => activeOpenSections.includes(key));
+
+  const handleToggleAllAccordions = () => {
+    if (!updateAccordionState || !accordionState) return;
+    if (activeTab === "CV") {
+      if (allAccordionsOpen) {
+        updateAccordionState({ cvTopOpen: [], cvSectionsOpen: [], cvEntriesOpen: {} });
+      } else {
+        const allEntries: Record<string, string[]> = {};
+        for (const key of sectionKeys) {
+          const items = Array.isArray(model.cv.sections?.[key])
+            ? (model.cv.sections[key] as unknown[])
+            : [];
+          allEntries[key] = items.map((_, idx) => String(idx));
+        }
+        updateAccordionState({
+          cvTopOpen: [...CV_TOP_ACCORDION_KEYS],
+          cvSectionsOpen: [...sectionKeys],
+          cvEntriesOpen: { ...accordionState.cvEntriesOpen, ...allEntries },
+        });
+      }
+      return;
+    }
+
+    if (activeTab === "Design") {
+      updateAccordionState({
+        designOpen: allAccordionsOpen ? [] : [...DESIGN_ACCORDION_KEYS],
+      });
+    } else if (activeTab === "Locale") {
+      updateAccordionState({
+        localeOpen: allAccordionsOpen ? [] : [...LOCALE_ACCORDION_KEYS],
+      });
+    } else {
+      updateAccordionState({
+        settingsOpen: allAccordionsOpen ? [] : [...SETTINGS_ACCORDION_KEYS],
+      });
+    }
+  };
+
   return (
     <Tabs
       value={activeTab}
       onValueChange={(value) => onTabChange(value as EditorTab)}
       className="flex h-full min-h-0 flex-col gap-0 bg-card"
     >
+      <h2 className="sr-only">Resume editor</h2>
       {/* Sub Tabs Navigation (CV | Design | Locale | Settings) */}
-      <div className="shrink-0 border-b border-border bg-background px-3 py-2 sm:px-6 sm:py-2.5">
-        <TabsList className="h-9 w-full border border-border/60 bg-muted/60 pointer-coarse:h-11! sm:w-fit">
+      <div className="flex min-w-0 shrink-0 items-center justify-between gap-2 border-b border-border bg-background px-3 py-2 sm:px-4 lg:px-6 lg:py-2.5">
+        <TabsList className="h-11! w-full min-w-0 overflow-x-auto border border-border/60 bg-muted/60 pointer-coarse:h-11! lg:h-9! lg:w-fit">
           {EDITOR_TABS.map((tab) => (
             <TabsTrigger
               key={tab}
               value={tab}
               className={cn(
-                "min-h-8 gap-1.5 px-2 text-xs text-muted-foreground transition-colors group-data-[variant=default]/tabs-list:data-active:shadow-none sm:px-3.5 sm:text-sm [&_svg]:transition-colors",
+                "min-h-9 gap-1.5 px-2 text-xs text-muted-foreground transition-colors group-data-[variant=default]/tabs-list:data-active:shadow-none sm:text-sm xl:px-3.5 lg:min-h-8 [&_svg]:transition-colors",
                 EDITOR_TAB_STYLES[tab].trigger,
               )}
             >
@@ -337,16 +402,10 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
               }}
               className="shrink-0"
             >
-              <ToggleGroupItem
-                value="section"
-                className="h-6 px-2.5 text-xs pointer-coarse:h-8 pointer-coarse:px-3"
-              >
+              <ToggleGroupItem value="section" className="px-3 text-xs lg:h-6! lg:px-2.5">
                 Section
               </ToggleGroupItem>
-              <ToggleGroupItem
-                value="full"
-                className="h-6 px-2.5 text-xs pointer-coarse:h-8 pointer-coarse:px-3"
-              >
+              <ToggleGroupItem value="full" className="px-3 text-xs lg:h-6! lg:px-2.5">
                 Full
               </ToggleGroupItem>
             </ToggleGroup>
@@ -380,7 +439,30 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
           onViewportScroll={handleViewportScroll}
         >
           <div className="mx-auto w-full max-w-2xl px-3 py-4 sm:px-6 sm:py-6">
-            <TabsContent value="CV" className="flex flex-col gap-6">
+            {accordionState && updateAccordionState && (
+              <div className="-mt-1 mb-3 flex justify-end sm:-mt-2 sm:mb-4">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleToggleAllAccordions}
+                  className="gap-1.5 px-2 text-xs text-muted-foreground hover:text-foreground"
+                  aria-label={
+                    allAccordionsOpen
+                      ? `Collapse all ${activeTab} sections`
+                      : `Expand all ${activeTab} sections`
+                  }
+                >
+                  {allAccordionsOpen ? (
+                    <ChevronsDownUp className="size-3.5" />
+                  ) : (
+                    <ChevronsUpDown className="size-3.5" />
+                  )}
+                  {allAccordionsOpen ? "Collapse all" : "Expand all"}
+                </Button>
+              </div>
+            )}
+            <TabsContent value="CV" className="flex flex-col gap-4">
               <Accordion
                 multiple
                 {...(accordionState && updateAccordionState
@@ -388,7 +470,7 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
                       value: accordionState.cvTopOpen,
                       onValueChange: (next) => updateAccordionState({ cvTopOpen: next }),
                     }
-                  : { defaultValue: ["personal", "social", "connections"] })}
+                  : { defaultValue: ["personal"] })}
                 className="gap-3"
               >
                 <PersonalInfoSection
@@ -431,13 +513,11 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
                   onChange={(nextSections) => updateCv({ sections: nextSections })}
                   {...(accordionState && updateAccordionState
                     ? {
-                        openSections: accordionState.cvSectionsOpen,
+                        openSections: accordionState.cvSectionsOpen ?? defaultOpenSection,
                         onOpenSectionsChange: (updater) =>
                           updateAccordionState((prev) => ({
                             ...prev,
-                            cvSectionsOpen: updater(
-                              prev.cvSectionsOpen ?? Object.keys(model.cv.sections || {}),
-                            ),
+                            cvSectionsOpen: updater(prev.cvSectionsOpen ?? defaultOpenSection),
                           })),
                         openEntries: accordionState.cvEntriesOpen,
                         onOpenEntriesChange: (updater) =>
@@ -469,6 +549,7 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
                       ? (next) => updateAccordionState({ designOpen: next })
                       : undefined
                   }
+                  hasPhoto={Boolean(photo || (model.cv as Record<string, unknown>).photo)}
                 />
               </Suspense>
             </TabsContent>

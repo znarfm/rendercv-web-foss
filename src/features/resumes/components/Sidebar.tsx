@@ -1,6 +1,10 @@
 import React, { useState, useRef, useEffect } from "react";
+import { formatForDisplay } from "@tanstack/react-hotkeys";
 import {
+  HelpCircle,
+  HardDrive,
   Plus,
+  Search,
   Upload,
   FileText,
   Download,
@@ -17,8 +21,16 @@ import { toast } from "sonner";
 import type { ResumeRecord } from "@/features/resumes/storage/cvStorage";
 import { Logo } from "@/components/Logo";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Kbd } from "@/components/ui/kbd";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -72,6 +84,7 @@ interface SidebarProps {
   onDuplicate: (id: string) => void;
   onDelete: (id: string) => void;
   onDownloadAll: () => void;
+  onOpenCommandPalette?: () => void;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -85,10 +98,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onDuplicate,
   onDelete,
   onDownloadAll,
+  onOpenCommandPalette,
 }) => {
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState<string>("");
   const [pendingDelete, setPendingDelete] = useState<ResumeRecord | null>(null);
+  const [helpOpen, setHelpOpen] = useState(false);
 
   const renameInputRef = useRef<HTMLInputElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -134,6 +149,21 @@ export const Sidebar: React.FC<SidebarProps> = ({
               OSS
             </Badge>
           </div>
+
+          {onOpenCommandPalette && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={onOpenCommandPalette}
+              className="w-full justify-between border border-border text-xs text-muted-foreground hover:text-foreground lg:hidden"
+            >
+              <span className="flex items-center gap-1.5">
+                <Search className="size-3.5" />
+                Search commands
+              </span>
+              <Kbd className="h-4 px-1 text-[11px]">{formatForDisplay("Mod+K")}</Kbd>
+            </Button>
+          )}
 
           {/* Action: Create New CV */}
           <Button variant="outline" onClick={onCreateNew} className="w-full justify-start bg-card">
@@ -269,11 +299,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
                           isActive={isActive}
                           onClick={() => onSelect(cv.id)}
                           className={cn(
-                            "h-10 border px-2.5 pr-9 text-[13px] sm:h-8 sm:pr-7",
+                            "h-10 border px-2.5 pr-9 text-[13px] lg:h-8 lg:pr-7",
                             isActive
                               ? "border-border bg-secondary font-semibold text-foreground hover:bg-secondary data-active:bg-secondary data-active:font-semibold"
                               : "border-transparent font-normal text-muted-foreground",
                           )}
+                          title={`${cv.title || "Untitled Resume"} — saved locally in this browser`}
                         >
                           <span className="truncate">{cv.title || "Untitled Resume"}</span>
                         </SidebarMenuButton>
@@ -288,10 +319,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                                       showOnHover={!isActive}
                                       aria-label={`Options for ${cv.title || "Untitled Resume"}`}
                                       className={cn(
-                                        "top-1/2 right-1 size-8 -translate-y-1/2 peer-data-[size=default]/menu-button:top-1/2 sm:size-6",
+                                        "top-1/2 right-1 size-9 -translate-y-1/2 peer-data-[size=default]/menu-button:top-1/2 lg:size-6",
                                         isActive
                                           ? "opacity-100"
-                                          : "opacity-100 sm:opacity-60 sm:group-hover/menu-item:opacity-100 sm:focus-visible:opacity-100",
+                                          : "opacity-100 lg:opacity-60 lg:group-hover/menu-item:opacity-100 lg:focus-visible:opacity-100",
                                       )}
                                     />
                                   }
@@ -333,12 +364,29 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <SidebarSeparator className="mx-3" />
 
         <SidebarFooter className="p-3">
+          <div
+            className="mb-2 flex items-center gap-1.5 px-2 text-[11px] text-muted-foreground"
+            title="Changes autosave to this browser only. Nothing is uploaded."
+          >
+            <HardDrive className="size-3 shrink-0" />
+            <span>Saved in this browser only</span>
+          </div>
           <SidebarMenu className="gap-0.5">
             <SidebarMenuItem>
               <SidebarMenuButton
                 size="sm"
+                onClick={() => setHelpOpen(true)}
+                className="h-9 px-2 text-xs text-muted-foreground hover:text-foreground lg:h-7"
+              >
+                <HelpCircle className="size-3.5" />
+                <span>Help &amp; shortcuts</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                size="sm"
                 onClick={onDownloadAll}
-                className="h-9 px-2 text-xs text-muted-foreground hover:text-foreground sm:h-7"
+                className="h-9 px-2 text-xs text-muted-foreground hover:text-foreground lg:h-7"
               >
                 <Download className="size-3.5" />
                 <span>Download all data</span>
@@ -347,7 +395,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <SidebarMenuItem>
               <SidebarMenuButton
                 size="sm"
-                className="h-9 px-2 text-xs text-muted-foreground hover:text-foreground sm:h-7"
+                className="h-9 px-2 text-xs text-muted-foreground hover:text-foreground lg:h-7"
                 render={
                   <a
                     href="https://github.com/rendercv/rendercv"
@@ -364,7 +412,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <SidebarMenuItem>
               <SidebarMenuButton
                 size="sm"
-                className="h-9 px-2 text-xs text-muted-foreground hover:text-foreground sm:h-7"
+                className="h-9 px-2 text-xs text-muted-foreground hover:text-foreground lg:h-7"
                 render={
                   <a
                     href="https://meinard.dev"
@@ -381,6 +429,104 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </SidebarMenu>
         </SidebarFooter>
       </ShadcnSidebar>
+
+      <Dialog open={helpOpen} onOpenChange={setHelpOpen}>
+        <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Help &amp; shortcuts</DialogTitle>
+            <DialogDescription>
+              Keyboard shortcuts, field notes, and links to RenderCV documentation.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col gap-4 text-xs">
+            <section className="flex flex-col gap-2">
+              <h3 className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+                Keyboard shortcuts
+              </h3>
+              <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                {[
+                  ["Command palette", "Mod+K"],
+                  ["Toggle sidebar", "Mod+\\"],
+                  ["Undo", "Mod+Z"],
+                  ["Redo", "Mod+Shift+Z"],
+                  ["Form / YAML view", "Mod+Shift+Y"],
+                  ["Download PDF", "Mod+S"],
+                  ["Zoom out / in", "Mod+-"],
+                  ["Fit width", "Mod+0"],
+                ].map(([label, shortcut]) => (
+                  <div
+                    key={label}
+                    className="flex items-center justify-between gap-2 rounded-lg border border-border px-2 py-1.5"
+                  >
+                    <span>{label}</span>
+                    <Kbd className="shrink-0 text-[11px]">
+                      {formatForDisplay(shortcut as Parameters<typeof formatForDisplay>[0])}
+                    </Kbd>
+                  </div>
+                ))}
+              </div>
+            </section>
+            <section className="flex flex-col gap-2">
+              <h3 className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+                Field notes
+              </h3>
+              <dl className="flex flex-col gap-2">
+                <div>
+                  <dt className="font-medium text-foreground">Top Note</dt>
+                  <dd className="text-muted-foreground">
+                    Text printed above page 1; uses LAST_UPDATED and CURRENT_DATE placeholders.
+                  </dd>
+                </div>
+                <div>
+                  <dt className="font-medium text-foreground">E.164</dt>
+                  <dd className="text-muted-foreground">
+                    International phone format with country code and no spaces, e.g. +12025550123.
+                  </dd>
+                </div>
+                <div>
+                  <dt className="font-medium text-foreground">No-hyphen</dt>
+                  <dd className="text-muted-foreground">
+                    Justified paragraphs without automatic hyphenation.
+                  </dd>
+                </div>
+                <div>
+                  <dt className="font-medium text-foreground">Connections</dt>
+                  <dd className="text-muted-foreground">
+                    Contact links in the header (email, phone, website, social profiles).
+                  </dd>
+                </div>
+              </dl>
+            </section>
+            <section className="flex flex-col gap-2">
+              <h3 className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+                Documentation
+              </h3>
+              <div className="flex flex-wrap gap-2">
+                <a
+                  href="https://docs.rendercv.com"
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label="RenderCV documentation"
+                  className={cn(buttonVariants({ variant: "outline", size: "sm" }), "gap-1.5")}
+                >
+                  RenderCV docs
+                  <ExternalLink className="size-3.5" />
+                </a>
+                <a
+                  href="https://github.com/rendercv/rendercv"
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label="RenderCV GitHub repository"
+                  className={cn(buttonVariants({ variant: "outline", size: "sm" }), "gap-1.5")}
+                >
+                  GitHub repo
+                  <ExternalLink className="size-3.5" />
+                </a>
+              </div>
+            </section>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* Delete Confirmation Dialog */}
       <AlertDialog

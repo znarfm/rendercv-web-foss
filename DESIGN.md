@@ -98,7 +98,7 @@ components:
     backgroundColor: "transparent"
     textColor: "{colors.slate-ink}"
     rounded: "{rounded.lg}"
-    height: "32px"
+    height: "36px"
     padding: "4px 10px"
   badge-default:
     backgroundColor: "{colors.cobalt-blue}"
@@ -133,6 +133,7 @@ Visual craft comes from precision, alignment, and restraint rather than ornament
 
 - Quiet neutral chrome (slate in light mode, graphite/zinc in dark mode) framing the high-contrast PDF paper.
 - Single cool accent shifting across themes: Cobalt Blue (`#2563eb`) in light mode, Sky Cyan (`#38bdf8`) in dark mode.
+- Documented tab wayfinding accents (blue CV, indigo Design, teal Locale, amber Settings) scoped strictly to editor tab controls.
 - Flat tonal layering divided by 1px hairline borders; shadows reserved strictly for floating overlays.
 - Native system sans-serif for instant load and OS familiarity, paired with monospace strictly for YAML and error traces.
 - Compact, keyboard-first controls with `tabular-nums` for zoom percentages, page counts, and timestamps.
@@ -169,11 +170,21 @@ A crisp, cool utility palette built around neutral slate/zinc surfaces and a sin
 - **Emerald Success** (`#047857`) / **Mint Success** (`#34d399`): Semantic `--success` token for the preview timestamp badge (`5.48:1` light, `8.84:1` dark).
 - **Amber Warning** (`#78350f` on `#fffbeb`) / **Sand Warning** (`#fde68a` on `rgba(69, 26, 3, 0.5)`): Semantic `--warning`, `--warning-bg`, and `--warning-border` tokens for the YAML sync warning banner.
 
+### Tab Wayfinding Accents
+
+The editor sub-tabs (`CV`, `Design`, `Locale`, `Settings`) intentionally use four distinct accent hues for fast wayfinding in the dense workbench. This is a scoped exception to the Single Accent Rule; never apply these hues to page chrome, preview surfaces, or unrelated actions.
+
+- **CV:** `#1d4ed8` light (`rgba(29, 78, 216, 0.1)` subtle, `0.28` border) / `#38bdf8` dark.
+- **Design:** `#4338ca` light / `#a5b4fc` dark.
+- **Locale:** `#115e59` light / `#2dd4bf` dark.
+- **Settings:** `#92400e` light / `#fbbf24` dark.
+- Use only for the active tab tint/border, its icon/dot, section-title icon, and related tab-scoped highlights. Keep all other primary actions on the cool theme accent.
+
 ### Named Rules
 
 **The Paper Leads Rule.** Keep surrounding preview chrome strictly in neutral slate/zinc (`#e2e8f0` light, `#27272a` dark) so the white PDF document always carries the strongest contrast.
 
-**The Single Accent Rule.** Reserve Cobalt Blue (`#2563eb`) / Sky Cyan (`#38bdf8`) for primary actions, active selections, focus rings, progress bars, and links. Never mix decorative secondary brand colors into workspace chrome.
+**The Single Accent Rule.** Reserve Cobalt Blue (`#2563eb`) / Sky Cyan (`#38bdf8`) for primary actions, active selections, focus rings, progress bars, and links. Never mix decorative secondary brand colors into workspace chrome. The documented Tab Wayfinding Accents are the sole exception.
 
 **The Surface Separation Rule.** Keep hover surface tint (`--ui-accent`: `#f1f5f9` light, `#27272a` dark) distinct from the brand accent (`--accent`) so interactive menus and ghost buttons stay quiet.
 
@@ -194,9 +205,10 @@ A crisp, cool utility palette built around neutral slate/zinc surfaces and a sin
 ## Layout
 
 - **Viewport shell:** Full-height locked workspace (`100dvh`, `overflow: hidden`) so scrolling happens strictly inside independent panes (sidebar list, form/YAML editor, PDF preview).
-- **Primary desktop structure (`>= 768px`):** Collapsible left sidebar (`250px` default via `--sidebar-width`), top global header (`48px` height), and horizontal resizable split-pane (`50% / 50%` default, `25%` minimum each) separated by a `6px` draggable handle (`w-1.5 bg-border hover:bg-primary/60`).
+- **Primary desktop structure (`>= 1024px`):** Collapsible left sidebar (`250px` default via `--sidebar-width`), top global header (`48px` height), and horizontal resizable split-pane (`50% / 50%` default, `25%` minimum each) separated by a `6px` draggable handle (`w-1.5 bg-border hover:bg-primary/60`).
 - **Pane headers:** `36px` tall (`h-9`) hairline-bordered bars inside editor and preview panes for status badges, page counts, and pane-local actions (Print PDF).
-- **Mobile layout (`< 768px`, `MOBILE_BREAKPOINT = 768`):** Split-pane switches to a top `Editor | Preview` tab bar. Touch targets enlarge to `36px–40px` (`size-9` in header, `size-10` in floating mobile zoom pill). Desktop zoom controls hide behind `sm:` (`640px`) and command palette search trigger hides behind `lg:` (`1024px`).
+- **Compact layout (`< 1024px`, `COMPACT_BREAKPOINT = 1024`):** Split-pane switches to a top `Editor | Preview` tab bar; sidebar opens as an offcanvas sheet with an explicit close button and a Search commands entry. Touch targets are at least `36px` across the full compact range (`< lg`), with `40px` floating mobile zoom controls. Desktop header zoom controls, the zoom separators, and the floating zoom pill swap at `lg` (`1024px`), not `sm`. Header icon controls are `36px` below `lg` and `28px` at `lg+`.
+- **Progressive disclosure:** Every editor tab opens only its primary group by default (`Personal Information`, `Page`, `Language`, `General Settings`); only the first CV section and its first entry open initially. Each tab provides an `Expand all` / `Collapse all` control, and the CV sections show a compact `Jump to` outline.
 - **Spacing rhythm:** Tight 4px / 8px / 12px / 16px increments suited for dense data-entry forms and toolbars.
 - **Scrollbars:** Thin `8px` custom scrollbars styled with `--scrollbar-thumb` and `--scrollbar-thumb-hover` over transparent tracks.
 
@@ -238,15 +250,16 @@ Compact, hairline-aligned actions with `rounded-lg` (`8px`) corners, `1px` borde
 - **Secondary:** `--secondary` fill (`#f1f5f9` / `#27272a`) with subtle color-mix darkening on hover.
 - **Ghost:** Transparent resting state, `--muted` fill on hover. Used for icon-only toolbar actions (Sidebar toggle, Undo/Redo, Print).
 - **Destructive:** `10%` destructive tint fill with `--destructive` text, `20%` fill on hover.
-- **Sizes:** `xs` (`24px`), `sm` (`28px`), `default` (`32px`), `lg` (`36px`), plus matching square `icon-*` variants. Touch header icons expand to `36px` (`size-9`) below `640px`.
+- **Sizes:** `xs` (`24px`), `sm` (`28px` on desktop, grows to `36px` below `lg`), `default` (`32px`), `lg` (`36px`), plus matching square `icon-*` variants (`icon-sm` grows to `36px` below `lg`). All buttons, toggles, selects, and segmented controls share one `8px` radius; joined groups zero inner corners and remove inner borders.
 
 ### Inputs
 
 Crisp, low-profile form fields designed for dense CV sections.
 
-- `32px` height (`h-8`), `8px` radius, `1px` `--input` border, transparent light background (`bg-input/30` dark).
+- Standard form fields: `36px` height (`h-9`), `8px` radius, `1px` `--input` border, transparent light background (`bg-input/30` dark). Compact Design rows use `28px` (`h-7`) at desktop and grow to `36px` below `lg`.
+- Selects match their paired inputs: default `36px` (`h-9`), `size="sm"` `28px` desktop / `36px` compact. Explicit height classes must not lose to variant defaults.
 - Focus switches border to `--ring` with `3px` `ring-ring/50` halo.
-- Invalid state (`aria-invalid`) uses `--destructive` border and ring tint.
+- Invalid state (`aria-invalid`) uses `--destructive` border and ring tint, paired with inline error text (hex colors, Settings current date).
 - Disabled state dims to `50%` opacity with `cursor-not-allowed`.
 
 ### Tabs
@@ -271,7 +284,11 @@ Flat bordered containers (`12px` radius, `16px` padding, `ring-1 ring-foreground
 A dense `48px` single-row workbench bar grouping:
 
 - Left cluster: Sidebar toggle (`Mod+\`) and Undo/Redo `ButtonGroup` (`Mod+Z` / `Mod+Shift+Z`).
-- Right cluster: Command Palette search trigger (`Mod+K`, `lg+`), Form/YAML `Switch`, Zoom `ButtonGroup` (`-` / `Fit` / `+`, `sm+`), split `ExportMenu` (`PDF` `Mod+S` + dropdown for YAML/Typst/HTML/Markdown/PNG), and `Theme` selector (`System` / `Light` / `Dark`).
+- Right cluster: Command Palette search trigger (`Mod+K`, `sm–lg` icon, `lg+` full), Form/YAML `Switch`, Zoom `ButtonGroup` (`-` / `Fit` / `+`, `lg+`; floating preview pill below `lg`), split `ExportMenu` (`PDF` `Mod+S` + dropdown for YAML/Typst/HTML/Markdown/PNG), and `Theme` selector (`System` / `Light` / `Dark`, closes on selection).
+- Vertical separators are `16px` tall and optically centered against the `28px`/`36px` controls; they never use `self-stretch`.
+- Status: sidebar footer shows `Saved in this browser only`; preview header shows a labelled `Rendered HH:MM` badge with full timestamp tooltip.
+- Theme card selector and FontSelectRow use one joined `ButtonGroup` (28px desktop / 36px compact) with shared background and seam-free 8px outer radius.
+- Advanced Section Title Style uses a compact descriptive `Select` instead of raw glyph toggles; Links switches live under Advanced Styling rather than a separate card.
 
 ## Do's and Don'ts
 
@@ -282,7 +299,9 @@ A dense `48px` single-row workbench bar grouping:
 - **Do** pair icon-only buttons with descriptive `aria-label` attributes, tooltips, and `<Kbd>` shortcut hints.
 - **Do** respect `prefers-reduced-motion: reduce` (global rule in `src/index.css` disables fast/spatial animations while keeping gentle `120ms` color/opacity feedback and slowed loading indicators).
 - **Do** keep dark-mode input borders at `#3f3f46` (`--input`) and foreground on Sky Cyan primary buttons at `#09090b` for WCAG AA contrast.
-- **Do** keep touch targets at least `36px–40px` on mobile (`< 640px`).
+- **Do** keep touch targets at least `36px` across the compact layout (`< 1024px`), with `40px` targets in the floating preview zoom pill and explicit close controls on mobile sheets.
+- **Do** keep icon-only action rows compact with an overflow menu where secondary actions exist; provide labelled help/shortcuts in the sidebar.
+- **Do** show inline validation and recovery actions for invalid hex colors/dates and YAML sync warnings.
 
 ### Don't:
 

@@ -44,7 +44,7 @@ export const SocialNetworksSection: React.FC<SocialNetworksSectionProps> = ({
           type="button"
           variant="ghost"
           size="sm"
-          className="h-8 shrink-0 gap-1 px-2 text-xs text-tab-cv hover:bg-tab-cv-subtle hover:text-tab-cv"
+          className="shrink-0 gap-1 px-2 text-xs text-tab-cv hover:bg-tab-cv-subtle hover:text-tab-cv"
           onClick={onAdd}
           aria-label="Add social network"
         >
@@ -96,7 +96,7 @@ export const SocialNetworksSection: React.FC<SocialNetworksSectionProps> = ({
                           type="button"
                           variant="ghost"
                           size="icon-sm"
-                          className="size-9 shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive sm:size-7"
+                          className="shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive"
                           onClick={() =>
                             onRequestDelete(
                               idx,

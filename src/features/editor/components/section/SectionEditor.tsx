@@ -5,6 +5,7 @@ import {
   Check,
   Copy,
   GripVertical,
+  MoreVertical,
   Pencil,
   Plus,
   Trash2,
@@ -35,8 +36,14 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ButtonGroup } from "@/components/ui/button-group";
 import { Card, CardContent } from "@/components/ui/card";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -74,6 +81,10 @@ type DragHandleTarget =
   | { kind: "entry"; sectionKey: string; index: number }
   | null;
 
+function getDefaultOpenEntryIds(items: unknown[]): string[] {
+  return items.length > 0 ? ["0"] : [];
+}
+
 export const SectionEditor: React.FC<SectionEditorProps> = ({
   sections,
   onChange,
@@ -84,11 +95,15 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
 }) => {
   const [newTitle, setNewTitle] = useState("");
   const [newType, setNewType] = useState<EntryType>("normal");
-  const [localOpenSections, setLocalOpenSections] = useState<string[]>(() => Object.keys(sections));
+  const [localOpenSections, setLocalOpenSections] = useState<string[]>(() => {
+    const keys = Object.keys(sections);
+    return keys.length > 0 ? [keys[0]] : [];
+  });
   const [localOpenEntries, setLocalOpenEntries] = useState<Record<string, string[]>>({});
   const openSections =
     controlledOpenSections !== undefined
-      ? (controlledOpenSections ?? Object.keys(sections))
+      ? (controlledOpenSections ??
+        (Object.keys(sections).length > 0 ? [Object.keys(sections)[0]] : []))
       : localOpenSections;
   const openEntries = controlledOpenEntries ?? localOpenEntries;
   const setOpenSections = (updater: string[] | ((prev: string[]) => string[])) => {
@@ -226,7 +241,7 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
     reordered.splice(toIndex, 0, item);
     updateSection(key, reordered);
     setOpenEntries((prev) => {
-      const current = prev[key] ?? items.map((_, i) => String(i));
+      const current = prev[key] ?? getDefaultOpenEntryIds(items);
       return { ...prev, [key]: remapOpenEntriesOnReorder(current, fromIndex, toIndex) };
     });
   };
@@ -240,7 +255,7 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
     next.splice(idx + 1, 0, cloneEntry(items[idx]));
     updateSection(key, next);
     setOpenEntries((prev) => {
-      const current = prev[key] ?? items.map((_, i) => String(i));
+      const current = prev[key] ?? getDefaultOpenEntryIds(items);
       return { ...prev, [key]: remapOpenEntriesOnDuplicate(current, idx) };
     });
   };
@@ -259,7 +274,7 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
     updateSection(key, [...items, createDefaultEntry(entryType)]);
     setOpenSections((prev) => (prev.includes(key) ? prev : [...prev, key]));
     setOpenEntries((prev) => {
-      const current = prev[key] ?? items.map((_, i) => String(i));
+      const current = prev[key] ?? getDefaultOpenEntryIds(items);
       return { ...prev, [key]: [...current, nextIdx] };
     });
   };
@@ -298,6 +313,38 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
 
   return (
     <div className="flex flex-col gap-3">
+      {entries.length > 0 && (
+        <nav aria-label="CV section outline" className="flex flex-wrap items-center gap-1.5">
+          <span className="mr-1 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+            Jump to
+          </span>
+          {entries.map(([key, rawItems]) => {
+            const count = Array.isArray(rawItems) ? rawItems.length : 0;
+            const isOpen = openSections.includes(key);
+            return (
+              <Button
+                key={key}
+                type="button"
+                variant="outline"
+                size="xs"
+                aria-pressed={isOpen}
+                className="h-8 gap-1.5 border-tab-cv-border bg-tab-cv-subtle px-2 text-[11px] text-tab-cv hover:bg-tab-cv-subtle hover:text-tab-cv lg:h-7"
+                onClick={() => {
+                  setOpenSections((prev) => (prev.includes(key) ? prev : [...prev, key]));
+                  window.requestAnimationFrame(() => {
+                    document
+                      .querySelector<HTMLElement>(`[data-section-key="${CSS.escape(key)}"]`)
+                      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+                  });
+                }}
+              >
+                {formatSectionTitle(key)}
+                <span className="text-[11px] opacity-70 tabular-nums">{count}</span>
+              </Button>
+            );
+          })}
+        </nav>
+      )}
       <Accordion
         multiple
         value={effectiveOpenSections}
@@ -310,7 +357,7 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
         {entries.map(([key, rawItems], sectionIdx) => {
           const items = Array.isArray(rawItems) ? rawItems : [];
           const entryType = detectEntryType(items);
-          const sectionOpenEntries = openEntries[key] ?? items.map((_, i) => String(i));
+          const sectionOpenEntries = openEntries[key] ?? getDefaultOpenEntryIds(items);
           const effectiveSectionOpenEntries =
             dragEntry !== null && dragEntry.sectionKey === key
               ? sectionOpenEntries.filter((entryIdx) => entryIdx !== String(dragEntry.index))
@@ -402,7 +449,7 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
                       <div className="flex min-w-0 flex-1 items-center gap-1.5 py-0.5">
                         <Input
                           ref={renameInputRef}
-                          className="h-8 flex-1 text-sm"
+                          className="h-9 flex-1 text-sm lg:h-8"
                           aria-label={`Rename ${title} section`}
                           aria-invalid={Boolean(renameError)}
                           value={renameValue}
@@ -424,7 +471,7 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
                           type="button"
                           variant="outline"
                           size="icon-sm"
-                          className="size-8 shrink-0 text-primary hover:text-primary sm:size-7"
+                          className="shrink-0 text-primary hover:text-primary"
                           onClick={commitRename}
                           aria-label="Save section name"
                         >
@@ -434,7 +481,7 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
                           type="button"
                           variant="ghost"
                           size="icon-sm"
-                          className="size-8 shrink-0 sm:size-7"
+                          className="shrink-0"
                           onClick={cancelRename}
                           aria-label="Cancel rename"
                         >
@@ -461,63 +508,7 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
                           </Badge>
                         </AccordionTrigger>
 
-                        <ButtonGroup aria-label={`${title} section actions`} className="shrink-0">
-                          <Tooltip>
-                            <TooltipTrigger
-                              render={
-                                <Button
-                                  type="button"
-                                  variant="outline"
-                                  size="icon-sm"
-                                  className="size-8 sm:size-7"
-                                  onClick={() => startRename(key)}
-                                  aria-label={`Rename ${title} section`}
-                                >
-                                  <Pencil className="size-3.5 text-muted-foreground" />
-                                </Button>
-                              }
-                            />
-                            <TooltipContent>Rename section</TooltipContent>
-                          </Tooltip>
-
-                          <Tooltip>
-                            <TooltipTrigger
-                              render={
-                                <Button
-                                  type="button"
-                                  variant="outline"
-                                  size="icon-sm"
-                                  className="size-8 sm:size-7"
-                                  disabled={sectionIdx === 0}
-                                  onClick={() => moveSection(sectionIdx, -1)}
-                                  aria-label={`Move ${title} section up`}
-                                >
-                                  <ArrowUp className="size-3.5 text-muted-foreground" />
-                                </Button>
-                              }
-                            />
-                            <TooltipContent>Move section up</TooltipContent>
-                          </Tooltip>
-
-                          <Tooltip>
-                            <TooltipTrigger
-                              render={
-                                <Button
-                                  type="button"
-                                  variant="outline"
-                                  size="icon-sm"
-                                  className="size-8 sm:size-7"
-                                  disabled={sectionIdx === entries.length - 1}
-                                  onClick={() => moveSection(sectionIdx, 1)}
-                                  aria-label={`Move ${title} section down`}
-                                >
-                                  <ArrowDown className="size-3.5 text-muted-foreground" />
-                                </Button>
-                              }
-                            />
-                            <TooltipContent>Move section down</TooltipContent>
-                          </Tooltip>
-
+                        <div className="flex shrink-0 items-center gap-1">
                           <Tooltip>
                             <TooltipTrigger
                               render={
@@ -525,7 +516,7 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
                                   type="button"
                                   variant="outline"
                                   size="sm"
-                                  className="h-8 min-w-8 gap-1 px-2 text-xs text-tab-cv hover:bg-tab-cv-subtle hover:text-tab-cv sm:h-7"
+                                  className="min-w-9 gap-1 px-2 text-xs text-tab-cv hover:bg-tab-cv-subtle hover:text-tab-cv"
                                   onClick={() => addEntry(key, items, entryType)}
                                   aria-label={`Add entry to ${title}`}
                                 >
@@ -537,24 +528,56 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
                             <TooltipContent>Add entry</TooltipContent>
                           </Tooltip>
 
-                          <Tooltip>
-                            <TooltipTrigger
-                              render={
-                                <Button
-                                  type="button"
-                                  variant="outline"
-                                  size="icon-sm"
-                                  className="size-8 text-destructive hover:bg-destructive/10 hover:text-destructive sm:size-7"
-                                  onClick={() => setPendingDelete({ kind: "section", key, title })}
-                                  aria-label={`Delete ${title} section`}
-                                >
-                                  <Trash2 className="size-3.5" />
-                                </Button>
-                              }
-                            />
-                            <TooltipContent>Delete section</TooltipContent>
-                          </Tooltip>
-                        </ButtonGroup>
+                          <DropdownMenu>
+                            <Tooltip>
+                              <TooltipTrigger
+                                render={
+                                  <DropdownMenuTrigger
+                                    render={
+                                      <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="icon-sm"
+                                        aria-label={`More actions for ${title} section`}
+                                      />
+                                    }
+                                  />
+                                }
+                              >
+                                <MoreVertical className="size-3.5 text-muted-foreground" />
+                              </TooltipTrigger>
+                              <TooltipContent>Section actions</TooltipContent>
+                            </Tooltip>
+                            <DropdownMenuContent align="end" className="w-auto min-w-40">
+                              <DropdownMenuItem onClick={() => startRename(key)}>
+                                <Pencil className="size-3.5" />
+                                Rename section
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
+                                disabled={sectionIdx === 0}
+                                onClick={() => moveSection(sectionIdx, -1)}
+                              >
+                                <ArrowUp className="size-3.5" />
+                                Move up
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
+                                disabled={sectionIdx === entries.length - 1}
+                                onClick={() => moveSection(sectionIdx, 1)}
+                              >
+                                <ArrowDown className="size-3.5" />
+                                Move down
+                              </DropdownMenuItem>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem
+                                variant="destructive"
+                                onClick={() => setPendingDelete({ kind: "section", key, title })}
+                              >
+                                <Trash2 className="size-3.5" />
+                                Delete section
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </div>
                       </>
                     )}
                   </div>
@@ -574,7 +597,7 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
                         type="button"
                         variant="outline"
                         size="sm"
-                        className="h-8 gap-1 text-xs"
+                        className="gap-1 text-xs"
                         onClick={() => addEntry(key, items, entryType)}
                       >
                         <Plus className="size-3.5" /> Add entry
@@ -588,7 +611,7 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
                         if (dragEntry !== null) return;
                         setOpenEntries((prev) => ({ ...prev, [key]: next }));
                       }}
-                      className="gap-2"
+                      className="gap-0"
                     >
                       {items.map((item, idx) => {
                         const summary = getEntrySummary(entryType, item, idx);
@@ -664,15 +687,15 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
                               e.stopPropagation();
                               dragHandleTargetRef.current = null;
                             }}
-                            className={`rounded-lg border bg-muted/30 transition-shadow not-last:border-b ${
+                            className={`border-b border-border transition-colors last:border-b-0 ${
                               isEntryDropTarget
-                                ? "border-primary ring-1 ring-primary/60"
-                                : "border-border"
+                                ? "bg-primary/5 ring-1 ring-primary/60 ring-inset"
+                                : ""
                             } ${isDraggingEntry ? "opacity-60" : ""}`}
                           >
                             <div
                               data-drag-preview="entry"
-                              className="flex min-w-0 items-center gap-1 rounded-lg bg-muted px-2.5 py-1.5 sm:gap-1.5"
+                              className="flex min-w-0 items-center gap-1 px-2 py-1.5 transition-colors hover:bg-muted/40 sm:gap-1.5"
                             >
                               <span
                                 data-drag-handle="entry"
@@ -700,7 +723,7 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
                                         type="button"
                                         variant="ghost"
                                         size="icon-sm"
-                                        className="size-8 shrink-0 sm:size-7"
+                                        className="shrink-0"
                                         disabled={idx === 0}
                                         onClick={() => moveEntry(key, items, idx, -1)}
                                         aria-label={`Move entry ${idx + 1} up in ${title}`}
@@ -719,7 +742,7 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
                                         type="button"
                                         variant="ghost"
                                         size="icon-sm"
-                                        className="size-8 shrink-0 sm:size-7"
+                                        className="shrink-0"
                                         disabled={idx === items.length - 1}
                                         onClick={() => moveEntry(key, items, idx, 1)}
                                         aria-label={`Move entry ${idx + 1} down in ${title}`}
@@ -738,7 +761,7 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
                                         type="button"
                                         variant="ghost"
                                         size="icon-sm"
-                                        className="size-8 shrink-0 sm:size-7"
+                                        className="shrink-0"
                                         onClick={() => duplicateEntry(key, items, idx)}
                                         aria-label={`Duplicate entry ${idx + 1} in ${title}`}
                                       >
@@ -756,7 +779,7 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
                                         type="button"
                                         variant="ghost"
                                         size="icon-sm"
-                                        className="size-8 shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive sm:size-7"
+                                        className="shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive"
                                         onClick={() =>
                                           setPendingDelete({
                                             kind: "entry",
@@ -836,7 +859,7 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
           <Button
             type="button"
             variant="outline"
-            className="h-9 shrink-0 gap-1.5 border-tab-cv-border bg-tab-cv-subtle text-tab-cv hover:bg-tab-cv-subtle hover:text-tab-cv"
+            className="h-9 shrink-0 gap-1.5 border-tab-cv-border bg-tab-cv-subtle px-3 text-xs font-semibold text-tab-cv hover:bg-tab-cv-subtle hover:text-tab-cv"
             onClick={addSection}
             disabled={!canAddSection}
           >

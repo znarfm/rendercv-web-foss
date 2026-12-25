@@ -33,7 +33,7 @@ export const FontSelectRow: React.FC<FontSelectRowProps> = ({ label, value, onCh
           type="button"
           variant="outline"
           size="icon-sm"
-          className="size-7"
+          className="size-9 bg-secondary/40 lg:size-7"
           aria-label={`Previous ${label} font`}
           onClick={() => {
             const prev = (idx - 1 + FONT_OPTIONS.length) % FONT_OPTIONS.length;
@@ -51,7 +51,7 @@ export const FontSelectRow: React.FC<FontSelectRowProps> = ({ label, value, onCh
           <SelectTrigger
             size="sm"
             aria-label={`${label} font family`}
-            className="w-[140px] text-xs sm:w-[155px]"
+            className="w-[140px] bg-secondary/40 text-xs sm:w-[155px]"
           >
             <SelectValue>
               <span style={{ fontFamily: getPreviewFontFamily(activeFont) }}>{activeFont}</span>
@@ -81,7 +81,7 @@ export const FontSelectRow: React.FC<FontSelectRowProps> = ({ label, value, onCh
           type="button"
           variant="outline"
           size="icon-sm"
-          className="size-7"
+          className="size-9 bg-secondary/40 lg:size-7"
           aria-label={`Next ${label} font`}
           onClick={() => {
             const next = (idx + 1) % FONT_OPTIONS.length;

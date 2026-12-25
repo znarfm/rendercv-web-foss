@@ -14,7 +14,12 @@ import {
 } from "@/features/design/components/DesignPrimitives";
 import type { DesignSectionProps } from "@/features/design/designPatch";
 
-export const HeaderSection: React.FC<DesignSectionProps> = ({ design, defaults, onPatch }) => (
+export const HeaderSection: React.FC<DesignSectionProps & { hasPhoto?: boolean }> = ({
+  design,
+  defaults,
+  onPatch,
+  hasPhoto = false,
+}) => (
   <AccordionItem value="header" className="border-b-0">
     <AccordionTrigger className="px-4 py-3 text-xs font-semibold tracking-wider text-foreground uppercase hover:no-underline">
       <span className="flex items-center gap-2">
@@ -57,60 +62,71 @@ export const HeaderSection: React.FC<DesignSectionProps> = ({ design, defaults, 
             </ToggleGroup>
           </SettingRow>
 
-          <SettingRow label="Photo Position">
-            <ToggleGroup
-              variant="outline"
-              size="sm"
-              spacing={0}
-              aria-label="Photo position"
-              value={[design.header?.photo_position || defaults.header.photo_position]}
-              onValueChange={(next) => {
-                if (next[0]) onPatch(["header"], { photo_position: next[0] });
-              }}
-            >
-              <ToggleGroupItem value="left" className="px-2.5 text-xs">
-                Left
-              </ToggleGroupItem>
-              <ToggleGroupItem value="right" className="px-2.5 text-xs">
-                Right
-              </ToggleGroupItem>
-            </ToggleGroup>
-          </SettingRow>
+          {hasPhoto ? (
+            <>
+              <SettingRow label="Photo Position">
+                <ToggleGroup
+                  variant="outline"
+                  size="sm"
+                  spacing={0}
+                  aria-label="Photo position"
+                  value={[design.header?.photo_position || defaults.header.photo_position]}
+                  onValueChange={(next) => {
+                    if (next[0]) onPatch(["header"], { photo_position: next[0] });
+                  }}
+                >
+                  <ToggleGroupItem value="left" className="px-2.5 text-xs">
+                    Left
+                  </ToggleGroupItem>
+                  <ToggleGroupItem value="right" className="px-2.5 text-xs">
+                    Right
+                  </ToggleGroupItem>
+                </ToggleGroup>
+              </SettingRow>
 
-          <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <StackedDimension
-              label="Photo Width"
-              value={design.header?.photo_width || defaults.header.photo_width}
-              onChange={(v) => onPatch(["header"], { photo_width: v })}
-            />
-            <StackedDimension
-              label="Photo Space Left"
-              value={design.header?.photo_space_left || defaults.header.photo_space_left}
-              onChange={(v) => onPatch(["header"], { photo_space_left: v })}
-            />
-            <StackedDimension
-              label="Photo Space Right"
-              value={design.header?.photo_space_right || defaults.header.photo_space_right}
-              onChange={(v) => onPatch(["header"], { photo_space_right: v })}
-            />
-            <StackedDimension
-              label="Below Name"
-              value={design.header?.space_below_name || defaults.header.space_below_name}
-              onChange={(v) => onPatch(["header"], { space_below_name: v })}
-            />
-            <StackedDimension
-              label="Below Headline"
-              value={design.header?.space_below_headline || defaults.header.space_below_headline}
-              onChange={(v) => onPatch(["header"], { space_below_headline: v })}
-            />
-            <StackedDimension
-              label="Below Connections"
-              value={
-                design.header?.space_below_connections || defaults.header.space_below_connections
-              }
-              onChange={(v) => onPatch(["header"], { space_below_connections: v })}
-            />
-          </div>
+              <div className="mt-2 grid grid-cols-1 gap-2 xl:grid-cols-2">
+                <StackedDimension
+                  label="Photo Width"
+                  value={design.header?.photo_width || defaults.header.photo_width}
+                  onChange={(v) => onPatch(["header"], { photo_width: v })}
+                />
+                <StackedDimension
+                  label="Photo Space Left"
+                  value={design.header?.photo_space_left || defaults.header.photo_space_left}
+                  onChange={(v) => onPatch(["header"], { photo_space_left: v })}
+                />
+                <StackedDimension
+                  label="Photo Space Right"
+                  value={design.header?.photo_space_right || defaults.header.photo_space_right}
+                  onChange={(v) => onPatch(["header"], { photo_space_right: v })}
+                />
+                <StackedDimension
+                  label="Below Name"
+                  value={design.header?.space_below_name || defaults.header.space_below_name}
+                  onChange={(v) => onPatch(["header"], { space_below_name: v })}
+                />
+                <StackedDimension
+                  label="Below Headline"
+                  value={
+                    design.header?.space_below_headline || defaults.header.space_below_headline
+                  }
+                  onChange={(v) => onPatch(["header"], { space_below_headline: v })}
+                />
+                <StackedDimension
+                  label="Below Connections"
+                  value={
+                    design.header?.space_below_connections ||
+                    defaults.header.space_below_connections
+                  }
+                  onChange={(v) => onPatch(["header"], { space_below_connections: v })}
+                />
+              </div>
+            </>
+          ) : (
+            <p className="my-2 rounded-lg border border-dashed border-border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
+              Photo layout controls appear after you add a photo in CV → Personal Information.
+            </p>
+          )}
         </div>
 
         <Separator />
@@ -131,13 +147,21 @@ export const HeaderSection: React.FC<DesignSectionProps> = ({ design, defaults, 
                 if (next[0]) onPatch(["header", "connections"], { phone_number_format: next[0] });
               }}
             >
-              <ToggleGroupItem value="national" className="px-2.5 text-xs">
+              <ToggleGroupItem value="national" className="px-2.5 text-xs" title="National format">
                 National
               </ToggleGroupItem>
-              <ToggleGroupItem value="international" className="px-2.5 text-xs">
+              <ToggleGroupItem
+                value="international"
+                className="px-2.5 text-xs"
+                title="International format with country code"
+              >
                 International
               </ToggleGroupItem>
-              <ToggleGroupItem value="e164" className="px-2.5 text-xs">
+              <ToggleGroupItem
+                value="e164"
+                className="px-2.5 text-xs"
+                title="E.164: country code without spaces, e.g. +12025550123"
+              >
                 E.164
               </ToggleGroupItem>
             </ToggleGroup>

@@ -157,20 +157,27 @@ export function PreviewPane({
             </Badge>
           )}
           {lastRendered && !loading && (
-            <Badge variant="outline" className="gap-1 text-[11px] font-medium text-success">
+            <Badge
+              variant="outline"
+              className="gap-1 text-[11px] font-medium text-success"
+              title={`Last rendered ${lastRendered.toLocaleString()}`}
+            >
               <CheckCircle2 className="size-3" />
-              {lastRendered.toLocaleTimeString()}
+              <span>Rendered</span>
+              <span className="tabular-nums">
+                {lastRendered.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+              </span>
             </Badge>
           )}
           <Button
             type="button"
             variant="ghost"
-            size="icon-xs"
+            size="icon-sm"
             disabled={!pdfUrl}
             aria-label="Print PDF"
             title="Print PDF"
             onClick={handlePrint}
-            className="pointer-coarse:size-9"
+            className="text-muted-foreground hover:text-foreground"
           >
             <Printer className="size-3.5" />
           </Button>
@@ -250,7 +257,7 @@ export function PreviewPane({
         )}
 
         {pdfUrl && (
-          <ButtonGroup className="absolute bottom-4 left-1/2 z-20 -translate-x-1/2 touch-manipulation rounded-full border border-border bg-card/90 p-1 shadow-lg backdrop-blur sm:hidden [&>[data-slot]]:rounded-full!">
+          <ButtonGroup className="absolute bottom-4 left-1/2 z-20 -translate-x-1/2 touch-manipulation rounded-full border border-border bg-card/90 p-1 shadow-lg backdrop-blur lg:hidden [&>[data-slot]]:rounded-full!">
             <Button
               variant="ghost"
               size="icon-sm"

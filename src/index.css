@@ -56,18 +56,18 @@
   --chart-5: #f59e0b;
 
   /* Editor tab wayfinding tokens (WCAG AA on light surfaces) */
-  --tab-cv: #2563eb;
-  --tab-cv-subtle: rgba(37, 99, 235, 0.1);
-  --tab-cv-border: rgba(37, 99, 235, 0.28);
-  --tab-design: #4f46e5;
-  --tab-design-subtle: rgba(79, 70, 229, 0.1);
-  --tab-design-border: rgba(79, 70, 229, 0.28);
-  --tab-locale: #0f766e;
-  --tab-locale-subtle: rgba(15, 118, 110, 0.1);
-  --tab-locale-border: rgba(15, 118, 110, 0.28);
-  --tab-settings: #b45309;
-  --tab-settings-subtle: rgba(180, 83, 9, 0.1);
-  --tab-settings-border: rgba(180, 83, 9, 0.28);
+  --tab-cv: #1d4ed8;
+  --tab-cv-subtle: rgba(29, 78, 216, 0.1);
+  --tab-cv-border: rgba(29, 78, 216, 0.28);
+  --tab-design: #4338ca;
+  --tab-design-subtle: rgba(67, 56, 202, 0.1);
+  --tab-design-border: rgba(67, 56, 202, 0.28);
+  --tab-locale: #115e59;
+  --tab-locale-subtle: rgba(17, 94, 89, 0.1);
+  --tab-locale-border: rgba(17, 94, 89, 0.28);
+  --tab-settings: #92400e;
+  --tab-settings-subtle: rgba(146, 64, 14, 0.1);
+  --tab-settings-border: rgba(146, 64, 14, 0.28);
 
   /* Sidebar tokens */
   --sidebar: var(--bg-sidebar);

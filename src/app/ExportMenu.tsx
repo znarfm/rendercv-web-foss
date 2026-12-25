@@ -51,7 +51,7 @@ export function ExportMenu({
               aria-label="Download PDF"
               onClick={onExportPdf}
               disabled={!canExportPdf}
-              className="size-9 sm:h-7 sm:w-auto sm:gap-1.5 sm:px-2.5 sm:text-xs sm:font-semibold"
+              className="sm:w-auto sm:gap-1.5 sm:px-2.5 sm:text-xs sm:font-semibold"
             />
           }
         >
@@ -71,7 +71,7 @@ export function ExportMenu({
               variant="default"
               size="icon-sm"
               aria-label="More export options"
-              className="size-9 border-l border-primary-foreground/20 sm:size-7"
+              className="border-l border-primary-foreground/20"
             />
           }
         >

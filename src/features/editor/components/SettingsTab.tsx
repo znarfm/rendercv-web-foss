@@ -30,6 +30,11 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
   onOpenSectionsChange,
 }) => {
   const [newKeyword, setNewKeyword] = useState("");
+  const [dateDraft, setDateDraft] = useState<string | null>(null);
+  const currentDate = dateDraft ?? str(settings.current_date, "today");
+  const dateError = /^(today|\d{4}-\d{2}-\d{2})$/.test(currentDate.trim())
+    ? null
+    : "Enter 'today' or a date like 2026-12-25.";
   const boldKeywords = Array.isArray(settings.bold_keywords)
     ? (settings.bold_keywords as string[])
     : [];
@@ -48,11 +53,11 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
       multiple
       {...(openSections !== undefined && onOpenSectionsChange
         ? { value: openSections, onValueChange: onOpenSectionsChange }
-        : { defaultValue: ["general", "keywords"] })}
-      className="gap-3"
+        : { defaultValue: ["general"] })}
+      className="gap-0"
     >
       <Card size="sm" className="gap-0 py-0 ring-border">
-        <AccordionItem value="general" className="not-last:border-b-0">
+        <AccordionItem value="general" className="border-b border-border">
           <AccordionTrigger className="px-4 py-3 text-sm font-semibold hover:no-underline">
             <span className="flex items-center gap-2">
               <SlidersHorizontal className="size-4 text-tab-settings" />
@@ -65,9 +70,15 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
               <TextField
                 id="settings-current-date"
                 label="Current Date"
-                value={str(settings.current_date, "today")}
-                onChange={(v) => onUpdate({ current_date: v })}
+                value={currentDate}
+                onChange={(v) => {
+                  setDateDraft(v);
+                  if (/^(today|\d{4}-\d{2}-\d{2})$/.test(v.trim())) {
+                    onUpdate({ current_date: v });
+                  }
+                }}
                 placeholder="today or YYYY-MM-DD"
+                error={dateError}
               />
               <TextField
                 id="settings-pdf-title"
@@ -79,10 +90,8 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
             </div>
           </AccordionContent>
         </AccordionItem>
-      </Card>
 
-      <Card size="sm" className="gap-0 py-0 ring-border">
-        <AccordionItem value="keywords" className="not-last:border-b-0">
+        <AccordionItem value="keywords" className="border-b-0">
           <AccordionTrigger className="px-4 py-3 text-sm font-semibold hover:no-underline">
             <span className="flex items-center gap-2">
               <Bold className="size-4 text-tab-settings" />
@@ -117,7 +126,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
                 />
                 <Button
                   type="button"
-                  className="h-9 shrink-0 px-4"
+                  className="h-9 shrink-0 px-3 text-xs font-semibold"
                   onClick={handleAddKeyword}
                   disabled={!newKeyword.trim()}
                 >

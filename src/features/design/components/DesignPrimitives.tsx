@@ -28,14 +28,19 @@ interface StackedDimensionProps {
 }
 
 export const StackedDimension: React.FC<StackedDimensionProps> = ({ label, value, onChange }) => (
-  <div className="flex min-w-0 items-center justify-between gap-2 rounded-lg border border-border bg-muted/30 px-2.5 py-1.5 transition-colors focus-within:border-tab-design-border">
-    <span className="truncate text-xs text-muted-foreground">{label}</span>
+  <div
+    className="flex min-w-0 items-center justify-between gap-2 rounded-lg border border-border bg-muted/30 px-2.5 py-1.5 transition-colors focus-within:border-tab-design-border"
+    title={label}
+  >
+    <span className="min-w-0 flex-1 text-xs leading-tight break-words text-muted-foreground">
+      {label}
+    </span>
     <DimensionInput label={label} value={value} onChange={onChange} />
   </div>
 );
 
 export const SubSectionHeading: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <h4 className="mb-2 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+  <h4 className="mb-2 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
     {children}
   </h4>
 );

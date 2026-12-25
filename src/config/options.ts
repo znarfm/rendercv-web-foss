@@ -5,7 +5,7 @@ interface SelectOption {
 }
 
 export const THEME_OPTIONS: SelectOption[] = [
-  { value: "classic", label: "Classic", description: "Timeless clean two-column layout" },
+  { value: "classic", label: "Classic", description: "Timeless clean single-column layout" },
   {
     value: "harvard",
     label: "Harvard",
