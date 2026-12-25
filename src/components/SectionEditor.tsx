@@ -277,7 +277,7 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({ sections, onChange
               }
             />
           </Field>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Field>
               <FieldLabel htmlFor={`${idPrefix}-journal`}>Journal / Venue</FieldLabel>
               <Input
@@ -298,14 +298,26 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({ sections, onChange
                 onChange={(e) => updateObjEntry(key, items, idx, { date: e.target.value })}
               />
             </Field>
+          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Field>
-              <FieldLabel htmlFor={`${idPrefix}-doi`}>DOI or URL</FieldLabel>
+              <FieldLabel htmlFor={`${idPrefix}-doi`}>DOI (optional)</FieldLabel>
               <Input
                 id={`${idPrefix}-doi`}
                 className="h-9"
                 placeholder="10.xxxx/..."
-                value={str(obj.doi || obj.url)}
+                value={str(obj.doi)}
                 onChange={(e) => updateObjEntry(key, items, idx, { doi: e.target.value })}
+              />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor={`${idPrefix}-url`}>URL (optional)</FieldLabel>
+              <Input
+                id={`${idPrefix}-url`}
+                className="h-9"
+                placeholder="https://..."
+                value={str(obj.url)}
+                onChange={(e) => updateObjEntry(key, items, idx, { url: e.target.value })}
               />
             </Field>
           </div>
@@ -440,18 +452,16 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({ sections, onChange
             />
           </Field>
         </div>
-        {type === "normal" && (
-          <Field>
-            <FieldLabel htmlFor={`${idPrefix}-summary`}>Summary (optional)</FieldLabel>
-            <Input
-              id={`${idPrefix}-summary`}
-              className="h-9"
-              placeholder="Short summary"
-              value={str(obj.summary)}
-              onChange={(e) => updateObjEntry(key, items, idx, { summary: e.target.value })}
-            />
-          </Field>
-        )}
+        <Field>
+          <FieldLabel htmlFor={`${idPrefix}-summary`}>Summary (optional)</FieldLabel>
+          <Input
+            id={`${idPrefix}-summary`}
+            className="h-9"
+            placeholder="Short summary"
+            value={str(obj.summary)}
+            onChange={(e) => updateObjEntry(key, items, idx, { summary: e.target.value })}
+          />
+        </Field>
         <Field>
           <FieldLabel htmlFor={`${idPrefix}-highlights`}>Bullet Points (one per line)</FieldLabel>
           <Textarea
