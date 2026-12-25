@@ -521,7 +521,7 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({ sections, onChange
           const title = formatSectionTitle(key);
 
           return (
-            <Card key={key} size="sm" className="gap-0 py-0 ring-border">
+            <Card key={key} data-section-key={key} size="sm" className="gap-0 py-0 ring-border">
               <AccordionItem value={key} className="not-last:border-b-0">
                 <div className="flex items-center gap-1.5 px-3 py-1.5 sm:gap-2">
                   <AccordionTrigger className="min-w-0 flex-1 items-center gap-2 py-1.5 hover:no-underline">
