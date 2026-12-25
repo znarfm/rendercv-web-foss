@@ -46,6 +46,11 @@ describe("fonts config", () => {
     expect(extractFontFamiliesFromTypst(typst)).toEqual(["Source Sans 3", "XCharter"]);
   });
 
+  it("returns empty array when no known CDN fonts appear", () => {
+    expect(extractFontFamiliesFromTypst("")).toEqual([]);
+    expect(extractFontFamiliesFromTypst('#set text(font: "New Computer Modern")')).toEqual([]);
+  });
+
   it("formats preview font-family stack with UI fallback", () => {
     expect(getPreviewFontFamily("EB Garamond")).toBe('"EB Garamond", var(--font-sans)');
   });
