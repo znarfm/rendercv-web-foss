@@ -37,6 +37,7 @@ import {
 import { PreviewPane } from "./PreviewPane";
 import { useAppHotkeys } from "./useAppHotkeys";
 import { useHistory } from "@/features/editor/hooks/useHistory";
+import { useEditorPanelState } from "@/features/editor/hooks/useEditorPanelState";
 
 const CommandPalette = lazy(() =>
   import("@/app/CommandPalette").then((m) => ({ default: m.CommandPalette })),
@@ -160,6 +161,7 @@ function AppShell() {
   } = useResumePhoto(activeResumeId, activeResume?.yaml, handlePhotoLoaded);
 
   const { canUndo, canRedo, pushHistory, undo, redo } = useHistory(activeResumeId);
+  const editorPanelState = useEditorPanelState(activeResumeId);
 
   const applyModelUpdate = (
     updatedModel: RenderCVFormModel,
@@ -336,6 +338,7 @@ function AppShell() {
 
   const handleDeleteResume = (id: string) => {
     deletePhotoForResume(id);
+    editorPanelState.deleteResumePanelState(id);
     deleteResume(id);
   };
 
@@ -430,6 +433,7 @@ function AppShell() {
           onRemovePhoto={handleRemovePhoto}
           onChange={handleFormChange}
           onTabYamlError={setSyncWarning}
+          panelState={editorPanelState}
         />
       ) : (
         <div className="flex flex-1 items-center justify-center gap-2 p-5 text-sm text-muted-foreground">

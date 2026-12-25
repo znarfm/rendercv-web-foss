@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState, Suspense, lazy } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState, Suspense, lazy } from "react";
 import { Globe, Palette, Settings, User } from "lucide-react";
 
 import type {
@@ -13,6 +13,7 @@ import {
   yamlToModel,
 } from "@/features/editor/utils/yamlAdapter";
 import type { StoredPhoto } from "@/features/resumes/storage/photoStorage";
+import type { EditorPanelStateController } from "@/features/editor/hooks/useEditorPanelState";
 import { SectionEditor } from "@/features/editor/components/section/SectionEditor";
 import { CustomConnectionsSection, type CustomConnection } from "./CustomConnectionsSection";
 import { LocaleTab } from "./LocaleTab";
@@ -62,6 +63,7 @@ interface VisualEditorProps {
   onRemovePhoto?: () => void;
   onChange: (updated: RenderCVFormModel) => void;
   onTabYamlError?: (err: string | null) => void;
+  panelState?: EditorPanelStateController;
 }
 
 export const VisualEditor: React.FC<VisualEditorProps> = ({
@@ -76,7 +78,32 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
   onRemovePhoto,
   onChange,
   onTabYamlError,
+  panelState,
 }) => {
+  const scrollViewportRef = useRef<HTMLDivElement | null>(null);
+  const accordionState = panelState?.accordionState;
+  const updateAccordionState = panelState?.updateAccordionState;
+  const getScrollTop = panelState?.getScrollTop;
+  const setScrollTop = panelState?.setScrollTop;
+
+  useLayoutEffect(() => {
+    if (viewMode !== "form" || !getScrollTop) return;
+    const el = scrollViewportRef.current;
+    if (!el) return;
+    const target = getScrollTop(activeTab);
+    el.scrollTop = target;
+    const frame = window.requestAnimationFrame(() => {
+      if (scrollViewportRef.current) {
+        scrollViewportRef.current.scrollTop = target;
+      }
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [activeTab, viewMode, getScrollTop]);
+
+  const handleViewportScroll = (e: React.UIEvent<HTMLDivElement>) => {
+    if (viewMode !== "form" || !setScrollTop) return;
+    setScrollTop(activeTab, e.currentTarget.scrollTop);
+  };
   const [yamlDraft, setYamlDraft] = useState<{
     key: string;
     value: string;
@@ -308,12 +335,21 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
           </div>
         </div>
       ) : (
-        <ScrollArea className="min-h-0 flex-1">
+        <ScrollArea
+          className="min-h-0 flex-1"
+          viewportRef={scrollViewportRef}
+          onViewportScroll={handleViewportScroll}
+        >
           <div className="mx-auto w-full max-w-2xl px-3 py-4 sm:px-6 sm:py-6">
             <TabsContent value="CV" className="flex flex-col gap-4">
               <Accordion
                 multiple
-                defaultValue={["personal", "social", "connections"]}
+                {...(accordionState && updateAccordionState
+                  ? {
+                      value: accordionState.cvTopOpen,
+                      onValueChange: (next) => updateAccordionState({ cvTopOpen: next }),
+                    }
+                  : { defaultValue: ["personal", "social", "connections"] })}
                 className="gap-3"
               >
                 <PersonalInfoSection
@@ -347,6 +383,24 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
               <SectionEditor
                 sections={model.cv.sections || {}}
                 onChange={(nextSections) => updateCv({ sections: nextSections })}
+                {...(accordionState && updateAccordionState
+                  ? {
+                      openSections: accordionState.cvSectionsOpen,
+                      onOpenSectionsChange: (updater) =>
+                        updateAccordionState((prev) => ({
+                          ...prev,
+                          cvSectionsOpen: updater(
+                            prev.cvSectionsOpen ?? Object.keys(model.cv.sections || {}),
+                          ),
+                        })),
+                      openEntries: accordionState.cvEntriesOpen,
+                      onOpenEntriesChange: (updater) =>
+                        updateAccordionState((prev) => ({
+                          ...prev,
+                          cvEntriesOpen: updater(prev.cvEntriesOpen),
+                        })),
+                    }
+                  : {})}
               />
             </TabsContent>
 
@@ -359,16 +413,43 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
                   </div>
                 }
               >
-                <DesignEditor model={model} onChange={onChange} />
+                <DesignEditor
+                  model={model}
+                  onChange={onChange}
+                  openSections={accordionState?.designOpen}
+                  onOpenSectionsChange={
+                    updateAccordionState
+                      ? (next) => updateAccordionState({ designOpen: next })
+                      : undefined
+                  }
+                />
               </Suspense>
             </TabsContent>
 
             <TabsContent value="Locale" className="flex flex-col gap-4">
-              <LocaleTab locale={localeRecord} onUpdate={updateLocale} />
+              <LocaleTab
+                locale={localeRecord}
+                onUpdate={updateLocale}
+                openSections={accordionState?.localeOpen}
+                onOpenSectionsChange={
+                  updateAccordionState
+                    ? (next) => updateAccordionState({ localeOpen: next })
+                    : undefined
+                }
+              />
             </TabsContent>
 
             <TabsContent value="Settings" className="flex flex-col gap-4">
-              <SettingsTab settings={settingsRecord} onUpdate={updateSettings} />
+              <SettingsTab
+                settings={settingsRecord}
+                onUpdate={updateSettings}
+                openSections={accordionState?.settingsOpen}
+                onOpenSectionsChange={
+                  updateAccordionState
+                    ? (next) => updateAccordionState({ settingsOpen: next })
+                    : undefined
+                }
+              />
             </TabsContent>
           </div>
         </ScrollArea>
