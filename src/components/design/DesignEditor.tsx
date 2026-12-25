@@ -39,11 +39,14 @@ interface DesignEditorProps {
 }
 
 const BULLET_OPTIONS = [
+  { glyph: "●", label: "Large Bullet" },
   { glyph: "•", label: "Bullet" },
-  { glyph: "▪", label: "Square" },
+  { glyph: "◦", label: "Hollow Bullet" },
+  { glyph: "-", label: "Dash" },
   { glyph: "◆", label: "Diamond" },
   { glyph: "★", label: "Star" },
-  { glyph: "-", label: "Dash" },
+  { glyph: "■", label: "Square" },
+  { glyph: "—", label: "Em Dash" },
   { glyph: "○", label: "Circle" },
 ] as const;
 
@@ -52,6 +55,12 @@ const SECTION_TITLE_STYLES = [
   { id: "with_full_line", label: "T ___", description: "Full underline" },
   { id: "without_line", label: "T", description: "No line" },
   { id: "centered_with_partial_line", label: "— T —", description: "Centered with partial line" },
+  {
+    id: "centered_with_centered_partial_line",
+    label: "Centered —",
+    description: "Centered with centered partial line",
+  },
+  { id: "centered_with_full_line", label: "___ T ___", description: "Centered with full line" },
   { id: "centered_without_line", label: "Centered", description: "Centered without line" },
 ] as const;
 
