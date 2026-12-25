@@ -14,6 +14,8 @@ import {
 } from "@/components/ui/accordion";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ButtonGroup } from "@/components/ui/button-group";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Card } from "@/components/ui/card";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -220,31 +222,27 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
             <span className="truncate text-xs text-muted-foreground">
               {yamlScope === "full" ? "Full document YAML" : `${activeTab} section YAML`}
             </span>
-            <fieldset
+            <ToggleGroup
+              variant="outline"
+              size="sm"
+              spacing={0}
               aria-label="YAML editing scope"
-              className="m-0 inline-flex shrink-0 items-center rounded-md border-0 bg-muted p-0.5 ring-1 ring-border"
+              value={[yamlScope]}
+              onValueChange={(next) => {
+                const selected = next[0];
+                if (selected === "section" || selected === "full") {
+                  handleYamlScopeChange(selected);
+                }
+              }}
+              className="shrink-0"
             >
-              <Button
-                type="button"
-                variant={yamlScope === "section" ? "secondary" : "ghost"}
-                size="sm"
-                className="h-6 rounded-sm px-2.5 text-xs"
-                aria-pressed={yamlScope === "section"}
-                onClick={() => handleYamlScopeChange("section")}
-              >
+              <ToggleGroupItem value="section" className="h-6 px-2.5 text-xs">
                 Section
-              </Button>
-              <Button
-                type="button"
-                variant={yamlScope === "full" ? "secondary" : "ghost"}
-                size="sm"
-                className="h-6 rounded-sm px-2.5 text-xs"
-                aria-pressed={yamlScope === "full"}
-                onClick={() => handleYamlScopeChange("full")}
-              >
+              </ToggleGroupItem>
+              <ToggleGroupItem value="full" className="h-6 px-2.5 text-xs">
                 Full
-              </Button>
-            </fieldset>
+              </ToggleGroupItem>
+            </ToggleGroup>
           </div>
           <div className="relative min-h-0 flex-1">
             <Suspense
@@ -730,7 +728,7 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
                       <Separator className="mb-4" />
                       <Field>
                         <FieldLabel htmlFor="settings-new-keyword">Add Keyword</FieldLabel>
-                        <div className="flex gap-2">
+                        <ButtonGroup className="w-full">
                           <Input
                             id="settings-new-keyword"
                             className="h-9 flex-1"
@@ -752,7 +750,7 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
                           >
                             Add
                           </Button>
-                        </div>
+                        </ButtonGroup>
                       </Field>
 
                       {boldKeywords.length > 0 && (
@@ -764,9 +762,11 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
                               className="h-7 gap-1 pr-1 pl-2.5 text-xs"
                             >
                               <span>{kw}</span>
-                              <button
+                              <Button
                                 type="button"
-                                className="inline-flex size-5 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-background hover:text-foreground"
+                                variant="ghost"
+                                size="icon-xs"
+                                className="size-5 rounded-full text-muted-foreground hover:bg-background hover:text-foreground"
                                 aria-label={`Remove keyword ${kw}`}
                                 onClick={() =>
                                   updateSettings({
@@ -775,7 +775,7 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
                                 }
                               >
                                 <X className="size-3" />
-                              </button>
+                              </Button>
                             </Badge>
                           ))}
                         </div>

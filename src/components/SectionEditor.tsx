@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/accordion";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ButtonGroup } from "@/components/ui/button-group";
 import { Card, CardContent } from "@/components/ui/card";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -508,13 +509,13 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({ sections, onChange
                     </Badge>
                   </AccordionTrigger>
 
-                  <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
+                  <ButtonGroup aria-label={`${title} section actions`} className="shrink-0">
                     <Tooltip>
                       <TooltipTrigger
                         render={
                           <Button
                             type="button"
-                            variant="ghost"
+                            variant="outline"
                             size="icon-sm"
                             className="size-8 sm:size-7"
                             disabled={sectionIdx === 0}
@@ -533,7 +534,7 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({ sections, onChange
                         render={
                           <Button
                             type="button"
-                            variant="ghost"
+                            variant="outline"
                             size="icon-sm"
                             className="size-8 sm:size-7"
                             disabled={sectionIdx === entries.length - 1}
@@ -552,9 +553,9 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({ sections, onChange
                         render={
                           <Button
                             type="button"
-                            variant="ghost"
+                            variant="outline"
                             size="sm"
-                            className="h-8 min-w-8 gap-1 px-2 text-xs text-primary hover:text-primary"
+                            className="h-8 min-w-8 gap-1 px-2 text-xs text-primary hover:text-primary sm:h-7"
                             onClick={() => addEntry(key, items, entryType)}
                             aria-label={`Add entry to ${title}`}
                           >
@@ -571,7 +572,7 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({ sections, onChange
                         render={
                           <Button
                             type="button"
-                            variant="ghost"
+                            variant="outline"
                             size="icon-sm"
                             className="size-8 text-destructive hover:bg-destructive/10 hover:text-destructive sm:size-7"
                             onClick={() => deleteSection(key)}
@@ -583,7 +584,7 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({ sections, onChange
                       />
                       <TooltipContent>Delete section</TooltipContent>
                     </Tooltip>
-                  </div>
+                  </ButtonGroup>
                 </div>
 
                 <AccordionContent className="px-3 pt-0 pb-3">

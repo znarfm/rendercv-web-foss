@@ -35,6 +35,7 @@ import { useResumes } from "./hooks/useResumes";
 import { useCvRenderer } from "./hooks/useCvRenderer";
 import { useIsMobile } from "./hooks/use-mobile";
 import { Button } from "@/components/ui/button";
+import { ButtonGroup } from "@/components/ui/button-group";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
@@ -387,7 +388,7 @@ export default function App() {
         )}
 
         {pdfUrl && (
-          <div className="absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 touch-manipulation items-center gap-0.5 rounded-full border border-border bg-card/90 p-1 shadow-lg backdrop-blur sm:hidden">
+          <ButtonGroup className="absolute bottom-4 left-1/2 z-20 -translate-x-1/2 touch-manipulation rounded-full border border-border bg-card/90 p-1 shadow-lg backdrop-blur sm:hidden [&>[data-slot]]:rounded-full!">
             <Button
               variant="ghost"
               size="icon-sm"
@@ -415,7 +416,7 @@ export default function App() {
             >
               <Plus className="size-4" />
             </Button>
-          </div>
+          </ButtonGroup>
         )}
       </div>
     </div>
@@ -490,41 +491,43 @@ export default function App() {
 
               <Separator orientation="vertical" className="mx-0.5 h-4 sm:mx-1" />
 
-              <Tooltip>
-                <TooltipTrigger
-                  render={
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      aria-label="Undo"
-                      onClick={handleUndo}
-                      disabled={currentHistory.past.length === 0}
-                      className="size-9 text-muted-foreground hover:text-foreground sm:size-7"
-                    />
-                  }
-                >
-                  <Undo2 className="size-4" />
-                </TooltipTrigger>
-                <TooltipContent side="bottom">Undo</TooltipContent>
-              </Tooltip>
+              <ButtonGroup aria-label="History">
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label="Undo"
+                        onClick={handleUndo}
+                        disabled={currentHistory.past.length === 0}
+                        className="size-9 text-muted-foreground hover:text-foreground sm:size-7"
+                      />
+                    }
+                  >
+                    <Undo2 className="size-4" />
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom">Undo</TooltipContent>
+                </Tooltip>
 
-              <Tooltip>
-                <TooltipTrigger
-                  render={
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      aria-label="Redo"
-                      onClick={handleRedo}
-                      disabled={currentHistory.future.length === 0}
-                      className="size-9 text-muted-foreground hover:text-foreground sm:size-7"
-                    />
-                  }
-                >
-                  <Redo2 className="size-4" />
-                </TooltipTrigger>
-                <TooltipContent side="bottom">Redo</TooltipContent>
-              </Tooltip>
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label="Redo"
+                        onClick={handleRedo}
+                        disabled={currentHistory.future.length === 0}
+                        className="size-9 text-muted-foreground hover:text-foreground sm:size-7"
+                      />
+                    }
+                  >
+                    <Redo2 className="size-4" />
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom">Redo</TooltipContent>
+                </Tooltip>
+              </ButtonGroup>
             </div>
 
             {/* Right tools: YAML toggle, Zoom, Exports, Theme Toggle */}
@@ -545,12 +548,12 @@ export default function App() {
               <Separator orientation="vertical" className="hidden h-4 sm:block" />
 
               {/* Zoom Controls */}
-              <div className="hidden items-center gap-0.5 sm:flex">
+              <ButtonGroup aria-label="Zoom controls" className="hidden sm:flex">
                 <Tooltip>
                   <TooltipTrigger
                     render={
                       <Button
-                        variant="ghost"
+                        variant="outline"
                         size="icon-xs"
                         aria-label="Zoom Out"
                         onClick={zoomOut}
@@ -567,7 +570,7 @@ export default function App() {
                   <TooltipTrigger
                     render={
                       <Button
-                        variant="ghost"
+                        variant="outline"
                         size="xs"
                         aria-label="Fit width"
                         onClick={resetZoom}
@@ -584,7 +587,7 @@ export default function App() {
                   <TooltipTrigger
                     render={
                       <Button
-                        variant="ghost"
+                        variant="outline"
                         size="icon-xs"
                         aria-label="Zoom In"
                         onClick={zoomIn}
@@ -596,113 +599,116 @@ export default function App() {
                   </TooltipTrigger>
                   <TooltipContent side="bottom">Zoom in</TooltipContent>
                 </Tooltip>
-              </div>
+              </ButtonGroup>
 
               <Separator orientation="vertical" className="hidden h-4 sm:block" />
 
-              {/* Export Controls: Quick PDF download + Export menu */}
+              {/* Export Controls: Split PDF download + Export menu */}
               <div className="flex items-center gap-1 sm:gap-1.5">
-                <DropdownMenu>
-                  <DropdownMenuTrigger
-                    render={
-                      <Button
-                        variant="outline"
-                        size="xs"
-                        className="hidden gap-1 text-[11px] font-semibold sm:inline-flex"
-                      />
-                    }
-                  >
-                    Export
-                    <ChevronDown className="size-3" />
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-auto min-w-44">
-                    <DropdownMenuItem onClick={handleDownloadPdf} disabled={!pdfUrl}>
-                      <Download className="size-3.5" />
-                      Download PDF
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={handleDownloadYaml} disabled={!activeResume}>
-                      <Download className="size-3.5" />
-                      Download YAML
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={handleDownloadTypst} disabled={!typstSource}>
-                      <Download className="size-3.5" />
-                      Download Typst (.typ)
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={handleDownloadHtml} disabled={!htmlSource}>
-                      <Download className="size-3.5" />
-                      Download HTML (.html)
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={handleDownloadMarkdown} disabled={!markdownSource}>
-                      <Download className="size-3.5" />
-                      Download Markdown (.md)
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      onClick={() => void handleDownloadPng()}
-                      disabled={!pdfUrl || exportingPng}
+                <ButtonGroup aria-label="Export">
+                  <Tooltip>
+                    <TooltipTrigger
+                      render={
+                        <Button
+                          variant="outline"
+                          size="icon-sm"
+                          aria-label="Download PDF"
+                          onClick={handleDownloadPdf}
+                          disabled={!pdfUrl}
+                          className="size-9 bg-secondary/60 sm:h-7 sm:w-auto sm:gap-1 sm:px-2.5 sm:text-xs sm:font-semibold"
+                        />
+                      }
                     >
-                      <Download className="size-3.5" />
-                      {exportingPng ? "Exporting PNG..." : "Download PNG"}
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
+                      <Download className="size-4 sm:size-3.5" />
+                      <span className="hidden sm:inline">PDF</span>
+                    </TooltipTrigger>
+                    <TooltipContent side="bottom">Download PDF</TooltipContent>
+                  </Tooltip>
 
-                <Tooltip>
-                  <TooltipTrigger
-                    render={
-                      <Button
-                        variant="outline"
-                        size="icon-sm"
-                        aria-label="Download PDF"
-                        onClick={handleDownloadPdf}
-                        disabled={!pdfUrl}
-                        className="size-9 bg-secondary/60 sm:size-7"
-                      />
-                    }
-                  >
-                    <Download className="size-4" />
-                  </TooltipTrigger>
-                  <TooltipContent side="bottom">Download PDF</TooltipContent>
-                </Tooltip>
-
-                <DropdownMenu>
-                  <DropdownMenuTrigger
-                    render={
-                      <Button
-                        variant="outline"
-                        size="icon-sm"
-                        aria-label="More exports"
-                        className="size-9 bg-secondary/60 sm:hidden"
-                      />
-                    }
-                  >
-                    <MoreVertical className="size-4" />
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-auto min-w-44">
-                    <DropdownMenuItem onClick={handleDownloadYaml} disabled={!activeResume}>
-                      <Download className="size-3.5" />
-                      Download YAML
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={handleDownloadTypst} disabled={!typstSource}>
-                      <Download className="size-3.5" />
-                      Download Typst (.typ)
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={handleDownloadHtml} disabled={!htmlSource}>
-                      <Download className="size-3.5" />
-                      Download HTML (.html)
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={handleDownloadMarkdown} disabled={!markdownSource}>
-                      <Download className="size-3.5" />
-                      Download Markdown (.md)
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      onClick={() => void handleDownloadPng()}
-                      disabled={!pdfUrl || exportingPng}
+                  <DropdownMenu>
+                    <DropdownMenuTrigger
+                      render={
+                        <Button
+                          variant="outline"
+                          size="icon-sm"
+                          aria-label="More export options"
+                          className="hidden size-7 bg-secondary/60 sm:inline-flex"
+                        />
+                      }
                     >
-                      <Download className="size-3.5" />
-                      {exportingPng ? "Exporting PNG..." : "Download PNG"}
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
+                      <ChevronDown className="size-3.5" />
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-auto min-w-44">
+                      <DropdownMenuItem onClick={handleDownloadPdf} disabled={!pdfUrl}>
+                        <Download className="size-3.5" />
+                        Download PDF
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={handleDownloadYaml} disabled={!activeResume}>
+                        <Download className="size-3.5" />
+                        Download YAML
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={handleDownloadTypst} disabled={!typstSource}>
+                        <Download className="size-3.5" />
+                        Download Typst (.typ)
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={handleDownloadHtml} disabled={!htmlSource}>
+                        <Download className="size-3.5" />
+                        Download HTML (.html)
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={handleDownloadMarkdown} disabled={!markdownSource}>
+                        <Download className="size-3.5" />
+                        Download Markdown (.md)
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        onClick={() => void handleDownloadPng()}
+                        disabled={!pdfUrl || exportingPng}
+                      >
+                        <Download className="size-3.5" />
+                        {exportingPng ? "Exporting PNG..." : "Download PNG"}
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+
+                  <DropdownMenu>
+                    <DropdownMenuTrigger
+                      render={
+                        <Button
+                          variant="outline"
+                          size="icon-sm"
+                          aria-label="More exports"
+                          className="size-9 bg-secondary/60 sm:hidden"
+                        />
+                      }
+                    >
+                      <MoreVertical className="size-4" />
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-auto min-w-44">
+                      <DropdownMenuItem onClick={handleDownloadYaml} disabled={!activeResume}>
+                        <Download className="size-3.5" />
+                        Download YAML
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={handleDownloadTypst} disabled={!typstSource}>
+                        <Download className="size-3.5" />
+                        Download Typst (.typ)
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={handleDownloadHtml} disabled={!htmlSource}>
+                        <Download className="size-3.5" />
+                        Download HTML (.html)
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={handleDownloadMarkdown} disabled={!markdownSource}>
+                        <Download className="size-3.5" />
+                        Download Markdown (.md)
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        onClick={() => void handleDownloadPng()}
+                        disabled={!pdfUrl || exportingPng}
+                      >
+                        <Download className="size-3.5" />
+                        {exportingPng ? "Exporting PNG..." : "Download PNG"}
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </ButtonGroup>
 
                 <DropdownMenu>
                   <Tooltip>

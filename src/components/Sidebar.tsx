@@ -17,6 +17,7 @@ import type { ResumeRecord } from "../utils/cvStorage";
 import { Logo } from "./Logo";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { ButtonGroup } from "@/components/ui/button-group";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
@@ -203,40 +204,42 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         }}
                         className="h-7 bg-card px-2 text-xs"
                       />
-                      <Tooltip>
-                        <TooltipTrigger
-                          render={
-                            <Button
-                              variant="ghost"
-                              size="icon-xs"
-                              aria-label="Save rename"
-                              onMouseDown={(e) => e.preventDefault()}
-                              onClick={() => commitRename(cv.id)}
-                              className="size-8 text-primary hover:text-primary sm:size-6"
-                            />
-                          }
-                        >
-                          <Check className="size-3.5" />
-                        </TooltipTrigger>
-                        <TooltipContent side="top">Save</TooltipContent>
-                      </Tooltip>
-                      <Tooltip>
-                        <TooltipTrigger
-                          render={
-                            <Button
-                              variant="ghost"
-                              size="icon-xs"
-                              aria-label="Cancel rename"
-                              onMouseDown={(e) => e.preventDefault()}
-                              onClick={() => setRenamingId(null)}
-                              className="size-8 text-muted-foreground sm:size-6"
-                            />
-                          }
-                        >
-                          <X className="size-3.5" />
-                        </TooltipTrigger>
-                        <TooltipContent side="top">Cancel</TooltipContent>
-                      </Tooltip>
+                      <ButtonGroup aria-label="Rename actions">
+                        <Tooltip>
+                          <TooltipTrigger
+                            render={
+                              <Button
+                                variant="ghost"
+                                size="icon-xs"
+                                aria-label="Save rename"
+                                onMouseDown={(e) => e.preventDefault()}
+                                onClick={() => commitRename(cv.id)}
+                                className="size-8 text-primary hover:text-primary sm:size-6"
+                              />
+                            }
+                          >
+                            <Check className="size-3.5" />
+                          </TooltipTrigger>
+                          <TooltipContent side="top">Save</TooltipContent>
+                        </Tooltip>
+                        <Tooltip>
+                          <TooltipTrigger
+                            render={
+                              <Button
+                                variant="ghost"
+                                size="icon-xs"
+                                aria-label="Cancel rename"
+                                onMouseDown={(e) => e.preventDefault()}
+                                onClick={() => setRenamingId(null)}
+                                className="size-8 text-muted-foreground sm:size-6"
+                              />
+                            }
+                          >
+                            <X className="size-3.5" />
+                          </TooltipTrigger>
+                          <TooltipContent side="top">Cancel</TooltipContent>
+                        </Tooltip>
+                      </ButtonGroup>
                     </div>
                   ) : (
                     <>
