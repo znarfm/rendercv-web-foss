@@ -1,4 +1,4 @@
-import React, { useRef } from "react";
+import React, { useRef, useState } from "react";
 import { ImagePlus, Trash2, User } from "lucide-react";
 import { AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
@@ -31,6 +31,7 @@ export const PersonalInfoSection: React.FC<PersonalInfoSectionProps> = ({
   onUpdateCv,
 }) => {
   const photoInputRef = useRef<HTMLInputElement | null>(null);
+  const [isPhotoDragOver, setIsPhotoDragOver] = useState(false);
 
   return (
     <Card size="sm" className="gap-0 py-0 ring-border">
@@ -92,7 +93,31 @@ export const PersonalInfoSection: React.FC<PersonalInfoSectionProps> = ({
               onChange={(v) => onUpdateCv({ website: v })}
               placeholder="https://..."
             />
-            <Field>
+            <Field
+              className={`rounded-lg transition-shadow ${
+                isPhotoDragOver ? "bg-primary/5 ring-2 ring-primary/60 ring-offset-2" : ""
+              }`}
+              onDragOver={(e) => {
+                if (!onUploadPhoto || !e.dataTransfer.types.includes("Files")) return;
+                e.preventDefault();
+                e.dataTransfer.dropEffect = "copy";
+                if (!isPhotoDragOver) setIsPhotoDragOver(true);
+              }}
+              onDragLeave={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                  setIsPhotoDragOver(false);
+                }
+              }}
+              onDrop={(e) => {
+                if (!onUploadPhoto) return;
+                e.preventDefault();
+                setIsPhotoDragOver(false);
+                const file = e.dataTransfer.files?.[0];
+                if (file) {
+                  onUploadPhoto(file);
+                }
+              }}
+            >
               <FieldLabel htmlFor="cv-photo">Photo</FieldLabel>
               <input
                 ref={photoInputRef}

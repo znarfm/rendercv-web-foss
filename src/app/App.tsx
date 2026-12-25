@@ -1,5 +1,5 @@
-import { Suspense, lazy, useCallback, useMemo, useState } from "react";
-import { AlertCircle, Eye, FileEdit } from "lucide-react";
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { AlertCircle, Eye, FileEdit, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { Sidebar } from "@/features/resumes/components/Sidebar";
 import { VisualEditor } from "@/features/editor/components/VisualEditor";
@@ -15,7 +15,7 @@ import { useResumePhoto } from "@/features/resumes/hooks/useResumePhoto";
 import { useResumes } from "@/features/resumes/hooks/useResumes";
 import { useTheme } from "@/hooks/useTheme";
 import { useZoom } from "@/hooks/useZoom";
-import type { StoredPhoto } from "@/features/resumes/storage/photoStorage";
+import { saveResumePhoto, type StoredPhoto } from "@/features/resumes/storage/photoStorage";
 import {
   mergeSplitYaml,
   modelToYaml,
@@ -32,6 +32,7 @@ import {
   exportPng,
   exportTypst,
   exportYaml,
+  parseBackupZip,
 } from "@/features/export/exportResume";
 import { PreviewPane } from "./PreviewPane";
 import { useAppHotkeys } from "./useAppHotkeys";
@@ -43,12 +44,20 @@ const CommandPalette = lazy(() =>
 
 export default function App() {
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(() => {
-    return localStorage.getItem("rendercv_sidebar_collapsed") !== "true";
+    try {
+      return localStorage.getItem("rendercv_sidebar_collapsed") !== "true";
+    } catch {
+      return true;
+    }
   });
 
   const handleSidebarOpenChange = (open: boolean) => {
     setSidebarOpen(open);
-    localStorage.setItem("rendercv_sidebar_collapsed", String(!open));
+    try {
+      localStorage.setItem("rendercv_sidebar_collapsed", String(!open));
+    } catch {
+      // Ignore storage write errors in restricted browsing contexts.
+    }
   };
 
   return (
@@ -82,6 +91,7 @@ function AppShell() {
     selectResume,
     createResume,
     importResume,
+    importResumes,
     duplicateResume,
     renameResume,
     deleteResume,
@@ -144,6 +154,8 @@ function AppShell() {
     photoRef: activePhotoRef,
     uploadPhoto,
     removePhoto,
+    copyPhotoForResume,
+    reloadPhoto,
     deletePhotoForResume,
   } = useResumePhoto(activeResumeId, activeResume?.yaml, handlePhotoLoaded);
 
@@ -185,6 +197,126 @@ function AppShell() {
     toast.success(`Imported "${title}"`);
     if (isMobile) setOpenMobile(false);
   };
+
+  const handleImportZip = async (file: File) => {
+    try {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const parsed = await parseBackupZip(bytes);
+      if (parsed.length === 0) {
+        toast.error("No resumes found in ZIP archive");
+        return;
+      }
+      const createdIds = importResumes(parsed.map(({ title, yaml }) => ({ title, yaml })));
+      let restoredPhotos = 0;
+      const lastId = createdIds[createdIds.length - 1];
+      let lastHasPhoto = false;
+      await Promise.all(
+        parsed.map(async (entry, idx) => {
+          const targetId = createdIds[idx];
+          if (!targetId || !entry.photo) return;
+          try {
+            await saveResumePhoto(targetId, entry.photo);
+            restoredPhotos += 1;
+            if (targetId === lastId) {
+              lastHasPhoto = true;
+            }
+          } catch {
+            // Non-fatal: resume YAML is already imported.
+          }
+        }),
+      );
+      if (lastHasPhoto) {
+        reloadPhoto();
+      }
+      const photoSuffix =
+        restoredPhotos > 0 ? ` and ${restoredPhotos} photo${restoredPhotos === 1 ? "" : "s"}` : "";
+      toast.success(
+        `Imported ${parsed.length} resume${parsed.length === 1 ? "" : "s"}${photoSuffix}`,
+      );
+      if (isMobile) setOpenMobile(false);
+    } catch (err) {
+      toast.error("Failed to import ZIP archive", {
+        description: err instanceof Error ? err.message : String(err),
+      });
+    }
+  };
+
+  const handleDuplicateResume = (id: string) => {
+    const newId = duplicateResume(id);
+    if (newId) {
+      void copyPhotoForResume(id, newId);
+    }
+  };
+
+  const [isDraggingFile, setIsDraggingFile] = useState(false);
+  const dragDepthRef = useRef(0);
+  const handleImportResumeRef = useRef(handleImportResume);
+  const handleImportZipRef = useRef(handleImportZip);
+  useEffect(() => {
+    handleImportResumeRef.current = handleImportResume;
+    handleImportZipRef.current = handleImportZip;
+  });
+
+  useEffect(() => {
+    const hasFiles = (e: DragEvent) =>
+      Boolean(e.dataTransfer && Array.from(e.dataTransfer.types).includes("Files"));
+
+    const onDragEnter = (e: DragEvent) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      dragDepthRef.current += 1;
+      setIsDraggingFile(true);
+    };
+
+    const onDragOver = (e: DragEvent) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = "copy";
+    };
+
+    const onDragLeave = (e: DragEvent) => {
+      if (!hasFiles(e)) return;
+      dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
+      if (dragDepthRef.current === 0) {
+        setIsDraggingFile(false);
+      }
+    };
+
+    const onDrop = (e: DragEvent) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      dragDepthRef.current = 0;
+      setIsDraggingFile(false);
+      const file = e.dataTransfer?.files?.[0];
+      if (!file) return;
+      if (/\.zip$/i.test(file.name)) {
+        void handleImportZipRef.current(file);
+        return;
+      }
+      if (/\.(ya?ml)$/i.test(file.name)) {
+        const title = file.name.replace(/\.(ya?ml)$/i, "");
+        void file
+          .text()
+          .then((content) => handleImportResumeRef.current(title, content))
+          .catch((err: unknown) => {
+            toast.error("Failed to read YAML file", {
+              description: err instanceof Error ? err.message : String(err),
+            });
+          });
+      }
+    };
+
+    window.addEventListener("dragenter", onDragEnter);
+    window.addEventListener("dragover", onDragOver);
+    window.addEventListener("dragleave", onDragLeave);
+    window.addEventListener("drop", onDrop);
+    return () => {
+      window.removeEventListener("dragenter", onDragEnter);
+      window.removeEventListener("dragover", onDragOver);
+      window.removeEventListener("dragleave", onDragLeave);
+      window.removeEventListener("drop", onDrop);
+    };
+  }, []);
 
   const handleUploadPhoto = (file: File) => {
     void uploadPhoto(file, (filename, stored) => {
@@ -243,7 +375,9 @@ function AppShell() {
   const handleDownloadTypst = () => exportTypst(typstSource, activeResume?.title);
   const handleDownloadHtml = () => exportHtml(htmlSource, activeResume?.title);
   const handleDownloadMarkdown = () => exportMarkdown(markdownSource, activeResume?.title);
-  const handleDownloadAll = () => exportAllResumesZip(resumes);
+  const handleDownloadAll = () => {
+    void exportAllResumesZip(resumes);
+  };
 
   const handleDownloadPng = async () => {
     if (!pdfUrl || exportingPng) return;
@@ -320,6 +454,10 @@ function AppShell() {
       onZoomIn={zoomIn}
       onZoomOut={zoomOut}
       onResetZoom={resetZoom}
+      onOpenYaml={() => {
+        setViewMode("yaml");
+        if (isMobile) setMobileTab("editor");
+      }}
     />
   );
 
@@ -331,8 +469,9 @@ function AppShell() {
         onSelect={handleSelectResume}
         onCreateNew={handleCreateResume}
         onImportYaml={handleImportResume}
+        onImportZip={(file) => void handleImportZip(file)}
         onRename={renameResume}
-        onDuplicate={duplicateResume}
+        onDuplicate={handleDuplicateResume}
         onDelete={handleDeleteResume}
         onDownloadAll={handleDownloadAll}
       />
@@ -466,6 +605,18 @@ function AppShell() {
             onExportAll={handleDownloadAll}
           />
         </Suspense>
+      )}
+      {isDraggingFile && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-background/75 backdrop-blur-sm"
+        >
+          <div className="flex flex-col items-center gap-2 rounded-xl border-2 border-dashed border-primary bg-card px-8 py-6 text-center shadow-lg">
+            <Upload className="size-8 text-primary" />
+            <p className="text-sm font-semibold text-foreground">Drop YAML or ZIP to import</p>
+            <p className="text-xs text-muted-foreground">Supports .yaml, .yml, and backup .zip</p>
+          </div>
+        </div>
       )}
       <Toaster theme={themeMode} position="bottom-right" />
     </>

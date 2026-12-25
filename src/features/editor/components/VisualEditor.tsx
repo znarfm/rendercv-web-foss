@@ -1,4 +1,4 @@
-import React, { useState, Suspense, lazy } from "react";
+import React, { useEffect, useRef, useState, Suspense, lazy } from "react";
 import { Globe, Palette, Settings, User } from "lucide-react";
 
 import type {
@@ -77,7 +77,11 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
   onChange,
   onTabYamlError,
 }) => {
-  const [yamlDraft, setYamlDraft] = useState<{ key: string; value: string } | null>(null);
+  const [yamlDraft, setYamlDraft] = useState<{
+    key: string;
+    value: string;
+    baseSerialized: string;
+  } | null>(null);
   const [yamlScope, setYamlScope] = useState<"section" | "full">("section");
   const [pendingDelete, setPendingDelete] = useState<
     | { kind: "social"; index: number; label: string }
@@ -96,28 +100,59 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
   };
 
   const draftKey = yamlScope === "full" ? `full:${viewMode}` : `${activeTab}:${viewMode}`;
-  const editorYaml =
-    yamlDraft?.key === draftKey
-      ? yamlDraft.value
-      : yamlScope === "full"
+  const serializedModelYaml =
+    viewMode === "yaml"
+      ? yamlScope === "full"
         ? modelToYaml(model)
-        : getTabYaml(model, activeTab);
+        : getTabYaml(model, activeTab)
+      : "";
+  const lastLocalErrorRef = useRef(false);
+  const lastSerializedRef = useRef(serializedModelYaml);
+
+  const isDraftStale =
+    yamlDraft !== null &&
+    yamlDraft.key === draftKey &&
+    yamlDraft.baseSerialized !== serializedModelYaml;
+  const editorYaml =
+    yamlDraft !== null && yamlDraft.key === draftKey && !isDraftStale
+      ? yamlDraft.value
+      : serializedModelYaml;
+
+  if (isDraftStale) {
+    setYamlDraft(null);
+  }
+
+  useEffect(() => {
+    if (lastSerializedRef.current !== serializedModelYaml) {
+      lastSerializedRef.current = serializedModelYaml;
+      if (lastLocalErrorRef.current) {
+        lastLocalErrorRef.current = false;
+        onTabYamlError?.(null);
+      }
+    }
+  }, [serializedModelYaml, onTabYamlError]);
 
   const handleYamlScopeChange = (nextScope: "section" | "full") => {
     if (nextScope === yamlScope) return;
     setYamlScope(nextScope);
     setYamlDraft(null);
+    lastLocalErrorRef.current = false;
     onTabYamlError?.(null);
   };
 
   const handleTabYamlChange = (value?: string) => {
     const val = value ?? "";
-    setYamlDraft({ key: draftKey, value: val });
     const { model: nextModel, error } =
       yamlScope === "full" ? yamlToModel(val) : updateModelFromTabYaml(model, activeTab, val);
     if (error) {
+      lastLocalErrorRef.current = true;
+      setYamlDraft({ key: draftKey, value: val, baseSerialized: serializedModelYaml });
       onTabYamlError?.(error);
     } else if (nextModel) {
+      lastLocalErrorRef.current = false;
+      const nextSerialized =
+        yamlScope === "full" ? modelToYaml(nextModel) : getTabYaml(nextModel, activeTab);
+      setYamlDraft({ key: draftKey, value: val, baseSerialized: nextSerialized });
       onTabYamlError?.(null);
       onChange(nextModel);
     }

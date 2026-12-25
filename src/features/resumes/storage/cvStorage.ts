@@ -91,9 +91,18 @@ export function saveStoredResumes(resumes: ResumeRecord[]): void {
 }
 
 export function getStoredActiveId(): string | null {
-  return localStorage.getItem(ACTIVE_ID_KEY);
+  try {
+    return localStorage.getItem(ACTIVE_ID_KEY);
+  } catch (e) {
+    console.error("Failed to read active resume id:", e);
+    return null;
+  }
 }
 
 export function setStoredActiveId(id: string): void {
-  localStorage.setItem(ACTIVE_ID_KEY, id);
+  try {
+    localStorage.setItem(ACTIVE_ID_KEY, id);
+  } catch (e) {
+    console.error("Failed to save active resume id:", e);
+  }
 }

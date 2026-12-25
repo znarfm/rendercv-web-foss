@@ -13,6 +13,7 @@ import {
   Check,
   X,
 } from "lucide-react";
+import { toast } from "sonner";
 import type { ResumeRecord } from "@/features/resumes/storage/cvStorage";
 import { Logo } from "@/components/Logo";
 import { cn } from "@/lib/utils";
@@ -66,6 +67,7 @@ interface SidebarProps {
   onSelect: (id: string) => void;
   onCreateNew: () => void;
   onImportYaml: (title: string, yaml: string) => void;
+  onImportZip?: (file: File) => void;
   onRename: (id: string, newTitle: string) => void;
   onDuplicate: (id: string) => void;
   onDelete: (id: string) => void;
@@ -78,6 +80,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onSelect,
   onCreateNew,
   onImportYaml,
+  onImportZip,
   onRename,
   onDuplicate,
   onDelete,
@@ -135,19 +138,34 @@ export const Sidebar: React.FC<SidebarProps> = ({
             Create new CV
           </Button>
 
-          {/* Action: Import YAML */}
+          {/* Action: Import YAML / ZIP */}
           <input
             ref={fileInputRef}
             type="file"
-            accept=".yaml,.yml"
+            accept=".yaml,.yml,.zip"
             className="hidden"
             onChange={(e) => {
               const file = e.target.files?.[0];
               if (!file) return;
-              const title = file.name.replace(/\.(ya?ml)$/i, "");
-              void file.text().then((content) => {
-                onImportYaml(title, content);
-              });
+              if (file.name.toLowerCase().endsWith(".zip")) {
+                if (onImportZip) {
+                  onImportZip(file);
+                } else {
+                  toast.error("ZIP import is not available");
+                }
+              } else {
+                const title = file.name.replace(/\.(ya?ml)$/i, "");
+                void file
+                  .text()
+                  .then((content) => {
+                    onImportYaml(title, content);
+                  })
+                  .catch((err) => {
+                    toast.error(`Failed to read "${file.name}"`, {
+                      description: err instanceof Error ? err.message : String(err),
+                    });
+                  });
+              }
               e.target.value = "";
             }}
           />
@@ -158,7 +176,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             className="w-full justify-start border border-dashed border-border text-xs text-muted-foreground hover:text-foreground"
           >
             <Upload className="size-3.5" />
-            Import YAML
+            Import YAML / ZIP
           </Button>
         </SidebarHeader>
 

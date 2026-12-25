@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import {
   ACCEPTED_PHOTO_TYPES,
   MAX_PHOTO_BYTES,
+  copyResumePhoto,
   deleteResumePhoto,
   loadResumePhoto,
   sanitizePhotoFilename,
@@ -26,8 +27,14 @@ export function useResumePhoto(
     photo: null,
     previewUrl: null,
   });
+  const [reloadNonce, setReloadNonce] = useState(0);
   const photoRef = useRef<StoredPhoto | null>(null);
   const previewUrlRef = useRef<string | null>(null);
+  const activeResumeIdRef = useRef(activeResumeId);
+
+  useEffect(() => {
+    activeResumeIdRef.current = activeResumeId;
+  }, [activeResumeId]);
 
   useEffect(() => {
     if (!activeYaml) return;
@@ -55,9 +62,9 @@ export function useResumePhoto(
     return () => {
       cancelled = true;
     };
-    // Intentionally keyed on activeResumeId so in-place form edits don't reload IndexedDB
+    // Intentionally keyed on activeResumeId (and reloadNonce) so in-place form edits don't reload IndexedDB
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeResumeId, onLoaded]);
+  }, [activeResumeId, reloadNonce, onLoaded]);
 
   useEffect(() => {
     return () => {
@@ -123,6 +130,18 @@ export function useResumePhoto(
     void deleteResumePhoto(id).catch(() => {});
   };
 
+  const copyPhotoForResume = async (fromId: string, toId: string): Promise<StoredPhoto | null> => {
+    const copied = await copyResumePhoto(fromId, toId);
+    if (copied && toId === activeResumeIdRef.current) {
+      setReloadNonce((n) => n + 1);
+    }
+    return copied;
+  };
+
+  const reloadPhoto = () => {
+    setReloadNonce((n) => n + 1);
+  };
+
   return {
     photo: state.resumeId === activeResumeId ? state.photo : null,
     previewUrl: state.resumeId === activeResumeId ? state.previewUrl : null,
@@ -130,5 +149,7 @@ export function useResumePhoto(
     uploadPhoto,
     removePhoto,
     deletePhotoForResume,
+    copyPhotoForResume,
+    reloadPhoto,
   };
 }

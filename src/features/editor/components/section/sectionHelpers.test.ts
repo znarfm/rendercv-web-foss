@@ -1,5 +1,16 @@
 import { describe, expect, it } from "vite-plus/test";
-import { getEntrySummary, getEntryTypeField, parseLines, strList } from "./sectionHelpers";
+import {
+  cloneEntry,
+  getEntrySummary,
+  getEntryTypeField,
+  parseLines,
+  remapOpenEntriesOnDuplicate,
+  remapOpenEntriesOnRemove,
+  remapOpenEntriesOnReorder,
+  renameRecordKey,
+  strList,
+  validateSectionRename,
+} from "./sectionHelpers";
 
 describe("sectionHelpers", () => {
   describe("parseLines", () => {
@@ -83,6 +94,82 @@ describe("sectionHelpers", () => {
     it("summarizes normal entries and handles non-object items", () => {
       expect(getEntrySummary("normal", { name: "Project" }, 0)).toBe("Project");
       expect(getEntrySummary("normal", null, 4)).toBe("Entry 5");
+    });
+  });
+
+  describe("validateSectionRename", () => {
+    it("rejects empty, reserved, and duplicate names", () => {
+      expect(validateSectionRename("   ", "experience", ["experience", "education"])).toBeTruthy();
+      expect(validateSectionRename("__proto__", "experience", ["experience"])).toBeTruthy();
+      expect(validateSectionRename("constructor", "experience", ["experience"])).toBeTruthy();
+      expect(validateSectionRename("prototype", "experience", ["experience"])).toBeTruthy();
+      expect(
+        validateSectionRename("education", "experience", ["experience", "education"]),
+      ).toBeTruthy();
+    });
+
+    it("allows renaming to current name or a new unique name", () => {
+      expect(validateSectionRename("experience", "experience", ["experience"])).toBeNull();
+      expect(
+        validateSectionRename("  work  ", "experience", ["experience", "education"]),
+      ).toBeNull();
+    });
+  });
+
+  describe("renameRecordKey", () => {
+    it("renames key in place while preserving order", () => {
+      const input = { a: 1, b: 2, c: 3 };
+      const next = renameRecordKey(input, "b", "beta");
+      expect(Object.keys(next)).toEqual(["a", "beta", "c"]);
+      expect(next).toEqual({ a: 1, beta: 2, c: 3 });
+    });
+
+    it("returns original record for no-op, missing, or unsafe keys", () => {
+      const input = { a: 1 };
+      expect(renameRecordKey(input, "a", "a")).toBe(input);
+      expect(renameRecordKey(input, "missing", "b")).toBe(input);
+      expect(renameRecordKey(input, "a", "__proto__")).toBe(input);
+    });
+  });
+
+  describe("cloneEntry", () => {
+    it("deep-clones nested objects and arrays", () => {
+      const original = { company: "Acme", highlights: ["Shipped v1"] };
+      const copy = cloneEntry(original);
+      copy.highlights.push("Shipped v2");
+      expect(original.highlights).toEqual(["Shipped v1"]);
+      expect(copy.highlights).toEqual(["Shipped v1", "Shipped v2"]);
+    });
+  });
+
+  describe("remapOpenEntriesOnReorder", () => {
+    it("tracks moved entry when dragging down", () => {
+      expect(remapOpenEntriesOnReorder(["0", "2"], 0, 2)).toEqual(["2", "1"]);
+      expect(remapOpenEntriesOnReorder(["1"], 0, 2)).toEqual(["0"]);
+      expect(remapOpenEntriesOnReorder(["3"], 0, 2)).toEqual(["3"]);
+    });
+
+    it("tracks moved entry when dragging up", () => {
+      expect(remapOpenEntriesOnReorder(["2", "0"], 2, 0)).toEqual(["0", "1"]);
+      expect(remapOpenEntriesOnReorder(["1"], 2, 0)).toEqual(["2"]);
+    });
+
+    it("no-ops when fromIndex equals toIndex", () => {
+      expect(remapOpenEntriesOnReorder(["0", "2"], 1, 1)).toEqual(["0", "2"]);
+    });
+  });
+
+  describe("remapOpenEntriesOnRemove", () => {
+    it("drops removed index and shifts subsequent indices down", () => {
+      expect(remapOpenEntriesOnRemove(["0", "1", "3"], 1)).toEqual(["0", "2"]);
+      expect(remapOpenEntriesOnRemove(["0", "2"], 0)).toEqual(["1"]);
+    });
+  });
+
+  describe("remapOpenEntriesOnDuplicate", () => {
+    it("shifts indices after source up and opens the duplicated entry", () => {
+      expect(remapOpenEntriesOnDuplicate(["0", "2"], 0)).toEqual(["0", "3", "1"]);
+      expect(remapOpenEntriesOnDuplicate(["2"], 0)).toEqual(["3", "1"]);
     });
   });
 });

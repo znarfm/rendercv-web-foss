@@ -15,6 +15,7 @@ interface PdfPreviewProps {
   zoom: number;
   fitWidth: boolean;
   onReleaseUrl?: (url: string) => void;
+  onPageCountChange?: (count: number) => void;
 }
 
 interface PdfPageInfo {
@@ -254,6 +255,7 @@ const PdfPreviewComponent: React.FC<PdfPreviewProps> = ({
   zoom,
   fitWidth,
   onReleaseUrl,
+  onPageCountChange,
 }) => {
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const [availableWidth, setAvailableWidth] = useState(0);
@@ -265,6 +267,11 @@ const PdfPreviewComponent: React.FC<PdfPreviewProps> = ({
   const loadedUrlRef = useRef<string | null>(null);
   const pendingUrlRef = useRef<string | null>(null);
   const pendingScrollRef = useRef<{ top: number; left: number } | null>(null);
+  const onPageCountChangeRef = useRef(onPageCountChange);
+
+  useEffect(() => {
+    onPageCountChangeRef.current = onPageCountChange;
+  }, [onPageCountChange]);
 
   useLayoutEffect(() => {
     const element = scrollRef.current;
@@ -331,12 +338,19 @@ const PdfPreviewComponent: React.FC<PdfPreviewProps> = ({
           : null;
 
         setLoaded({ url: pdfUrl, doc, pages, TextLayer: pdfjs.TextLayer });
+        onPageCountChangeRef.current?.(doc.numPages);
         if (previousUrl && previousUrl !== pdfUrl) {
           onReleaseUrl?.(previousUrl);
         }
       } catch (error: unknown) {
         if (cancelled) return;
         if (pendingUrlRef.current === pdfUrl) pendingUrlRef.current = null;
+        if (loadedUrlRef.current !== pdfUrl) {
+          onReleaseUrl?.(pdfUrl);
+        }
+        if (!activeDocRef.current) {
+          onPageCountChangeRef.current?.(0);
+        }
         setLoadError({
           url: pdfUrl,
           message: error instanceof Error ? error.message : "Failed to load PDF preview.",
@@ -373,6 +387,7 @@ const PdfPreviewComponent: React.FC<PdfPreviewProps> = ({
 
   useEffect(() => {
     return () => {
+      onPageCountChangeRef.current?.(0);
       const doc = activeDocRef.current;
       activeDocRef.current = null;
       if (doc) {
@@ -402,7 +417,7 @@ const PdfPreviewComponent: React.FC<PdfPreviewProps> = ({
         <div className="mx-auto flex min-w-max flex-col items-center gap-3 sm:gap-5">
           {pages.map((pageInfo, index) => (
             <PdfPageView
-              key={`${loaded.url}-${index}`}
+              key={index}
               pageInfo={pageInfo}
               pageNumber={index + 1}
               totalPages={pages.length}

@@ -376,6 +376,22 @@ function ensureTypstCompiler(): Promise<TypstCompiler> {
   return compilerPromise;
 }
 
+function disposeCompiler(compiler: TypstCompiler): void {
+  const disposable = compiler as TypstCompiler & {
+    dispose?: () => void;
+    free?: () => void;
+  };
+  try {
+    if (typeof disposable.dispose === "function") {
+      disposable.dispose();
+    } else if (typeof disposable.free === "function") {
+      disposable.free();
+    }
+  } catch {
+    // Ignore cleanup errors on superseded compiler instances.
+  }
+}
+
 async function ensureTypstFonts(
   typstSource: string,
   requestId: number,
@@ -392,14 +408,22 @@ async function ensureTypstFonts(
     loadedFontFamilies.add(family);
   }
 
-  compilerPromise = loadTypstCompiler().catch((err: unknown) => {
-    for (const family of missingFamilies) {
-      loadedFontFamilies.delete(family);
-    }
-    compilerPromise = null;
-    compilerInstance = currentCompiler;
-    throw err;
-  });
+  compilerPromise = loadTypstCompiler()
+    .then((nextCompiler) => {
+      if (nextCompiler !== currentCompiler) {
+        mountedPhotoPath = null;
+        disposeCompiler(currentCompiler);
+      }
+      return nextCompiler;
+    })
+    .catch((err: unknown) => {
+      for (const family of missingFamilies) {
+        loadedFontFamilies.delete(family);
+      }
+      compilerPromise = null;
+      compilerInstance = currentCompiler;
+      throw err;
+    });
   return compilerPromise;
 }
 

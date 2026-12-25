@@ -69,67 +69,88 @@ export async function saveResumePhoto(resumeId: string, photo: StoredPhoto): Pro
   const db = await openDb();
   if (!db) return;
 
-  await new Promise<void>((resolve, reject) => {
-    const tx = db.transaction(STORE_NAME, "readwrite");
-    const store = tx.objectStore(STORE_NAME);
-    store.put(
-      {
-        filename: photo.filename,
-        mimeType: photo.mimeType,
-        bytes: photo.bytes.slice(),
-      },
-      resumeId,
-    );
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error ?? new Error("Failed to save photo."));
-    tx.onabort = () => reject(tx.error ?? new Error("Photo save aborted."));
-  });
-  db.close();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, "readwrite");
+      const store = tx.objectStore(STORE_NAME);
+      store.put(
+        {
+          filename: photo.filename,
+          mimeType: photo.mimeType,
+          bytes: photo.bytes.slice(),
+        },
+        resumeId,
+      );
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error ?? new Error("Failed to save photo."));
+      tx.onabort = () => reject(tx.error ?? new Error("Photo save aborted."));
+    });
+  } finally {
+    db.close();
+  }
 }
 
 export async function loadResumePhoto(resumeId: string): Promise<StoredPhoto | null> {
   const db = await openDb();
   if (!db) return null;
 
-  const result = await new Promise<StoredPhoto | null>((resolve, reject) => {
-    const tx = db.transaction(STORE_NAME, "readonly");
-    const store = tx.objectStore(STORE_NAME);
-    const request = store.get(resumeId);
-    request.onsuccess = () => {
-      const value = request.result as
-        | { filename?: unknown; mimeType?: unknown; bytes?: unknown }
-        | undefined;
-      if (
-        value &&
-        typeof value.filename === "string" &&
-        typeof value.mimeType === "string" &&
-        value.bytes instanceof Uint8Array
-      ) {
-        resolve({
-          filename: value.filename,
-          mimeType: value.mimeType,
-          bytes: value.bytes,
-        });
-      } else {
-        resolve(null);
-      }
-    };
-    request.onerror = () => reject(request.error ?? new Error("Failed to load photo."));
-  });
-  db.close();
-  return result;
+  try {
+    return await new Promise<StoredPhoto | null>((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, "readonly");
+      const store = tx.objectStore(STORE_NAME);
+      const request = store.get(resumeId);
+      request.onsuccess = () => {
+        const value = request.result as
+          | { filename?: unknown; mimeType?: unknown; bytes?: unknown }
+          | undefined;
+        if (
+          value &&
+          typeof value.filename === "string" &&
+          typeof value.mimeType === "string" &&
+          value.bytes instanceof Uint8Array
+        ) {
+          resolve({
+            filename: value.filename,
+            mimeType: value.mimeType,
+            bytes: value.bytes,
+          });
+        } else {
+          resolve(null);
+        }
+      };
+      request.onerror = () => reject(request.error ?? new Error("Failed to load photo."));
+    });
+  } finally {
+    db.close();
+  }
 }
 
 export async function deleteResumePhoto(resumeId: string): Promise<void> {
   const db = await openDb();
   if (!db) return;
 
-  await new Promise<void>((resolve, reject) => {
-    const tx = db.transaction(STORE_NAME, "readwrite");
-    const store = tx.objectStore(STORE_NAME);
-    store.delete(resumeId);
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error ?? new Error("Failed to delete photo."));
-  });
-  db.close();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, "readwrite");
+      const store = tx.objectStore(STORE_NAME);
+      store.delete(resumeId);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error ?? new Error("Failed to delete photo."));
+      tx.onabort = () => reject(tx.error ?? new Error("Photo delete aborted."));
+    });
+  } finally {
+    db.close();
+  }
+}
+
+export async function copyResumePhoto(
+  fromResumeId: string,
+  toResumeId: string,
+): Promise<StoredPhoto | null> {
+  const photo = await loadResumePhoto(fromResumeId);
+  if (!photo) return null;
+  if (fromResumeId !== toResumeId) {
+    await saveResumePhoto(toResumeId, photo);
+  }
+  return photo;
 }

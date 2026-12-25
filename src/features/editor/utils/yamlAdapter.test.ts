@@ -279,3 +279,85 @@ describe("mergeSplitYaml", () => {
     });
   });
 });
+
+describe("yamlToModel validation and unknown top-level keys", () => {
+  it("returns clear errors for non-object cv", () => {
+    for (const value of ["null", "[]", '"str"', "123"]) {
+      const res = yamlToModel(`cv: ${value}\ndesign:\n  theme: classic\n`);
+      expect(res.model).toBeNull();
+      expect(res.error).toBe("'cv' section must be an object.");
+    }
+  });
+
+  it("returns clear errors for non-object design, locale, and settings", () => {
+    for (const key of ["design", "locale", "settings"] as const) {
+      for (const value of ["null", "[]", '"str"', "42"]) {
+        const res = yamlToModel(`cv:\n  name: Jane\n${key}: ${value}\n`);
+        expect(res.model).toBeNull();
+        expect(res.error).toBe(`'${key}' section must be an object.`);
+      }
+    }
+  });
+
+  it("round-trips unknown top-level keys such as $schema and custom keys", () => {
+    const input = `$schema: https://rendercv.com/schema.json
+custom_meta:
+  author: Jane
+cv:
+  name: Jane Doe
+design:
+  theme: classic
+`;
+    const parsed = yamlToModel(input);
+    expect(parsed.error).toBeNull();
+    expect(parsed.model?.$schema).toBe("https://rendercv.com/schema.json");
+    expect(parsed.model?.custom_meta).toEqual({ author: "Jane" });
+
+    const serialized = modelToYaml(parsed.model as RenderCVFormModel);
+    expect(serialized).toContain("$schema: https://rendercv.com/schema.json");
+    expect(serialized).toContain("custom_meta:");
+    expect(serialized).toContain("author: Jane");
+
+    const reparsed = yamlToModel(serialized);
+    expect(reparsed.error).toBeNull();
+    expect(reparsed.model?.$schema).toBe("https://rendercv.com/schema.json");
+    expect(reparsed.model?.custom_meta).toEqual({ author: "Jane" });
+  });
+});
+
+describe("updateModelFromTabYaml validation", () => {
+  it("returns clear errors for non-object section values", () => {
+    const { model } = yamlToModel(SAMPLE_YAML);
+    const base = model as RenderCVFormModel;
+
+    const cases = [
+      { tab: "CV", key: "cv", expected: "CV section must be an object." },
+      { tab: "Design", key: "design", expected: "Design section must be an object." },
+      { tab: "Locale", key: "locale", expected: "Locale section must be an object." },
+      { tab: "Settings", key: "settings", expected: "Settings section must be an object." },
+    ] as const;
+
+    for (const { tab, key, expected } of cases) {
+      for (const value of ["null", "[]", '"str"', "123"]) {
+        const res = updateModelFromTabYaml(base, tab, `${key}: ${value}\n`);
+        expect(res.model).toBeNull();
+        expect(res.error).toBe(expected);
+      }
+    }
+  });
+
+  it("clears locale and settings when given empty objects", () => {
+    const { model } = yamlToModel(
+      `${SAMPLE_YAML}locale:\n  language: french\nsettings:\n  current_date: 2025-01-01\n`,
+    );
+    const base = model as RenderCVFormModel;
+
+    const localeRes = updateModelFromTabYaml(base, "Locale", "locale: {}\n");
+    expect(localeRes.error).toBeNull();
+    expect(localeRes.model).not.toHaveProperty("locale");
+
+    const settingsRes = updateModelFromTabYaml(base, "Settings", "settings: {}\n");
+    expect(settingsRes.error).toBeNull();
+    expect(settingsRes.model).not.toHaveProperty("settings");
+  });
+});
