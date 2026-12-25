@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef } from "react";
+import { Suspense, lazy, useState, useEffect, useMemo, useRef } from "react";
 import { formatForDisplay, useHotkey, useHotkeys } from "@tanstack/react-hotkeys";
 import { toast } from "sonner";
 import {
@@ -25,10 +25,13 @@ import {
   Image,
   Search,
 } from "lucide-react";
-import { CommandPalette } from "./components/CommandPalette";
 import { Sidebar } from "./components/Sidebar";
 import { VisualEditor } from "./components/VisualEditor";
 import { PdfPreview } from "./components/PdfPreview";
+
+const CommandPalette = lazy(() =>
+  import("./components/CommandPalette").then((m) => ({ default: m.CommandPalette })),
+);
 import {
   yamlToModel,
   modelToYaml,
@@ -378,6 +381,11 @@ export default function App() {
     preventDefault: true,
   });
 
+  useHotkey("Mod+\\", toggleSidebar, {
+    ignoreInputs: false,
+    preventDefault: true,
+  });
+
   useHotkeys(
     [
       {
@@ -394,6 +402,11 @@ export default function App() {
         hotkey: "Mod+Y",
         callback: handleRedo,
         options: { enabled: currentHistory.future.length > 0, preventDefault: true },
+      },
+      {
+        hotkey: "Mod+Shift+Y",
+        callback: () => setViewMode((prev) => (prev === "yaml" ? "form" : "yaml")),
+        options: { preventDefault: true },
       },
       {
         hotkey: "Mod+=",
@@ -446,6 +459,18 @@ export default function App() {
     downloadUrl(pdfUrl, filename);
     toast.success(`Exported ${filename}`);
   };
+
+  useHotkey(
+    "Mod+S",
+    () => {
+      if (pdfUrl) handleDownloadPdf();
+    },
+    {
+      ignoreInputs: false,
+      preventDefault: true,
+      enabled: Boolean(pdfUrl),
+    },
+  );
 
   const handleDownloadYaml = () => {
     if (!activeResume) return;
@@ -718,7 +743,10 @@ export default function App() {
                 >
                   <PanelLeft className="size-4" />
                 </TooltipTrigger>
-                <TooltipContent side="bottom">{sidebarToggleLabel}</TooltipContent>
+                <TooltipContent side="bottom" className="gap-2">
+                  <span>{sidebarToggleLabel}</span>
+                  <Kbd>{formatForDisplay("Mod+\\")}</Kbd>
+                </TooltipContent>
               </Tooltip>
 
               <Separator orientation="vertical" className="mx-0.5 h-4 sm:mx-1" />
@@ -891,7 +919,10 @@ export default function App() {
                       <Download className="size-4 sm:size-3.5" />
                       <span className="hidden sm:inline">PDF</span>
                     </TooltipTrigger>
-                    <TooltipContent side="bottom">Download PDF</TooltipContent>
+                    <TooltipContent side="bottom" className="gap-2">
+                      <span>Download PDF</span>
+                      <Kbd>{formatForDisplay("Mod+S")}</Kbd>
+                    </TooltipContent>
                   </Tooltip>
 
                   <DropdownMenu>
@@ -1086,47 +1117,51 @@ export default function App() {
           )}
         </div>
       </div>
-      <CommandPalette
-        open={commandOpen}
-        onOpenChange={setCommandOpen}
-        resumes={resumes}
-        activeResumeId={activeResumeId}
-        sectionKeys={Object.keys(formModel?.cv.sections ?? {})}
-        currentCvTheme={
-          typeof formModel?.design?.theme === "string" ? formModel.design.theme : "classic"
-        }
-        themeMode={themeMode}
-        viewMode={viewMode}
-        canUndo={currentHistory.past.length > 0}
-        canRedo={currentHistory.future.length > 0}
-        canExportPdf={Boolean(pdfUrl)}
-        canExportTypst={Boolean(typstSource)}
-        canExportHtml={Boolean(htmlSource)}
-        canExportMarkdown={Boolean(markdownSource)}
-        onSelectTab={(tab) => {
-          setActiveTab(tab);
-          if (isMobile) setMobileTab("editor");
-        }}
-        onSelectSection={handleSelectSection}
-        onSelectCvTheme={handleSelectCvTheme}
-        onSelectResume={handleSelectResume}
-        onCreateResume={handleCreateResume}
-        onToggleViewMode={() => setViewMode((prev) => (prev === "yaml" ? "form" : "yaml"))}
-        onToggleSidebar={toggleSidebar}
-        onUndo={handleUndo}
-        onRedo={handleRedo}
-        onZoomIn={zoomIn}
-        onZoomOut={zoomOut}
-        onResetZoom={resetZoom}
-        onSetThemeMode={setThemeMode}
-        onExportPdf={handleDownloadPdf}
-        onExportYaml={handleDownloadYaml}
-        onExportTypst={handleDownloadTypst}
-        onExportHtml={handleDownloadHtml}
-        onExportMarkdown={handleDownloadMarkdown}
-        onExportPng={() => void handleDownloadPng()}
-        onExportAll={handleDownloadAll}
-      />
+      {commandOpen && (
+        <Suspense fallback={null}>
+          <CommandPalette
+            open={commandOpen}
+            onOpenChange={setCommandOpen}
+            resumes={resumes}
+            activeResumeId={activeResumeId}
+            sectionKeys={Object.keys(formModel?.cv.sections ?? {})}
+            currentCvTheme={
+              typeof formModel?.design?.theme === "string" ? formModel.design.theme : "classic"
+            }
+            themeMode={themeMode}
+            viewMode={viewMode}
+            canUndo={currentHistory.past.length > 0}
+            canRedo={currentHistory.future.length > 0}
+            canExportPdf={Boolean(pdfUrl)}
+            canExportTypst={Boolean(typstSource)}
+            canExportHtml={Boolean(htmlSource)}
+            canExportMarkdown={Boolean(markdownSource)}
+            onSelectTab={(tab) => {
+              setActiveTab(tab);
+              if (isMobile) setMobileTab("editor");
+            }}
+            onSelectSection={handleSelectSection}
+            onSelectCvTheme={handleSelectCvTheme}
+            onSelectResume={handleSelectResume}
+            onCreateResume={handleCreateResume}
+            onToggleViewMode={() => setViewMode((prev) => (prev === "yaml" ? "form" : "yaml"))}
+            onToggleSidebar={toggleSidebar}
+            onUndo={handleUndo}
+            onRedo={handleRedo}
+            onZoomIn={zoomIn}
+            onZoomOut={zoomOut}
+            onResetZoom={resetZoom}
+            onSetThemeMode={setThemeMode}
+            onExportPdf={handleDownloadPdf}
+            onExportYaml={handleDownloadYaml}
+            onExportTypst={handleDownloadTypst}
+            onExportHtml={handleDownloadHtml}
+            onExportMarkdown={handleDownloadMarkdown}
+            onExportPng={() => void handleDownloadPng()}
+            onExportAll={handleDownloadAll}
+          />
+        </Suspense>
+      )}
       <Toaster theme={themeMode} position="bottom-right" />
     </TooltipProvider>
   );

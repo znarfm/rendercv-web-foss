@@ -21,8 +21,11 @@ import type { RenderCVFormModel, RenderCVSocial, EditorTab } from "../utils/yaml
 import { getTabYaml, modelToYaml, updateModelFromTabYaml, yamlToModel } from "../utils/yamlAdapter";
 import { SOCIAL_PLATFORM_OPTIONS, LANGUAGE_OPTIONS, MONTH_NAMES } from "../config/options";
 import { ACCEPTED_PHOTO_TYPES, type StoredPhoto } from "../utils/photoStorage";
-import { DesignEditor } from "./design/DesignEditor";
 import { SectionEditor } from "./SectionEditor";
+
+const DesignEditor = lazy(() =>
+  import("./design/DesignEditor").then((m) => ({ default: m.DesignEditor })),
+);
 import {
   Accordion,
   AccordionContent,
@@ -689,7 +692,16 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
             </TabsContent>
 
             <TabsContent value="Design">
-              <DesignEditor model={model} onChange={onChange} />
+              <Suspense
+                fallback={
+                  <div className="flex items-center justify-center gap-2 py-12 text-sm text-muted-foreground">
+                    <Spinner />
+                    <span>Loading design editor...</span>
+                  </div>
+                }
+              >
+                <DesignEditor model={model} onChange={onChange} />
+              </Suspense>
             </TabsContent>
 
             <TabsContent value="Locale" className="flex flex-col gap-4">
