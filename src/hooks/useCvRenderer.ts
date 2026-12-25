@@ -11,6 +11,8 @@ const RENDER_DEBOUNCE_MS = 400;
 export function useCvRenderer() {
   const [pdfUrl, setPdfUrl] = useState<string | null>(null);
   const [typstSource, setTypstSource] = useState<string | null>(null);
+  const [markdownSource, setMarkdownSource] = useState<string | null>(null);
+  const [htmlSource, setHtmlSource] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [lastRendered, setLastRendered] = useState<Date | null>(null);
@@ -57,13 +59,20 @@ export function useCvRenderer() {
 
     let superseded = false;
     try {
-      const { blob, typstSource: nextTypst } = await renderCvToPdf(yamlContent);
+      const {
+        blob,
+        typstSource: nextTypst,
+        markdownSource: nextMarkdown,
+        htmlSource: nextHtml,
+      } = await renderCvToPdf(yamlContent);
       if (!mountedRef.current) return;
 
       const nextUrl = URL.createObjectURL(blob);
       activeUrlsRef.current.add(nextUrl);
       setPdfUrl(nextUrl);
       setTypstSource(nextTypst);
+      setMarkdownSource(nextMarkdown);
+      setHtmlSource(nextHtml);
       setLastRendered(new Date());
     } catch (err: unknown) {
       if (err instanceof Error && err.name === "RenderSupersededError") {
@@ -102,6 +111,8 @@ export function useCvRenderer() {
   return {
     pdfUrl,
     typstSource,
+    markdownSource,
+    htmlSource,
     loading,
     error,
     lastRendered,
