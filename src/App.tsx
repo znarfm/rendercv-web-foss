@@ -22,6 +22,7 @@ import { PdfPreview } from "./components/PdfPreview";
 import {
   yamlToModel,
   modelToYaml,
+  mergeSplitYaml,
   type RenderCVFormModel,
   type EditorTab,
 } from "./utils/yamlAdapter";
@@ -139,6 +140,23 @@ export default function App() {
   };
 
   const handleImportResume = (title: string, yaml: string) => {
+    if (formModel) {
+      const result = mergeSplitYaml(formModel, yaml);
+      if (result.kind === "split") {
+        handleFormChange(result.model);
+        if (isMobile) {
+          setMobileSidebarOpen(false);
+        }
+        return;
+      }
+      if (result.kind === "error") {
+        setSyncWarning(result.error);
+        if (isMobile) {
+          setMobileSidebarOpen(false);
+        }
+        return;
+      }
+    }
     importResume(title, yaml);
     if (isMobile) {
       setMobileSidebarOpen(false);
@@ -414,7 +432,7 @@ export default function App() {
             activeId={activeResumeId}
             onSelect={handleSelectResume}
             onCreateNew={createResume}
-            onImportYaml={importResume}
+            onImportYaml={handleImportResume}
             onRename={renameResume}
             onDuplicate={duplicateResume}
             onDelete={deleteResume}

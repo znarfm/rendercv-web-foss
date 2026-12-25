@@ -52,6 +52,19 @@ export interface RenderCVFormModel {
 
 export type EditorTab = "CV" | "Design" | "Locale" | "Settings";
 
+export type SplitYamlKey = "design" | "locale" | "settings";
+
+const SPLIT_YAML_KEYS: readonly SplitYamlKey[] = ["design", "locale", "settings"];
+
+export type MergeSplitYamlResult =
+  | { kind: "full" }
+  | { kind: "split"; model: RenderCVFormModel; appliedKeys: SplitYamlKey[] }
+  | { kind: "error"; error: string };
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
 const MULTI_VALUE_CV_FIELDS = ["email", "phone", "website"] as const;
 
 function normalizeMultiValueField(value: unknown): string | string[] | undefined {
@@ -224,4 +237,75 @@ export function updateModelFromTabYaml(
     const msg = err instanceof Error ? err.message : String(err);
     return { model: null, error: `${tab} YAML error: ${msg}` };
   }
+}
+
+export function mergeSplitYaml(model: RenderCVFormModel, yamlStr: string): MergeSplitYamlResult {
+  let raw: unknown;
+  try {
+    raw = yaml.load(yamlStr);
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err);
+    return { kind: "error", error: `YAML syntax error: ${msg}` };
+  }
+
+  if (!isPlainObject(raw)) {
+    return {
+      kind: "error",
+      error: "YAML must be an object with 'cv' or one of: design, locale, settings.",
+    };
+  }
+
+  if ("cv" in raw) {
+    return { kind: "full" };
+  }
+
+  const keys = Object.keys(raw);
+  if (keys.length === 0) {
+    return {
+      kind: "error",
+      error: "YAML missing 'cv' or any of: design, locale, settings.",
+    };
+  }
+
+  const unsupported = keys.filter((key) => !SPLIT_YAML_KEYS.includes(key as SplitYamlKey));
+  if (unsupported.length > 0) {
+    return {
+      kind: "error",
+      error: `Unsupported top-level key(s): ${unsupported.join(", ")}. Expected 'cv' or design/locale/settings.`,
+    };
+  }
+
+  const appliedKeys = SPLIT_YAML_KEYS.filter((key) => key in raw);
+  const nextModel: RenderCVFormModel = { ...model };
+
+  for (const key of appliedKeys) {
+    const section = raw[key];
+    if (!isPlainObject(section)) {
+      return { kind: "error", error: `'${key}' section must be an object.` };
+    }
+
+    if (key === "design") {
+      nextModel.design = {
+        ...section,
+        theme:
+          typeof section.theme === "string" && section.theme.trim()
+            ? section.theme
+            : model.design?.theme || "classic",
+      };
+    } else if (key === "locale") {
+      if (Object.keys(section).length > 0) {
+        nextModel.locale = { language: "english", ...section };
+      } else {
+        delete nextModel.locale;
+      }
+    } else if (key === "settings") {
+      if (Object.keys(section).length > 0) {
+        nextModel.settings = { ...section };
+      } else {
+        delete nextModel.settings;
+      }
+    }
+  }
+
+  return { kind: "split", model: nextModel, appliedKeys };
 }
