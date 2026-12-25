@@ -11,14 +11,14 @@ export const TypographySection: React.FC<DesignSectionProps> = ({ design, defaul
   const typo = design.typography || {};
 
   return (
-    <AccordionItem value="typography" className="border-b-0 px-4">
-      <AccordionTrigger className="py-3 text-xs font-semibold uppercase tracking-wider text-foreground hover:no-underline">
+    <AccordionItem value="typography" className="border-b-0">
+      <AccordionTrigger className="px-4 py-3 text-xs font-semibold tracking-wider text-foreground uppercase hover:no-underline">
         <span className="flex items-center gap-2">
-          <Type className="size-3.5 text-muted-foreground" />
+          <Type className="size-3.5 text-tab-design" />
           Typography
         </span>
       </AccordionTrigger>
-      <AccordionContent className="pb-4">
+      <AccordionContent className="px-4 pt-0 pb-4">
         <div className="flex flex-col">
           <SettingRow label="Line Spacing">
             <DimensionInput

@@ -84,13 +84,16 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({
     <TooltipProvider delay={300}>
       <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 pb-6">
         <Card size="sm">
-          <CardContent className="flex flex-col gap-2">
-            <div className="flex flex-wrap items-center justify-between gap-2">
+          <CardContent className="flex flex-col gap-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
               <div className="flex items-center gap-2">
-                <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                <span className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
                   Theme
                 </span>
-                <Badge variant="secondary" className="text-[11px] font-medium">
+                <Badge
+                  variant="outline"
+                  className="border-tab-design-border bg-tab-design-subtle text-[11px] font-medium text-tab-design tabular-nums"
+                >
                   {currentThemeIdx + 1} / {THEME_OPTIONS.length}
                 </Badge>
                 <Tooltip>
@@ -103,7 +106,7 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({
                         aria-label="Reset to theme defaults"
                         disabled={!hasOverrides}
                         onClick={handleResetDesign}
-                        className="text-muted-foreground hover:text-foreground"
+                        className="text-muted-foreground hover:bg-tab-design-subtle hover:text-tab-design"
                       />
                     }
                   >
@@ -161,7 +164,9 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({
               </ButtonGroup>
             </div>
             {currentThemeOption?.description && (
-              <p className="text-xs text-muted-foreground">{currentThemeOption.description}</p>
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                {currentThemeOption.description}
+              </p>
             )}
           </CardContent>
         </Card>

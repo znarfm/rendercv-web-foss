@@ -15,16 +15,16 @@ import {
 import type { DesignSectionProps } from "@/features/design/designPatch";
 
 export const HeaderSection: React.FC<DesignSectionProps> = ({ design, defaults, onPatch }) => (
-  <AccordionItem value="header" className="border-b-0 px-4">
-    <AccordionTrigger className="py-3 text-xs font-semibold uppercase tracking-wider text-foreground hover:no-underline">
+  <AccordionItem value="header" className="border-b-0">
+    <AccordionTrigger className="px-4 py-3 text-xs font-semibold tracking-wider text-foreground uppercase hover:no-underline">
       <span className="flex items-center gap-2">
-        <LayoutTemplate className="size-3.5 text-muted-foreground" />
+        <LayoutTemplate className="size-3.5 text-tab-design" />
         Header &amp; Connections
       </span>
     </AccordionTrigger>
-    <AccordionContent className="pb-4">
+    <AccordionContent className="px-4 pt-0 pb-4">
       <div className="flex flex-col gap-4">
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col">
           <SettingRow label="Alignment">
             <ToggleGroup
               variant="outline"
@@ -77,7 +77,7 @@ export const HeaderSection: React.FC<DesignSectionProps> = ({ design, defaults, 
             </ToggleGroup>
           </SettingRow>
 
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
             <StackedDimension
               label="Photo Width"
               value={design.header?.photo_width || defaults.header.photo_width}

@@ -66,7 +66,7 @@ export const LocaleTab: React.FC<LocaleTabProps> = ({
         <AccordionItem value="language" className="not-last:border-b-0">
           <AccordionTrigger className="px-4 py-3 text-sm font-semibold hover:no-underline">
             <span className="flex items-center gap-2">
-              <Globe className="size-4 text-muted-foreground" />
+              <Globe className="size-4 text-tab-locale" />
               Language
             </span>
           </AccordionTrigger>
@@ -101,13 +101,13 @@ export const LocaleTab: React.FC<LocaleTabProps> = ({
         <AccordionItem value="terms" className="not-last:border-b-0">
           <AccordionTrigger className="px-4 py-3 text-sm font-semibold hover:no-underline">
             <span className="flex items-center gap-2">
-              <BookOpen className="size-4 text-muted-foreground" />
+              <BookOpen className="size-4 text-tab-locale" />
               Terms
             </span>
           </AccordionTrigger>
           <AccordionContent className="px-4 pt-0 pb-4">
             <Separator className="mb-4" />
-            <div className="flex flex-col gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <TextField
                 id="locale-last-updated"
                 label="Last Updated"
@@ -120,34 +120,30 @@ export const LocaleTab: React.FC<LocaleTabProps> = ({
                 value={str(locale.present, "present")}
                 onChange={(v) => onUpdate({ present: v })}
               />
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <TextField
-                  id="locale-month"
-                  label="Month (singular)"
-                  value={str(locale.month, "month")}
-                  onChange={(v) => onUpdate({ month: v })}
-                />
-                <TextField
-                  id="locale-months"
-                  label="Months (plural)"
-                  value={str(locale.months, "months")}
-                  onChange={(v) => onUpdate({ months: v })}
-                />
-              </div>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <TextField
-                  id="locale-year"
-                  label="Year (singular)"
-                  value={str(locale.year, "year")}
-                  onChange={(v) => onUpdate({ year: v })}
-                />
-                <TextField
-                  id="locale-years"
-                  label="Years (plural)"
-                  value={str(locale.years, "years")}
-                  onChange={(v) => onUpdate({ years: v })}
-                />
-              </div>
+              <TextField
+                id="locale-month"
+                label="Month (singular)"
+                value={str(locale.month, "month")}
+                onChange={(v) => onUpdate({ month: v })}
+              />
+              <TextField
+                id="locale-months"
+                label="Months (plural)"
+                value={str(locale.months, "months")}
+                onChange={(v) => onUpdate({ months: v })}
+              />
+              <TextField
+                id="locale-year"
+                label="Year (singular)"
+                value={str(locale.year, "year")}
+                onChange={(v) => onUpdate({ year: v })}
+              />
+              <TextField
+                id="locale-years"
+                label="Years (plural)"
+                value={str(locale.years, "years")}
+                onChange={(v) => onUpdate({ years: v })}
+              />
             </div>
           </AccordionContent>
         </AccordionItem>
@@ -157,7 +153,7 @@ export const LocaleTab: React.FC<LocaleTabProps> = ({
         <AccordionItem value="phrases" className="not-last:border-b-0">
           <AccordionTrigger className="px-4 py-3 text-sm font-semibold hover:no-underline">
             <span className="flex items-center gap-2">
-              <Quote className="size-4 text-muted-foreground" />
+              <Quote className="size-4 text-tab-locale" />
               Phrases
             </span>
           </AccordionTrigger>
@@ -190,7 +186,7 @@ export const LocaleTab: React.FC<LocaleTabProps> = ({
         <AccordionItem value="months" className="not-last:border-b-0">
           <AccordionTrigger className="px-4 py-3 text-sm font-semibold hover:no-underline">
             <span className="flex items-center gap-2">
-              <Calendar className="size-4 text-muted-foreground" />
+              <Calendar className="size-4 text-tab-locale" />
               Month Abbreviations
             </span>
           </AccordionTrigger>
