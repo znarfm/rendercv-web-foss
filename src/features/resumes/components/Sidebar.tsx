@@ -122,12 +122,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
   return (
     <>
       <ShadcnSidebar collapsible="offcanvas" className="select-none">
-        <SidebarHeader className="gap-2.5 px-3 pt-4 pb-2">
+        <SidebarHeader className="gap-2 px-3 pt-0 pb-2">
           {/* Brand Header */}
-          <div className="mb-2 flex items-center gap-2 px-1">
-            <Logo className="size-6 shrink-0 text-foreground" />
-            <span className="text-base font-bold tracking-tight text-foreground">RenderCV</span>
-            <Badge variant="secondary" className="px-1.5 text-[11px]">
+          <div className="flex h-12 items-center gap-2 px-1">
+            <Logo className="size-5 shrink-0 text-foreground" />
+            <span className="text-base font-semibold tracking-tight text-foreground">RenderCV</span>
+            <Badge
+              variant="secondary"
+              className="h-5 px-1.5 text-[11px] font-medium text-muted-foreground"
+            >
               OSS
             </Badge>
           </div>
@@ -182,7 +185,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
         <SidebarContent>
           <SidebarGroup className="px-3">
-            <SidebarGroupLabel className="px-1.5 text-[11px] font-semibold tracking-wide uppercase">
+            <SidebarGroupLabel className="h-7 px-1.5 text-[11px] font-semibold tracking-wide text-muted-foreground">
               CVs
             </SidebarGroupLabel>
             <SidebarGroupContent>
@@ -285,7 +288,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                                       showOnHover={!isActive}
                                       aria-label={`Options for ${cv.title || "Untitled Resume"}`}
                                       className={cn(
-                                        "top-1/2 right-1 size-8 -translate-y-1/2 sm:size-6",
+                                        "top-1/2 right-1 size-8 -translate-y-1/2 peer-data-[size=default]/menu-button:top-1/2 sm:size-6",
                                         isActive
                                           ? "opacity-100"
                                           : "opacity-100 sm:opacity-60 sm:group-hover/menu-item:opacity-100 sm:focus-visible:opacity-100",
@@ -329,8 +332,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
         <SidebarSeparator className="mx-3" />
 
-        <SidebarFooter className="px-3 pb-4">
-          <SidebarMenu className="gap-1">
+        <SidebarFooter className="p-3">
+          <SidebarMenu className="gap-0.5">
             <SidebarMenuItem>
               <SidebarMenuButton
                 size="sm"
