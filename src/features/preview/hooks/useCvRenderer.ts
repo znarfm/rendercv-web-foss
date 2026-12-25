@@ -2,9 +2,7 @@ import { useState, useRef, useCallback, useEffect } from "react";
 import {
   renderCvToPdf,
   prewarmRenderer,
-  onRenderProgress,
   type RenderPhotoAsset,
-  type RenderProgress,
 } from "@/features/preview/services/cvRenderer";
 
 const RENDER_DEBOUNCE_MS = 400;
@@ -17,7 +15,6 @@ export function useCvRenderer() {
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [lastRendered, setLastRendered] = useState<Date | null>(null);
-  const [progress, setProgress] = useState<RenderProgress | null>(null);
 
   const activeUrlsRef = useRef<Set<string>>(new Set());
   const debounceRef = useRef<number | null>(null);
@@ -32,16 +29,10 @@ export function useCvRenderer() {
   useEffect(() => {
     mountedRef.current = true;
     const activeUrls = activeUrlsRef.current;
-    const unsubscribe = onRenderProgress((nextProgress) => {
-      if (mountedRef.current) {
-        setProgress(nextProgress);
-      }
-    });
     prewarmRenderer();
 
     return () => {
       mountedRef.current = false;
-      unsubscribe();
       if (debounceRef.current !== null) {
         window.clearTimeout(debounceRef.current);
         debounceRef.current = null;
@@ -120,7 +111,6 @@ export function useCvRenderer() {
     loading,
     error,
     lastRendered,
-    progress,
     scheduleRender,
     releasePdfUrl,
   };
