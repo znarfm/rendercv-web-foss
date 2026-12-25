@@ -23,6 +23,9 @@ export const THEME_OPTIONS: SelectOption[] = [
   },
   { value: "sb2nov", label: "Sb2nov", description: "Compact single-page tech resume format" },
   { value: "moderncv", label: "ModernCV", description: "Popular LaTeX-inspired layout" },
+  { value: "ember", label: "Ember", description: "Warm editorial layout with accent highlights" },
+  { value: "ink", label: "Ink", description: "Crisp monochrome typographic design" },
+  { value: "opal", label: "Opal", description: "Refined modern layout with subtle styling" },
 ];
 
 export const SOCIAL_PLATFORM_OPTIONS: SelectOption[] = [
