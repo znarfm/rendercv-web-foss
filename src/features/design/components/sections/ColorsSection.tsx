@@ -5,14 +5,14 @@ import { ColorPickerField } from "@/features/design/components/ColorPickerField"
 import type { DesignSectionProps } from "@/features/design/designPatch";
 
 export const ColorsSection: React.FC<DesignSectionProps> = ({ design, defaults, onPatch }) => (
-  <AccordionItem value="colors" className="border-b-0 px-4">
-    <AccordionTrigger className="py-3 text-xs font-semibold uppercase tracking-wider text-foreground hover:no-underline">
+  <AccordionItem value="colors" className="border-b-0">
+    <AccordionTrigger className="px-4 py-3 text-xs font-semibold tracking-wider text-foreground uppercase hover:no-underline">
       <span className="flex items-center gap-2">
-        <Palette className="size-3.5 text-muted-foreground" />
+        <Palette className="size-3.5 text-tab-design" />
         Colors
       </span>
     </AccordionTrigger>
-    <AccordionContent className="pb-4">
+    <AccordionContent className="px-4 pt-0 pb-4">
       <div className="flex flex-col">
         <ColorPickerField
           label="Body"

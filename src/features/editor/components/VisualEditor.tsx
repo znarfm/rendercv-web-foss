@@ -37,8 +37,10 @@ import {
 } from "@/components/ui/alert-dialog";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Separator } from "@/components/ui/separator";
 import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { cn } from "@/lib/utils";
 
 const YamlEditor = lazy(() => import("./YamlEditor"));
 
@@ -47,6 +49,29 @@ const EDITOR_TAB_ICONS: Record<EditorTab, React.ReactNode> = {
   Design: <Palette className="size-3.5" />,
   Locale: <Globe className="size-3.5" />,
   Settings: <Settings className="size-3.5" />,
+};
+
+const EDITOR_TAB_STYLES: Record<EditorTab, { trigger: string; dot: string }> = {
+  CV: {
+    trigger:
+      "hover:[&_svg]:text-tab-cv data-active:border-tab-cv-border data-active:bg-tab-cv-subtle data-active:text-tab-cv dark:data-active:border-tab-cv-border dark:data-active:bg-tab-cv-subtle dark:data-active:text-tab-cv",
+    dot: "bg-tab-cv",
+  },
+  Design: {
+    trigger:
+      "hover:[&_svg]:text-tab-design data-active:border-tab-design-border data-active:bg-tab-design-subtle data-active:text-tab-design dark:data-active:border-tab-design-border dark:data-active:bg-tab-design-subtle dark:data-active:text-tab-design",
+    dot: "bg-tab-design",
+  },
+  Locale: {
+    trigger:
+      "hover:[&_svg]:text-tab-locale data-active:border-tab-locale-border data-active:bg-tab-locale-subtle data-active:text-tab-locale dark:data-active:border-tab-locale-border dark:data-active:bg-tab-locale-subtle dark:data-active:text-tab-locale",
+    dot: "bg-tab-locale",
+  },
+  Settings: {
+    trigger:
+      "hover:[&_svg]:text-tab-settings data-active:border-tab-settings-border data-active:bg-tab-settings-subtle data-active:text-tab-settings dark:data-active:border-tab-settings-border dark:data-active:bg-tab-settings-subtle dark:data-active:text-tab-settings",
+    dot: "bg-tab-settings",
+  },
 };
 
 const EDITOR_TABS: readonly EditorTab[] = ["CV", "Design", "Locale", "Settings"];
@@ -264,12 +289,15 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
     >
       {/* Sub Tabs Navigation (CV | Design | Locale | Settings) */}
       <div className="shrink-0 border-b border-border bg-background px-3 py-2 sm:px-6 sm:py-2.5">
-        <TabsList className="h-9 w-full pointer-coarse:h-11! sm:w-fit">
+        <TabsList className="h-9 w-full border border-border/60 bg-muted/60 pointer-coarse:h-11! sm:w-fit">
           {EDITOR_TABS.map((tab) => (
             <TabsTrigger
               key={tab}
               value={tab}
-              className="min-h-8 gap-1.5 px-2 text-xs sm:px-4 sm:text-sm"
+              className={cn(
+                "min-h-8 gap-1.5 px-2 text-xs text-muted-foreground transition-colors group-data-[variant=default]/tabs-list:data-active:shadow-none sm:px-3.5 sm:text-sm [&_svg]:transition-colors",
+                EDITOR_TAB_STYLES[tab].trigger,
+              )}
             >
               {EDITOR_TAB_ICONS[tab]}
               {tab}
@@ -281,8 +309,19 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
       {viewMode === "yaml" ? (
         <div className="flex min-h-0 flex-1 flex-col">
           <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border bg-muted/40 px-3 py-1.5 sm:px-6">
-            <span className="truncate text-xs text-muted-foreground">
-              {yamlScope === "full" ? "Full document YAML" : `${activeTab} section YAML`}
+            <span className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "size-2 shrink-0 rounded-full",
+                  yamlScope === "full"
+                    ? "bg-muted-foreground/50"
+                    : EDITOR_TAB_STYLES[activeTab].dot,
+                )}
+              />
+              <span className="truncate">
+                {yamlScope === "full" ? "Full document YAML" : `${activeTab} section YAML`}
+              </span>
             </span>
             <ToggleGroup
               variant="outline"
@@ -341,7 +380,7 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
           onViewportScroll={handleViewportScroll}
         >
           <div className="mx-auto w-full max-w-2xl px-3 py-4 sm:px-6 sm:py-6">
-            <TabsContent value="CV" className="flex flex-col gap-4">
+            <TabsContent value="CV" className="flex flex-col gap-6">
               <Accordion
                 multiple
                 {...(accordionState && updateAccordionState
@@ -380,28 +419,36 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
                 />
               </Accordion>
 
-              <SectionEditor
-                sections={model.cv.sections || {}}
-                onChange={(nextSections) => updateCv({ sections: nextSections })}
-                {...(accordionState && updateAccordionState
-                  ? {
-                      openSections: accordionState.cvSectionsOpen,
-                      onOpenSectionsChange: (updater) =>
-                        updateAccordionState((prev) => ({
-                          ...prev,
-                          cvSectionsOpen: updater(
-                            prev.cvSectionsOpen ?? Object.keys(model.cv.sections || {}),
-                          ),
-                        })),
-                      openEntries: accordionState.cvEntriesOpen,
-                      onOpenEntriesChange: (updater) =>
-                        updateAccordionState((prev) => ({
-                          ...prev,
-                          cvEntriesOpen: updater(prev.cvEntriesOpen),
-                        })),
-                    }
-                  : {})}
-              />
+              <div className="flex flex-col gap-3">
+                <div className="flex items-center gap-3">
+                  <span className="shrink-0 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+                    Sections
+                  </span>
+                  <Separator className="flex-1" />
+                </div>
+                <SectionEditor
+                  sections={model.cv.sections || {}}
+                  onChange={(nextSections) => updateCv({ sections: nextSections })}
+                  {...(accordionState && updateAccordionState
+                    ? {
+                        openSections: accordionState.cvSectionsOpen,
+                        onOpenSectionsChange: (updater) =>
+                          updateAccordionState((prev) => ({
+                            ...prev,
+                            cvSectionsOpen: updater(
+                              prev.cvSectionsOpen ?? Object.keys(model.cv.sections || {}),
+                            ),
+                          })),
+                        openEntries: accordionState.cvEntriesOpen,
+                        onOpenEntriesChange: (updater) =>
+                          updateAccordionState((prev) => ({
+                            ...prev,
+                            cvEntriesOpen: updater(prev.cvEntriesOpen),
+                          })),
+                      }
+                    : {})}
+                />
+              </div>
             </TabsContent>
 
             <TabsContent value="Design">

@@ -55,13 +55,13 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
         <AccordionItem value="general" className="not-last:border-b-0">
           <AccordionTrigger className="px-4 py-3 text-sm font-semibold hover:no-underline">
             <span className="flex items-center gap-2">
-              <SlidersHorizontal className="size-4 text-muted-foreground" />
+              <SlidersHorizontal className="size-4 text-tab-settings" />
               General Settings
             </span>
           </AccordionTrigger>
           <AccordionContent className="px-4 pt-0 pb-4">
             <Separator className="mb-4" />
-            <div className="flex flex-col gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <TextField
                 id="settings-current-date"
                 label="Current Date"
@@ -85,8 +85,16 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
         <AccordionItem value="keywords" className="not-last:border-b-0">
           <AccordionTrigger className="px-4 py-3 text-sm font-semibold hover:no-underline">
             <span className="flex items-center gap-2">
-              <Bold className="size-4 text-muted-foreground" />
+              <Bold className="size-4 text-tab-settings" />
               Bold Keywords
+              {boldKeywords.length > 0 && (
+                <Badge
+                  variant="outline"
+                  className="h-5 border-tab-settings-border bg-tab-settings-subtle px-1.5 text-[11px] font-medium text-tab-settings tabular-nums"
+                >
+                  {boldKeywords.length}
+                </Badge>
+              )}
             </span>
           </AccordionTrigger>
           <AccordionContent className="px-4 pt-0 pb-4">
@@ -123,15 +131,15 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
                 {boldKeywords.map((kw, i) => (
                   <Badge
                     key={`${kw}-${i}`}
-                    variant="secondary"
-                    className="h-7 gap-1 pr-1 pl-2.5 text-xs"
+                    variant="outline"
+                    className="h-7 gap-1 border-tab-settings-border bg-tab-settings-subtle pr-1 pl-2.5 text-xs font-medium text-tab-settings"
                   >
                     <span>{kw}</span>
                     <Button
                       type="button"
                       variant="ghost"
                       size="icon-xs"
-                      className="size-5 rounded-full text-muted-foreground hover:bg-background hover:text-foreground"
+                      className="size-5 rounded-full text-tab-settings hover:bg-background/80 hover:text-foreground"
                       aria-label={`Remove keyword ${kw}`}
                       onClick={() =>
                         onUpdate({

@@ -9,7 +9,7 @@ interface SettingRowProps {
 }
 
 export const SettingRow: React.FC<SettingRowProps> = ({ label, htmlFor, children }) => (
-  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-border py-2 last:border-b-0">
+  <div className="flex min-h-9 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border py-2.5 last:border-b-0">
     {htmlFor ? (
       <Label htmlFor={htmlFor} className="text-[13px] font-normal text-muted-foreground">
         {label}
@@ -28,14 +28,14 @@ interface StackedDimensionProps {
 }
 
 export const StackedDimension: React.FC<StackedDimensionProps> = ({ label, value, onChange }) => (
-  <div className="flex items-center justify-between gap-2 rounded-lg border border-border bg-muted/30 px-2.5 py-1.5">
+  <div className="flex min-w-0 items-center justify-between gap-2 rounded-lg border border-border bg-muted/30 px-2.5 py-1.5 transition-colors focus-within:border-tab-design-border">
     <span className="truncate text-xs text-muted-foreground">{label}</span>
     <DimensionInput label={label} value={value} onChange={onChange} />
   </div>
 );
 
 export const SubSectionHeading: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <h4 className="mb-1.5 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+  <h4 className="mb-2 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
     {children}
   </h4>
 );

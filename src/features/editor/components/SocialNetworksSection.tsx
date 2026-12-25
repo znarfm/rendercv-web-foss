@@ -32,9 +32,9 @@ export const SocialNetworksSection: React.FC<SocialNetworksSectionProps> = ({
 }) => (
   <Card size="sm" className="gap-0 py-0 ring-border">
     <AccordionItem value="social" className="not-last:border-b-0">
-      <div className="flex items-center gap-2 px-3 py-1.5 sm:px-4">
-        <AccordionTrigger className="min-w-0 flex-1 items-center gap-2 py-1.5 text-sm font-semibold hover:no-underline">
-          <Share2 className="size-4 shrink-0 text-muted-foreground" />
+      <div className="flex items-center gap-2 px-4 py-2">
+        <AccordionTrigger className="min-w-0 flex-1 items-center gap-2 py-1 text-sm font-semibold hover:no-underline">
+          <Share2 className="size-4 shrink-0 text-tab-cv" />
           <span className="truncate">Social Networks</span>
           <Badge variant="outline" className="text-[11px] font-normal tabular-nums">
             {socialNetworks.length}
@@ -44,7 +44,7 @@ export const SocialNetworksSection: React.FC<SocialNetworksSectionProps> = ({
           type="button"
           variant="ghost"
           size="sm"
-          className="h-8 shrink-0 gap-1 px-2 text-xs text-primary hover:text-primary"
+          className="h-8 shrink-0 gap-1 px-2 text-xs text-tab-cv hover:bg-tab-cv-subtle hover:text-tab-cv"
           onClick={onAdd}
           aria-label="Add social network"
         >
@@ -53,7 +53,7 @@ export const SocialNetworksSection: React.FC<SocialNetworksSectionProps> = ({
         </Button>
       </div>
       <AccordionContent className="px-4 pt-0 pb-4">
-        <Separator className="mb-3" />
+        <Separator className="mb-4" />
         {socialNetworks.length === 0 ? (
           <p className="text-xs text-muted-foreground">No social networks added.</p>
         ) : (

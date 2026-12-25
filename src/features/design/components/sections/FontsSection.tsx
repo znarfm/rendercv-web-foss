@@ -17,14 +17,14 @@ export const FontsSection: React.FC<DesignSectionProps> = ({ design, defaults, o
   const typo = design.typography || {};
 
   return (
-    <AccordionItem value="fonts" className="border-b-0 px-4">
-      <AccordionTrigger className="py-3 text-xs font-semibold uppercase tracking-wider text-foreground hover:no-underline">
+    <AccordionItem value="fonts" className="border-b-0">
+      <AccordionTrigger className="px-4 py-3 text-xs font-semibold tracking-wider text-foreground uppercase hover:no-underline">
         <span className="flex items-center gap-2">
-          <ALargeSmall className="size-3.5 text-muted-foreground" />
+          <ALargeSmall className="size-3.5 text-tab-design" />
           Fonts &amp; Text Style
         </span>
       </AccordionTrigger>
-      <AccordionContent className="pb-4">
+      <AccordionContent className="px-4 pt-0 pb-4">
         <div className="flex flex-col gap-4">
           <div>
             <SubSectionHeading>Font Family</SubSectionHeading>

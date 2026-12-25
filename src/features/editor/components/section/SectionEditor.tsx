@@ -455,7 +455,7 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
                           </Badge>
                           <Badge
                             variant="outline"
-                            className="shrink-0 text-[11px] font-normal tabular-nums"
+                            className="shrink-0 border-tab-cv-border bg-tab-cv-subtle text-[11px] font-medium text-tab-cv tabular-nums"
                           >
                             {items.length}
                           </Badge>
@@ -525,7 +525,7 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
                                   type="button"
                                   variant="outline"
                                   size="sm"
-                                  className="h-8 min-w-8 gap-1 px-2 text-xs text-primary hover:text-primary sm:h-7"
+                                  className="h-8 min-w-8 gap-1 px-2 text-xs text-tab-cv hover:bg-tab-cv-subtle hover:text-tab-cv sm:h-7"
                                   onClick={() => addEntry(key, items, entryType)}
                                   aria-label={`Add entry to ${title}`}
                                 >
@@ -835,11 +835,12 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
           </Select>
           <Button
             type="button"
-            className="h-9 shrink-0 gap-1.5"
+            variant="outline"
+            className="h-9 shrink-0 gap-1.5 border-tab-cv-border bg-tab-cv-subtle text-tab-cv hover:bg-tab-cv-subtle hover:text-tab-cv"
             onClick={addSection}
             disabled={!canAddSection}
           >
-            <Plus className="size-4" />
+            <Plus className="size-4 text-tab-cv" />
             Section
           </Button>
         </CardContent>

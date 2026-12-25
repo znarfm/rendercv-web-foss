@@ -38,7 +38,7 @@ export const PersonalInfoSection: React.FC<PersonalInfoSectionProps> = ({
       <AccordionItem value="personal" className="not-last:border-b-0">
         <AccordionTrigger className="px-4 py-3 text-sm font-semibold hover:no-underline">
           <span className="flex items-center gap-2">
-            <User className="size-4 text-muted-foreground" />
+            <User className="size-4 text-tab-cv" />
             Personal Information
           </span>
         </AccordionTrigger>

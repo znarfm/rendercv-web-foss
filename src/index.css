@@ -54,6 +54,20 @@
   --chart-4: #14b8a6;
   --chart-5: #f59e0b;
 
+  /* Editor tab wayfinding tokens (WCAG AA on light surfaces) */
+  --tab-cv: #2563eb;
+  --tab-cv-subtle: rgba(37, 99, 235, 0.1);
+  --tab-cv-border: rgba(37, 99, 235, 0.28);
+  --tab-design: #4f46e5;
+  --tab-design-subtle: rgba(79, 70, 229, 0.1);
+  --tab-design-border: rgba(79, 70, 229, 0.28);
+  --tab-locale: #0f766e;
+  --tab-locale-subtle: rgba(15, 118, 110, 0.1);
+  --tab-locale-border: rgba(15, 118, 110, 0.28);
+  --tab-settings: #b45309;
+  --tab-settings-subtle: rgba(180, 83, 9, 0.1);
+  --tab-settings-border: rgba(180, 83, 9, 0.28);
+
   /* Sidebar tokens */
   --sidebar: var(--bg-sidebar);
   --sidebar-foreground: var(--text-primary);
@@ -114,6 +128,20 @@
   --chart-4: #2dd4bf;
   --chart-5: #fbbf24;
 
+  /* Editor tab wayfinding tokens (WCAG AA on dark surfaces) */
+  --tab-cv: #38bdf8;
+  --tab-cv-subtle: rgba(56, 189, 248, 0.14);
+  --tab-cv-border: rgba(56, 189, 248, 0.3);
+  --tab-design: #a5b4fc;
+  --tab-design-subtle: rgba(165, 180, 252, 0.14);
+  --tab-design-border: rgba(165, 180, 252, 0.3);
+  --tab-locale: #2dd4bf;
+  --tab-locale-subtle: rgba(45, 212, 191, 0.14);
+  --tab-locale-border: rgba(45, 212, 191, 0.3);
+  --tab-settings: #fbbf24;
+  --tab-settings-subtle: rgba(251, 191, 36, 0.14);
+  --tab-settings-border: rgba(251, 191, 36, 0.3);
+
   /* Sidebar tokens */
   --sidebar: var(--bg-sidebar);
   --sidebar-foreground: var(--text-primary);
@@ -155,6 +183,18 @@
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
+  --color-tab-cv: var(--tab-cv);
+  --color-tab-cv-subtle: var(--tab-cv-subtle);
+  --color-tab-cv-border: var(--tab-cv-border);
+  --color-tab-design: var(--tab-design);
+  --color-tab-design-subtle: var(--tab-design-subtle);
+  --color-tab-design-border: var(--tab-design-border);
+  --color-tab-locale: var(--tab-locale);
+  --color-tab-locale-subtle: var(--tab-locale-subtle);
+  --color-tab-locale-border: var(--tab-locale-border);
+  --color-tab-settings: var(--tab-settings);
+  --color-tab-settings-subtle: var(--tab-settings-subtle);
+  --color-tab-settings-border: var(--tab-settings-border);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
