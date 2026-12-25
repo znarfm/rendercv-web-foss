@@ -24,6 +24,7 @@ export function crc32(data: Uint8Array): number {
 }
 
 const textEncoder = new TextEncoder();
+const textDecoder = new TextDecoder();
 
 const UTF8_FLAG = 0x0800;
 const ZIP_VERSION = 20;
@@ -115,4 +116,121 @@ export function createZipBlob(entries: ZipEntry[]): Blob {
       type: "application/zip",
     },
   );
+}
+
+function findEocdOffset(bytes: Uint8Array, view: DataView): number {
+  const minOffset = Math.max(0, bytes.length - 22 - 0xffff);
+  for (let i = bytes.length - 22; i >= minOffset; i -= 1) {
+    if (view.getUint32(i, true) === END_OF_CENTRAL_DIR_SIGNATURE) {
+      return i;
+    }
+  }
+  throw new Error("Invalid ZIP file: end of central directory not found.");
+}
+
+async function inflateRaw(data: Uint8Array): Promise<Uint8Array> {
+  if (typeof DecompressionStream === "undefined") {
+    throw new Error("Deflate decompression is not supported in this browser.");
+  }
+  const stream = new DecompressionStream("deflate-raw");
+  const writer = stream.writable.getWriter();
+  const payload = data.slice();
+  const writePromise = writer.write(payload).then(() => writer.close());
+  const reader = stream.readable.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    chunks.push(value);
+    total += value.byteLength;
+  }
+  await writePromise;
+
+  const out = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    out.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return out;
+}
+
+export async function readZipEntries(bytes: Uint8Array): Promise<ZipEntry[]> {
+  if (bytes.length < 22) {
+    throw new Error("Invalid ZIP file: archive is too short.");
+  }
+
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const eocdOffset = findEocdOffset(bytes, view);
+  const entryCount = view.getUint16(eocdOffset + 10, true);
+  const cdSize = view.getUint32(eocdOffset + 12, true);
+  const cdOffset = view.getUint32(eocdOffset + 16, true);
+
+  if (cdOffset + cdSize > eocdOffset) {
+    throw new Error("Invalid ZIP file: central directory exceeds archive bounds.");
+  }
+
+  const entries: ZipEntry[] = [];
+  let cursor = cdOffset;
+
+  for (let i = 0; i < entryCount; i += 1) {
+    if (cursor + 46 > eocdOffset || view.getUint32(cursor, true) !== CENTRAL_DIR_HEADER_SIGNATURE) {
+      throw new Error("Invalid ZIP file: corrupt central directory header.");
+    }
+
+    const method = view.getUint16(cursor + 10, true);
+    const expectedCrc = view.getUint32(cursor + 16, true);
+    const compSize = view.getUint32(cursor + 20, true);
+    const uncompSize = view.getUint32(cursor + 24, true);
+    const nameLen = view.getUint16(cursor + 28, true);
+    const extraLen = view.getUint16(cursor + 30, true);
+    const commentLen = view.getUint16(cursor + 32, true);
+    const localOffset = view.getUint32(cursor + 42, true);
+
+    if (cursor + 46 + nameLen + extraLen + commentLen > eocdOffset) {
+      throw new Error("Invalid ZIP file: central directory entry exceeds bounds.");
+    }
+
+    const name = textDecoder.decode(bytes.subarray(cursor + 46, cursor + 46 + nameLen));
+    cursor += 46 + nameLen + extraLen + commentLen;
+
+    if (
+      localOffset + 30 > bytes.length ||
+      view.getUint32(localOffset, true) !== LOCAL_FILE_HEADER_SIGNATURE
+    ) {
+      throw new Error(`Invalid ZIP file: corrupt local header for "${name}".`);
+    }
+
+    const localNameLen = view.getUint16(localOffset + 26, true);
+    const localExtraLen = view.getUint16(localOffset + 28, true);
+    const dataStart = localOffset + 30 + localNameLen + localExtraLen;
+    const dataEnd = dataStart + compSize;
+
+    if (dataEnd > bytes.length) {
+      throw new Error(`Invalid ZIP file: entry "${name}" exceeds archive bounds.`);
+    }
+
+    const compressed = bytes.subarray(dataStart, dataEnd);
+    let data: Uint8Array;
+    if (method === 0) {
+      data = compressed.slice();
+    } else if (method === 8) {
+      data = await inflateRaw(compressed);
+    } else {
+      throw new Error(`Unsupported ZIP compression method (${method}) for "${name}".`);
+    }
+
+    if (data.byteLength !== uncompSize) {
+      throw new Error(`Invalid ZIP file: size mismatch for "${name}".`);
+    }
+    if (crc32(data) !== expectedCrc) {
+      throw new Error(`Invalid ZIP file: CRC-32 mismatch for "${name}".`);
+    }
+
+    entries.push({ name, data });
+  }
+
+  return entries;
 }

@@ -1,10 +1,14 @@
-import { describe, it, expect } from "vite-plus/test";
+import { describe, it, expect, vi } from "vite-plus/test";
 import {
   type ResumeRecord,
   createResumeRecord,
   duplicateResumeRecord,
   renameResumeRecord,
   deleteResumeRecord,
+  loadStoredResumes,
+  saveStoredResumes,
+  getStoredActiveId,
+  setStoredActiveId,
 } from "./cvStorage";
 
 const SAMPLE_YAML_A = `cv:
@@ -74,5 +78,27 @@ describe("cvStorage seam", () => {
     expect(updated[0].title).toBe("My Resume");
     expect(updated[0].yaml).toBe(SAMPLE_YAML_B);
     expect(nextActiveId).toBe(updated[0].id);
+  });
+
+  it("guards localStorage errors on read and write", () => {
+    const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.stubGlobal("localStorage", {
+      getItem: () => {
+        throw new Error("blocked");
+      },
+      setItem: () => {
+        throw new Error("quota");
+      },
+    });
+
+    try {
+      expect(loadStoredResumes()).toEqual([]);
+      expect(() => saveStoredResumes([])).not.toThrow();
+      expect(getStoredActiveId()).toBeNull();
+      expect(() => setStoredActiveId("abc")).not.toThrow();
+    } finally {
+      vi.unstubAllGlobals();
+      errSpy.mockRestore();
+    }
   });
 });

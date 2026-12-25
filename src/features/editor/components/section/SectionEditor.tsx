@@ -1,5 +1,15 @@
-import React, { useState } from "react";
-import { ArrowDown, ArrowUp, GripVertical, Plus, Trash2 } from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
+import {
+  ArrowDown,
+  ArrowUp,
+  Check,
+  Copy,
+  GripVertical,
+  Pencil,
+  Plus,
+  Trash2,
+  X,
+} from "lucide-react";
 import {
   ENTRY_TYPE_OPTIONS,
   createDefaultEntry,
@@ -38,18 +48,34 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { EntryFields } from "./EntryFields";
-import { getEntrySummary } from "./sectionHelpers";
+import {
+  cloneEntry,
+  getEntrySummary,
+  remapOpenEntriesOnDuplicate,
+  remapOpenEntriesOnRemove,
+  remapOpenEntriesOnReorder,
+  renameRecordKey,
+  validateSectionRename,
+} from "./sectionHelpers";
 
 interface SectionEditorProps {
   sections: Record<string, unknown>;
   onChange: (next: Record<string, unknown>) => void;
 }
 
+type DragHandleTarget =
+  | { kind: "section"; index: number }
+  | { kind: "entry"; sectionKey: string; index: number }
+  | null;
+
 export const SectionEditor: React.FC<SectionEditorProps> = ({ sections, onChange }) => {
   const [newTitle, setNewTitle] = useState("");
   const [newType, setNewType] = useState<EntryType>("normal");
   const [openSections, setOpenSections] = useState<string[]>(() => Object.keys(sections));
   const [openEntries, setOpenEntries] = useState<Record<string, string[]>>({});
+  const [renamingKey, setRenamingKey] = useState<string | null>(null);
+  const [renameValue, setRenameValue] = useState("");
+  const [renameError, setRenameError] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<
     | { kind: "section"; key: string; title: string }
     | { kind: "entry"; key: string; items: unknown[]; idx: number; summary: string }
@@ -61,6 +87,14 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({ sections, onChange
   const [dragOverEntry, setDragOverEntry] = useState<{ sectionKey: string; index: number } | null>(
     null,
   );
+  const dragHandleTargetRef = useRef<DragHandleTarget>(null);
+  const renameInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (renamingKey !== null) {
+      renameInputRef.current?.focus();
+    }
+  }, [renamingKey]);
 
   const confirmDelete = () => {
     if (!pendingDelete) return;
@@ -83,6 +117,49 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({ sections, onChange
     delete next[key];
     onChange(next);
     setOpenSections((prev) => prev.filter((k) => k !== key));
+    setOpenEntries((prev) => {
+      if (!(key in prev)) return prev;
+      const copy = { ...prev };
+      delete copy[key];
+      return copy;
+    });
+    if (renamingKey === key) cancelRename();
+  };
+
+  const startRename = (key: string) => {
+    setRenamingKey(key);
+    setRenameValue(key);
+    setRenameError(null);
+  };
+
+  const cancelRename = () => {
+    setRenamingKey(null);
+    setRenameValue("");
+    setRenameError(null);
+  };
+
+  const commitRename = () => {
+    if (renamingKey === null) return;
+    const trimmed = renameValue.trim();
+    if (trimmed === renamingKey) {
+      cancelRename();
+      return;
+    }
+    const error = validateSectionRename(trimmed, renamingKey, Object.keys(sections));
+    if (error) {
+      setRenameError(error);
+      return;
+    }
+    onChange(renameRecordKey(sections, renamingKey, trimmed));
+    setOpenSections((prev) => prev.map((k) => (k === renamingKey ? trimmed : k)));
+    setOpenEntries((prev) => {
+      if (!(renamingKey in prev)) return prev;
+      const next = { ...prev };
+      next[trimmed] = next[renamingKey];
+      delete next[renamingKey];
+      return next;
+    });
+    cancelRename();
   };
 
   const moveSection = (index: number, delta: -1 | 1) => {
@@ -110,6 +187,24 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({ sections, onChange
     const [item] = reordered.splice(fromIndex, 1);
     reordered.splice(toIndex, 0, item);
     updateSection(key, reordered);
+    setOpenEntries((prev) => {
+      const current = prev[key] ?? items.map((_, i) => String(i));
+      return { ...prev, [key]: remapOpenEntriesOnReorder(current, fromIndex, toIndex) };
+    });
+  };
+
+  const moveEntry = (key: string, items: unknown[], index: number, delta: -1 | 1) => {
+    reorderEntry(key, items, index, index + delta);
+  };
+
+  const duplicateEntry = (key: string, items: unknown[], idx: number) => {
+    const next = [...items];
+    next.splice(idx + 1, 0, cloneEntry(items[idx]));
+    updateSection(key, next);
+    setOpenEntries((prev) => {
+      const current = prev[key] ?? items.map((_, i) => String(i));
+      return { ...prev, [key]: remapOpenEntriesOnDuplicate(current, idx) };
+    });
   };
 
   const addSection = () => {
@@ -139,11 +234,7 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({ sections, onChange
     setOpenEntries((prev) => {
       const current = prev[key];
       if (!current) return prev;
-      const next = current
-        .map(Number)
-        .filter((n) => n !== idx)
-        .map((n) => String(n > idx ? n - 1 : n));
-      return { ...prev, [key]: next };
+      return { ...prev, [key]: remapOpenEntriesOnRemove(current, idx) };
     });
   };
 
@@ -175,6 +266,7 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({ sections, onChange
           const entryType = detectEntryType(items);
           const sectionOpenEntries = openEntries[key] ?? items.map((_, i) => String(i));
           const title = formatSectionTitle(key);
+          const isRenaming = renamingKey === key;
 
           const isSectionDropTarget =
             dragSection !== null && dragOverSection === sectionIdx && dragSection !== sectionIdx;
@@ -186,7 +278,16 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({ sections, onChange
               size="sm"
               draggable
               onDragStart={(e) => {
-                if (dragEntry !== null) return;
+                const handle = dragHandleTargetRef.current;
+                if (
+                  dragEntry !== null ||
+                  !handle ||
+                  handle.kind !== "section" ||
+                  handle.index !== sectionIdx
+                ) {
+                  e.preventDefault();
+                  return;
+                }
                 e.dataTransfer.effectAllowed = "move";
                 e.dataTransfer.setData("text/plain", `section:${sectionIdx}`);
                 setDragSection(sectionIdx);
@@ -203,109 +304,195 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({ sections, onChange
                 if (dragSection === null) return;
                 e.preventDefault();
                 reorderSection(dragSection, sectionIdx);
+                dragHandleTargetRef.current = null;
                 setDragSection(null);
                 setDragOverSection(null);
               }}
               onDragEnd={() => {
+                dragHandleTargetRef.current = null;
                 setDragSection(null);
                 setDragOverSection(null);
+              }}
+              onPointerUp={() => {
+                dragHandleTargetRef.current = null;
               }}
               className={`gap-0 py-0 ring-border transition-shadow ${
                 isSectionDropTarget ? "ring-2 ring-primary/60" : ""
               } ${dragSection === sectionIdx ? "opacity-60" : ""}`}
             >
               <AccordionItem value={key} className="not-last:border-b-0">
-                <div className="flex items-center gap-1.5 px-3 py-1.5 sm:gap-2">
-                  <GripVertical
-                    aria-hidden="true"
-                    className="size-4 shrink-0 cursor-grab text-muted-foreground/60 active:cursor-grabbing"
-                  />
-                  <AccordionTrigger className="min-w-0 flex-1 items-center gap-2 py-1.5 hover:no-underline">
-                    <span className="truncate text-sm font-semibold text-foreground">{title}</span>
-                    <Badge variant="secondary" className="hidden font-normal sm:inline-flex">
-                      {entryType}
-                    </Badge>
-                    <Badge variant="outline" className="text-[11px] font-normal tabular-nums">
-                      {items.length}
-                    </Badge>
-                  </AccordionTrigger>
+                <div className="flex flex-col px-3 py-1.5">
+                  <div className="flex items-center gap-1.5 sm:gap-2">
+                    <span
+                      data-drag-handle="section"
+                      aria-hidden="true"
+                      onPointerDown={() => {
+                        dragHandleTargetRef.current = { kind: "section", index: sectionIdx };
+                      }}
+                      className="flex shrink-0 cursor-grab items-center text-muted-foreground/60 active:cursor-grabbing"
+                    >
+                      <GripVertical className="size-4" />
+                    </span>
 
-                  <ButtonGroup aria-label={`${title} section actions`} className="shrink-0">
-                    <Tooltip>
-                      <TooltipTrigger
-                        render={
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="icon-sm"
-                            className="size-8 sm:size-7"
-                            disabled={sectionIdx === 0}
-                            onClick={() => moveSection(sectionIdx, -1)}
-                            aria-label={`Move ${title} section up`}
-                          >
-                            <ArrowUp className="size-3.5 text-muted-foreground" />
-                          </Button>
-                        }
-                      />
-                      <TooltipContent>Move section up</TooltipContent>
-                    </Tooltip>
+                    {isRenaming ? (
+                      <div className="flex min-w-0 flex-1 items-center gap-1.5 py-0.5">
+                        <Input
+                          ref={renameInputRef}
+                          className="h-8 flex-1 text-sm"
+                          aria-label={`Rename ${title} section`}
+                          aria-invalid={Boolean(renameError)}
+                          value={renameValue}
+                          onChange={(e) => {
+                            setRenameValue(e.target.value);
+                            if (renameError) setRenameError(null);
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") {
+                              e.preventDefault();
+                              commitRename();
+                            } else if (e.key === "Escape") {
+                              e.preventDefault();
+                              cancelRename();
+                            }
+                          }}
+                        />
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="icon-sm"
+                          className="size-8 shrink-0 text-primary hover:text-primary sm:size-7"
+                          onClick={commitRename}
+                          aria-label="Save section name"
+                        >
+                          <Check className="size-3.5" />
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-sm"
+                          className="size-8 shrink-0 sm:size-7"
+                          onClick={cancelRename}
+                          aria-label="Cancel rename"
+                        >
+                          <X className="size-3.5" />
+                        </Button>
+                      </div>
+                    ) : (
+                      <>
+                        <AccordionTrigger className="min-w-0 flex-1 items-center gap-2 py-1.5 hover:no-underline">
+                          <span className="truncate text-sm font-semibold text-foreground">
+                            {title}
+                          </span>
+                          <Badge variant="secondary" className="hidden font-normal sm:inline-flex">
+                            {entryType}
+                          </Badge>
+                          <Badge variant="outline" className="text-[11px] font-normal tabular-nums">
+                            {items.length}
+                          </Badge>
+                        </AccordionTrigger>
 
-                    <Tooltip>
-                      <TooltipTrigger
-                        render={
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="icon-sm"
-                            className="size-8 sm:size-7"
-                            disabled={sectionIdx === entries.length - 1}
-                            onClick={() => moveSection(sectionIdx, 1)}
-                            aria-label={`Move ${title} section down`}
-                          >
-                            <ArrowDown className="size-3.5 text-muted-foreground" />
-                          </Button>
-                        }
-                      />
-                      <TooltipContent>Move section down</TooltipContent>
-                    </Tooltip>
+                        <ButtonGroup aria-label={`${title} section actions`} className="shrink-0">
+                          <Tooltip>
+                            <TooltipTrigger
+                              render={
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="icon-sm"
+                                  className="size-8 sm:size-7"
+                                  onClick={() => startRename(key)}
+                                  aria-label={`Rename ${title} section`}
+                                >
+                                  <Pencil className="size-3.5 text-muted-foreground" />
+                                </Button>
+                              }
+                            />
+                            <TooltipContent>Rename section</TooltipContent>
+                          </Tooltip>
 
-                    <Tooltip>
-                      <TooltipTrigger
-                        render={
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            className="h-8 min-w-8 gap-1 px-2 text-xs text-primary hover:text-primary sm:h-7"
-                            onClick={() => addEntry(key, items, entryType)}
-                            aria-label={`Add entry to ${title}`}
-                          >
-                            <Plus className="size-3.5" />
-                            <span className="hidden sm:inline">Add</span>
-                          </Button>
-                        }
-                      />
-                      <TooltipContent>Add entry</TooltipContent>
-                    </Tooltip>
+                          <Tooltip>
+                            <TooltipTrigger
+                              render={
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="icon-sm"
+                                  className="size-8 sm:size-7"
+                                  disabled={sectionIdx === 0}
+                                  onClick={() => moveSection(sectionIdx, -1)}
+                                  aria-label={`Move ${title} section up`}
+                                >
+                                  <ArrowUp className="size-3.5 text-muted-foreground" />
+                                </Button>
+                              }
+                            />
+                            <TooltipContent>Move section up</TooltipContent>
+                          </Tooltip>
 
-                    <Tooltip>
-                      <TooltipTrigger
-                        render={
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="icon-sm"
-                            className="size-8 text-destructive hover:bg-destructive/10 hover:text-destructive sm:size-7"
-                            onClick={() => setPendingDelete({ kind: "section", key, title })}
-                            aria-label={`Delete ${title} section`}
-                          >
-                            <Trash2 className="size-3.5" />
-                          </Button>
-                        }
-                      />
-                      <TooltipContent>Delete section</TooltipContent>
-                    </Tooltip>
-                  </ButtonGroup>
+                          <Tooltip>
+                            <TooltipTrigger
+                              render={
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="icon-sm"
+                                  className="size-8 sm:size-7"
+                                  disabled={sectionIdx === entries.length - 1}
+                                  onClick={() => moveSection(sectionIdx, 1)}
+                                  aria-label={`Move ${title} section down`}
+                                >
+                                  <ArrowDown className="size-3.5 text-muted-foreground" />
+                                </Button>
+                              }
+                            />
+                            <TooltipContent>Move section down</TooltipContent>
+                          </Tooltip>
+
+                          <Tooltip>
+                            <TooltipTrigger
+                              render={
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  className="h-8 min-w-8 gap-1 px-2 text-xs text-primary hover:text-primary sm:h-7"
+                                  onClick={() => addEntry(key, items, entryType)}
+                                  aria-label={`Add entry to ${title}`}
+                                >
+                                  <Plus className="size-3.5" />
+                                  <span className="hidden sm:inline">Add</span>
+                                </Button>
+                              }
+                            />
+                            <TooltipContent>Add entry</TooltipContent>
+                          </Tooltip>
+
+                          <Tooltip>
+                            <TooltipTrigger
+                              render={
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="icon-sm"
+                                  className="size-8 text-destructive hover:bg-destructive/10 hover:text-destructive sm:size-7"
+                                  onClick={() => setPendingDelete({ kind: "section", key, title })}
+                                  aria-label={`Delete ${title} section`}
+                                >
+                                  <Trash2 className="size-3.5" />
+                                </Button>
+                              }
+                            />
+                            <TooltipContent>Delete section</TooltipContent>
+                          </Tooltip>
+                        </ButtonGroup>
+                      </>
+                    )}
+                  </div>
+                  {isRenaming && renameError && (
+                    <p role="alert" className="mt-1 pl-6 text-xs text-destructive">
+                      {renameError}
+                    </p>
+                  )}
                 </div>
 
                 <AccordionContent className="px-3 pt-0 pb-3">
@@ -346,6 +533,17 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({ sections, onChange
                             value={String(idx)}
                             draggable
                             onDragStart={(e) => {
+                              const handle = dragHandleTargetRef.current;
+                              if (
+                                !handle ||
+                                handle.kind !== "entry" ||
+                                handle.sectionKey !== key ||
+                                handle.index !== idx
+                              ) {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                return;
+                              }
                               e.stopPropagation();
                               e.dataTransfer.effectAllowed = "move";
                               e.dataTransfer.setData("text/plain", `entry:${key}:${idx}`);
@@ -368,13 +566,19 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({ sections, onChange
                               e.preventDefault();
                               e.stopPropagation();
                               reorderEntry(key, items, dragEntry.index, idx);
+                              dragHandleTargetRef.current = null;
                               setDragEntry(null);
                               setDragOverEntry(null);
                             }}
                             onDragEnd={(e) => {
                               e.stopPropagation();
+                              dragHandleTargetRef.current = null;
                               setDragEntry(null);
                               setDragOverEntry(null);
+                            }}
+                            onPointerUp={(e) => {
+                              e.stopPropagation();
+                              dragHandleTargetRef.current = null;
                             }}
                             className={`rounded-lg border bg-muted/35 not-last:border-b transition-shadow ${
                               isEntryDropTarget
@@ -383,38 +587,107 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({ sections, onChange
                             } ${isDraggingEntry ? "opacity-60" : ""}`}
                           >
                             <div className="flex items-center gap-1.5 px-2.5 py-1">
-                              <GripVertical
+                              <span
+                                data-drag-handle="entry"
                                 aria-hidden="true"
-                                className="size-3.5 shrink-0 cursor-grab text-muted-foreground/60 active:cursor-grabbing"
-                              />
+                                onPointerDown={(e) => {
+                                  e.stopPropagation();
+                                  dragHandleTargetRef.current = {
+                                    kind: "entry",
+                                    sectionKey: key,
+                                    index: idx,
+                                  };
+                                }}
+                                className="flex shrink-0 cursor-grab items-center text-muted-foreground/60 active:cursor-grabbing"
+                              >
+                                <GripVertical className="size-3.5" />
+                              </span>
                               <AccordionTrigger className="min-w-0 flex-1 items-center py-1.5 text-xs font-medium text-foreground hover:no-underline">
                                 <span className="truncate">{summary}</span>
                               </AccordionTrigger>
-                              <Tooltip>
-                                <TooltipTrigger
-                                  render={
-                                    <Button
-                                      type="button"
-                                      variant="ghost"
-                                      size="icon-sm"
-                                      className="size-8 shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive sm:size-7"
-                                      onClick={() =>
-                                        setPendingDelete({
-                                          kind: "entry",
-                                          key,
-                                          items,
-                                          idx,
-                                          summary,
-                                        })
-                                      }
-                                      aria-label={`Remove entry ${idx + 1} from ${title}`}
-                                    >
-                                      <Trash2 className="size-3.5" />
-                                    </Button>
-                                  }
-                                />
-                                <TooltipContent>Remove entry</TooltipContent>
-                              </Tooltip>
+                              <div className="flex shrink-0 items-center gap-0.5">
+                                <Tooltip>
+                                  <TooltipTrigger
+                                    render={
+                                      <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="icon-sm"
+                                        className="size-8 shrink-0 sm:size-7"
+                                        disabled={idx === 0}
+                                        onClick={() => moveEntry(key, items, idx, -1)}
+                                        aria-label={`Move entry ${idx + 1} up in ${title}`}
+                                      >
+                                        <ArrowUp className="size-3.5 text-muted-foreground" />
+                                      </Button>
+                                    }
+                                  />
+                                  <TooltipContent>Move entry up</TooltipContent>
+                                </Tooltip>
+
+                                <Tooltip>
+                                  <TooltipTrigger
+                                    render={
+                                      <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="icon-sm"
+                                        className="size-8 shrink-0 sm:size-7"
+                                        disabled={idx === items.length - 1}
+                                        onClick={() => moveEntry(key, items, idx, 1)}
+                                        aria-label={`Move entry ${idx + 1} down in ${title}`}
+                                      >
+                                        <ArrowDown className="size-3.5 text-muted-foreground" />
+                                      </Button>
+                                    }
+                                  />
+                                  <TooltipContent>Move entry down</TooltipContent>
+                                </Tooltip>
+
+                                <Tooltip>
+                                  <TooltipTrigger
+                                    render={
+                                      <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="icon-sm"
+                                        className="size-8 shrink-0 sm:size-7"
+                                        onClick={() => duplicateEntry(key, items, idx)}
+                                        aria-label={`Duplicate entry ${idx + 1} in ${title}`}
+                                      >
+                                        <Copy className="size-3.5 text-muted-foreground" />
+                                      </Button>
+                                    }
+                                  />
+                                  <TooltipContent>Duplicate entry</TooltipContent>
+                                </Tooltip>
+
+                                <Tooltip>
+                                  <TooltipTrigger
+                                    render={
+                                      <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="icon-sm"
+                                        className="size-8 shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive sm:size-7"
+                                        onClick={() =>
+                                          setPendingDelete({
+                                            kind: "entry",
+                                            key,
+                                            items,
+                                            idx,
+                                            summary,
+                                          })
+                                        }
+                                        aria-label={`Remove entry ${idx + 1} from ${title}`}
+                                      >
+                                        <Trash2 className="size-3.5" />
+                                      </Button>
+                                    }
+                                  />
+                                  <TooltipContent>Remove entry</TooltipContent>
+                                </Tooltip>
+                              </div>
                             </div>
                             <AccordionContent className="px-3 pt-1 pb-3">
                               <EntryFields

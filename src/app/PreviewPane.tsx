@@ -1,5 +1,15 @@
-import type { RefObject } from "react";
-import { AlertCircle, CheckCircle2, Minus, Plus } from "lucide-react";
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
+import {
+  AlertCircle,
+  Check,
+  CheckCircle2,
+  Copy,
+  FileCode2,
+  Minus,
+  Plus,
+  Printer,
+} from "lucide-react";
+import { toast } from "sonner";
 import { PdfPreview } from "@/features/preview/components/PdfPreview";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -22,6 +32,7 @@ interface PreviewPaneProps {
   onZoomIn: () => void;
   onZoomOut: () => void;
   onResetZoom: () => void;
+  onOpenYaml?: () => void;
 }
 
 export function PreviewPane({
@@ -37,11 +48,102 @@ export function PreviewPane({
   onZoomIn,
   onZoomOut,
   onResetZoom,
+  onOpenYaml,
 }: PreviewPaneProps) {
+  const [pageCount, setPageCount] = useState(0);
+  const [copiedError, setCopiedError] = useState(false);
+  const printIframeRef = useRef<HTMLIFrameElement | null>(null);
+  const printCleanupTimerRef = useRef<number | null>(null);
+  const copyResetTimerRef = useRef<number | null>(null);
+
+  const cleanupPrintIframe = useCallback(() => {
+    if (printCleanupTimerRef.current !== null) {
+      window.clearTimeout(printCleanupTimerRef.current);
+      printCleanupTimerRef.current = null;
+    }
+    if (printIframeRef.current) {
+      printIframeRef.current.remove();
+      printIframeRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      cleanupPrintIframe();
+      if (copyResetTimerRef.current !== null) {
+        window.clearTimeout(copyResetTimerRef.current);
+      }
+    };
+  }, [cleanupPrintIframe]);
+
+  const handlePrint = useCallback(() => {
+    if (!pdfUrl) return;
+    cleanupPrintIframe();
+
+    const iframe = document.createElement("iframe");
+    iframe.style.position = "fixed";
+    iframe.style.right = "0";
+    iframe.style.bottom = "0";
+    iframe.style.width = "0";
+    iframe.style.height = "0";
+    iframe.style.border = "0";
+    iframe.setAttribute("aria-hidden", "true");
+    iframe.src = pdfUrl;
+    printIframeRef.current = iframe;
+
+    const scheduleCleanup = () => {
+      if (printCleanupTimerRef.current !== null) {
+        window.clearTimeout(printCleanupTimerRef.current);
+      }
+      printCleanupTimerRef.current = window.setTimeout(cleanupPrintIframe, 60_000);
+    };
+
+    iframe.onload = () => {
+      try {
+        const win = iframe.contentWindow;
+        if (!win) {
+          cleanupPrintIframe();
+          return;
+        }
+        win.addEventListener("afterprint", cleanupPrintIframe, { once: true });
+        win.focus();
+        win.print();
+        scheduleCleanup();
+      } catch {
+        toast.error("Unable to print PDF");
+        cleanupPrintIframe();
+      }
+    };
+
+    document.body.appendChild(iframe);
+  }, [cleanupPrintIframe, pdfUrl]);
+
+  const handleCopyError = useCallback(async () => {
+    if (!error) return;
+    try {
+      await navigator.clipboard.writeText(error);
+      setCopiedError(true);
+      toast.success("Error copied to clipboard");
+      if (copyResetTimerRef.current !== null) {
+        window.clearTimeout(copyResetTimerRef.current);
+      }
+      copyResetTimerRef.current = window.setTimeout(() => setCopiedError(false), 2000);
+    } catch {
+      toast.error("Failed to copy error");
+    }
+  }, [error]);
+
   return (
     <div className="flex h-full min-h-0 flex-col overflow-hidden bg-[var(--preview-bg)]">
       <div className="flex h-9 shrink-0 items-center justify-between border-b border-border bg-[var(--bg-header)] px-3 text-xs text-muted-foreground sm:px-4">
-        <span className="font-medium">Preview</span>
+        <div className="flex items-center gap-2">
+          <span className="font-medium">Preview</span>
+          {pdfUrl && pageCount > 0 && (
+            <Badge variant="outline" className="text-[11px] font-medium tabular-nums">
+              {pageCount} {pageCount === 1 ? "page" : "pages"}
+            </Badge>
+          )}
+        </div>
         <div className="flex items-center gap-2">
           {loading && (
             <Badge variant="secondary" className="gap-1.5 text-[11px] font-medium text-primary">
@@ -60,6 +162,17 @@ export function PreviewPane({
               {lastRendered.toLocaleTimeString()}
             </Badge>
           )}
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-xs"
+            disabled={!pdfUrl}
+            aria-label="Print PDF"
+            title="Print PDF"
+            onClick={handlePrint}
+          >
+            <Printer className="size-3.5" />
+          </Button>
         </div>
       </div>
 
@@ -80,7 +193,33 @@ export function PreviewPane({
             className="absolute inset-x-2.5 top-2.5 z-20 w-auto border-destructive/40 bg-card shadow-md"
           >
             <AlertCircle className="size-4" />
-            <AlertTitle className="text-xs">Render error</AlertTitle>
+            <AlertTitle className="flex items-center justify-between gap-2 text-xs">
+              <span>Render error</span>
+              <div className="flex items-center gap-1">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="xs"
+                  className="text-[11px]"
+                  onClick={() => void handleCopyError()}
+                >
+                  {copiedError ? <Check /> : <Copy />}
+                  {copiedError ? "Copied" : "Copy error"}
+                </Button>
+                {onOpenYaml && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="xs"
+                    className="text-[11px]"
+                    onClick={onOpenYaml}
+                  >
+                    <FileCode2 />
+                    Open YAML
+                  </Button>
+                )}
+              </div>
+            </AlertTitle>
             <AlertDescription className="max-h-44 overflow-y-auto font-mono text-xs whitespace-pre-wrap">
               {error}
             </AlertDescription>
@@ -88,7 +227,13 @@ export function PreviewPane({
         )}
 
         {pdfUrl ? (
-          <PdfPreview pdfUrl={pdfUrl} zoom={zoom} fitWidth={fitWidth} onReleaseUrl={onReleaseUrl} />
+          <PdfPreview
+            pdfUrl={pdfUrl}
+            zoom={zoom}
+            fitWidth={fitWidth}
+            onReleaseUrl={onReleaseUrl}
+            onPageCountChange={setPageCount}
+          />
         ) : (
           <div className="flex w-full max-w-xs flex-col items-center gap-3 px-6 text-center text-sm text-muted-foreground">
             {loading ? (

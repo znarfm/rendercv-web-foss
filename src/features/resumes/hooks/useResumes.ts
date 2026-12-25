@@ -118,10 +118,23 @@ export function useResumes() {
     [resumes, commit],
   );
 
+  const importResumes = useCallback(
+    (items: Array<{ title: string; yaml: string }>): string[] => {
+      if (items.length === 0) return [];
+      const created = items.map((item) =>
+        createResumeRecord(item.title.trim() || "Imported Resume", item.yaml),
+      );
+      commit([...resumes, ...created], created[created.length - 1].id);
+      return created.map((r) => r.id);
+    },
+    [resumes, commit],
+  );
+
   const duplicateResume = useCallback(
-    (id: string) => {
+    (id: string): string => {
       const { updated, newId } = duplicateResumeRecord(resumes, id, STARTER_TEMPLATE_YAML);
       commit(updated, newId);
+      return newId;
     },
     [resumes, commit],
   );
@@ -161,6 +174,7 @@ export function useResumes() {
     selectResume,
     createResume,
     importResume,
+    importResumes,
     duplicateResume,
     renameResume,
     deleteResume,

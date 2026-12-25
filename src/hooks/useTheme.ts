@@ -16,16 +16,30 @@ function applyThemeToDocument(theme: "light" | "dark"): void {
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", THEME_COLORS[theme]);
 }
 
+function readThemeStorage(): string | null {
+  try {
+    return localStorage.getItem(THEME_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function writeThemeStorage(value: ThemeMode): void {
+  try {
+    localStorage.setItem(THEME_STORAGE_KEY, value);
+  } catch {
+    // Ignore storage quota/privacy errors
+  }
+}
+
 export function applyInitialTheme(): void {
-  const themeMode = parseThemeMode(localStorage.getItem(THEME_STORAGE_KEY));
+  const themeMode = parseThemeMode(readThemeStorage());
   const systemPrefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
   applyThemeToDocument(resolveEffectiveTheme(themeMode, systemPrefersDark));
 }
 
 export function useTheme() {
-  const [themeMode, setThemeMode] = useState<ThemeMode>(() =>
-    parseThemeMode(localStorage.getItem(THEME_STORAGE_KEY)),
-  );
+  const [themeMode, setThemeMode] = useState<ThemeMode>(() => parseThemeMode(readThemeStorage()));
 
   const [systemPrefersDark, setSystemPrefersDark] = useState<boolean>(() => {
     return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
@@ -35,7 +49,7 @@ export function useTheme() {
 
   useEffect(() => {
     applyThemeToDocument(effectiveTheme);
-    localStorage.setItem(THEME_STORAGE_KEY, themeMode);
+    writeThemeStorage(themeMode);
   }, [themeMode, effectiveTheme]);
 
   useEffect(() => {

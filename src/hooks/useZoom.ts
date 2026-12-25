@@ -7,14 +7,30 @@ function clampZoom(value: number): number {
   return Math.round(Math.min(200, Math.max(50, value)));
 }
 
+function readZoomStorage(): string | null {
+  try {
+    return localStorage.getItem(ZOOM_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function writeZoomStorage(value: string): void {
+  try {
+    localStorage.setItem(ZOOM_STORAGE_KEY, value);
+  } catch {
+    // Ignore storage quota/privacy errors
+  }
+}
+
 export function useZoom() {
   const [fitWidth, setFitWidth] = useState<boolean>(() => {
-    const saved = localStorage.getItem(ZOOM_STORAGE_KEY);
+    const saved = readZoomStorage();
     return !saved || saved === "fit";
   });
 
   const [zoom, setZoom] = useState<number>(() => {
-    const saved = localStorage.getItem(ZOOM_STORAGE_KEY);
+    const saved = readZoomStorage();
     if (!saved || saved === "fit") return 100;
     const parsed = Number(saved);
     return Number.isFinite(parsed) ? clampZoom(parsed) : 100;
@@ -27,7 +43,7 @@ export function useZoom() {
     setZoom((prev) => {
       const next = typeof valOrFn === "function" ? valOrFn(prev) : valOrFn;
       const clamped = clampZoom(next);
-      localStorage.setItem(ZOOM_STORAGE_KEY, String(clamped));
+      writeZoomStorage(String(clamped));
       return clamped;
     });
   }, []);
@@ -59,7 +75,7 @@ export function useZoom() {
   const resetZoom = useCallback(() => {
     setFitWidth(true);
     setZoom(100);
-    localStorage.setItem(ZOOM_STORAGE_KEY, "fit");
+    writeZoomStorage("fit");
   }, []);
 
   return { zoom, fitWidth, previewScrollRef, zoomIn, zoomOut, resetZoom };

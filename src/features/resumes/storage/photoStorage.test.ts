@@ -1,9 +1,13 @@
-import { describe, it, expect } from "vite-plus/test";
+import { describe, it, expect, afterEach, vi } from "vite-plus/test";
 import {
   ACCEPTED_PHOTO_TYPES,
   MAX_PHOTO_BYTES,
+  copyResumePhoto,
+  deleteResumePhoto,
   getPhotoCacheKey,
+  loadResumePhoto,
   sanitizePhotoFilename,
+  saveResumePhoto,
 } from "./photoStorage";
 
 describe("photoStorage helpers", () => {
@@ -37,5 +41,118 @@ describe("photoStorage helpers", () => {
     expect(k1).toBe(k2);
     expect(k1).not.toBe(k3);
     expect(k1).not.toBe(k4);
+  });
+});
+
+interface FakeIdbOptions {
+  failPut?: boolean;
+  failGet?: boolean;
+  failDelete?: boolean;
+  store?: Map<string, unknown>;
+}
+
+function installFakeIndexedDb(opts: FakeIdbOptions = {}) {
+  const data = opts.store ?? new Map<string, unknown>();
+  const closeSpy = vi.fn<() => void>();
+
+  const makeTx = () => {
+    const tx: Record<string, unknown> = {
+      error: null,
+      oncomplete: null,
+      onerror: null,
+      onabort: null,
+      objectStore: () => ({
+        put: (value: unknown, key: string) => {
+          queueMicrotask(() => {
+            if (opts.failPut) {
+              tx.error = new Error("put failed");
+              (tx.onerror as (() => void) | null)?.();
+            } else {
+              data.set(key, value);
+              (tx.oncomplete as (() => void) | null)?.();
+            }
+          });
+        },
+        get: (key: string) => {
+          const req: Record<string, unknown> = { result: undefined, error: null };
+          queueMicrotask(() => {
+            if (opts.failGet) {
+              req.error = new Error("get failed");
+              (req.onerror as (() => void) | null)?.();
+            } else {
+              req.result = data.get(key);
+              (req.onsuccess as (() => void) | null)?.();
+            }
+          });
+          return req;
+        },
+        delete: (key: string) => {
+          queueMicrotask(() => {
+            if (opts.failDelete) {
+              tx.error = new Error("delete failed");
+              (tx.onerror as (() => void) | null)?.();
+            } else {
+              data.delete(key);
+              (tx.oncomplete as (() => void) | null)?.();
+            }
+          });
+        },
+      }),
+    };
+    return tx;
+  };
+
+  const fakeIdb = {
+    open: () => {
+      const db = {
+        objectStoreNames: { contains: () => true },
+        createObjectStore: () => {},
+        transaction: () => makeTx(),
+        close: closeSpy,
+      };
+      const req: Record<string, unknown> = { result: db, error: null };
+      queueMicrotask(() => {
+        (req.onsuccess as (() => void) | null)?.();
+      });
+      return req;
+    },
+  };
+
+  vi.stubGlobal("indexedDB", fakeIdb);
+  return { data, closeSpy };
+}
+
+describe("photoStorage IndexedDB operations", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("closes db even when save, load, or delete fail", async () => {
+    const sample = { filename: "a.png", mimeType: "image/png", bytes: new Uint8Array([1, 2, 3]) };
+    const { closeSpy } = installFakeIndexedDb({ failPut: true, failGet: true, failDelete: true });
+
+    await expect(saveResumePhoto("r1", sample)).rejects.toThrow("put failed");
+    await expect(loadResumePhoto("r1")).rejects.toThrow("get failed");
+    await expect(deleteResumePhoto("r1")).rejects.toThrow("delete failed");
+    expect(closeSpy).toHaveBeenCalledTimes(3);
+  });
+
+  it("copies an existing photo to a new resume id", async () => {
+    const sample = {
+      filename: "head.png",
+      mimeType: "image/png",
+      bytes: new Uint8Array([9, 8, 7]),
+    };
+    const { data, closeSpy } = installFakeIndexedDb();
+
+    await saveResumePhoto("src", sample);
+    const copied = await copyResumePhoto("src", "dst");
+    expect(copied).toEqual(sample);
+    expect(await loadResumePhoto("dst")).toEqual(sample);
+    expect(data.has("src")).toBe(true);
+    expect(data.has("dst")).toBe(true);
+    expect(await copyResumePhoto("missing", "dst2")).toBeNull();
+    expect(data.has("dst2")).toBe(false);
+    expect(closeSpy).toHaveBeenCalledTimes(5);
   });
 });

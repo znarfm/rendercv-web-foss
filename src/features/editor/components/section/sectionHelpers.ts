@@ -60,3 +60,69 @@ export function getEntrySummary(type: EntryType, item: unknown, idx: number): st
 
   return str(obj.name).trim() || fallback;
 }
+
+const UNSAFE_SECTION_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+
+export function validateSectionRename(
+  nextKey: string,
+  currentKey: string,
+  existingKeys: string[],
+): string | null {
+  const trimmed = nextKey.trim();
+  if (!trimmed) return "Section name cannot be empty.";
+  if (UNSAFE_SECTION_KEYS.has(trimmed)) return "That section name is reserved.";
+  if (trimmed !== currentKey && existingKeys.includes(trimmed)) {
+    return "A section with that name already exists.";
+  }
+  return null;
+}
+
+export function renameRecordKey<T>(
+  record: Record<string, T>,
+  oldKey: string,
+  newKey: string,
+): Record<string, T> {
+  if (oldKey === newKey || !Object.hasOwn(record, oldKey) || UNSAFE_SECTION_KEYS.has(newKey)) {
+    return record;
+  }
+  return Object.fromEntries(
+    Object.entries(record).map(([key, value]) => [key === oldKey ? newKey : key, value]),
+  );
+}
+
+export function cloneEntry<T>(item: T): T {
+  return structuredClone(item);
+}
+
+export function remapOpenEntriesOnReorder(
+  open: string[],
+  fromIndex: number,
+  toIndex: number,
+): string[] {
+  if (fromIndex === toIndex) return open;
+  return open.map((value) => {
+    const n = Number(value);
+    if (!Number.isInteger(n) || n < 0) return value;
+    if (n === fromIndex) return String(toIndex);
+    if (fromIndex < toIndex && n > fromIndex && n <= toIndex) return String(n - 1);
+    if (fromIndex > toIndex && n >= toIndex && n < fromIndex) return String(n + 1);
+    return value;
+  });
+}
+
+export function remapOpenEntriesOnRemove(open: string[], removedIdx: number): string[] {
+  return open
+    .map(Number)
+    .filter((n) => n !== removedIdx)
+    .map((n) => String(n > removedIdx ? n - 1 : n));
+}
+
+export function remapOpenEntriesOnDuplicate(open: string[], sourceIdx: number): string[] {
+  const insertedIdx = String(sourceIdx + 1);
+  const shifted = open.map((value) => {
+    const n = Number(value);
+    if (!Number.isInteger(n) || n < 0) return value;
+    return String(n > sourceIdx ? n + 1 : n);
+  });
+  return shifted.includes(insertedIdx) ? shifted : [...shifted, insertedIdx];
+}

@@ -118,31 +118,48 @@ export function yamlToModel(yamlStr: string): {
 } {
   try {
     const raw = yaml.load(yamlStr);
-    if (!raw || typeof raw !== "object" || !("cv" in raw)) {
+    if (!isPlainObject(raw) || !("cv" in raw)) {
       return { model: null, error: "YAML missing required 'cv' root property." };
     }
 
-    const doc = raw as Record<string, any>;
+    if (!isPlainObject(raw.cv)) {
+      return { model: null, error: "'cv' section must be an object." };
+    }
+    if (raw.design !== undefined && !isPlainObject(raw.design)) {
+      return { model: null, error: "'design' section must be an object." };
+    }
+    if (raw.locale !== undefined && !isPlainObject(raw.locale)) {
+      return { model: null, error: "'locale' section must be an object." };
+    }
+    if (raw.settings !== undefined && !isPlainObject(raw.settings)) {
+      return { model: null, error: "'settings' section must be an object." };
+    }
+
+    const rawCv = raw.cv;
+    const rawDesign = raw.design;
+    const rawLocale = raw.locale;
+    const rawSettings = raw.settings;
+
     const cv = cleanCvFields({
-      name: doc.cv?.name || "",
-      headline: doc.cv?.headline || "",
-      location: doc.cv?.location || "",
-      social_networks: Array.isArray(doc.cv?.social_networks) ? doc.cv.social_networks : [],
-      sections: doc.cv?.sections || {},
-      ...doc.cv,
+      name: (rawCv.name as string) || "",
+      headline: (rawCv.headline as string) || "",
+      location: (rawCv.location as string) || "",
+      social_networks: Array.isArray(rawCv.social_networks) ? rawCv.social_networks : [],
+      sections: isPlainObject(rawCv.sections) ? rawCv.sections : {},
+      ...rawCv,
     });
     const model: RenderCVFormModel = {
-      ...doc,
+      ...raw,
       cv,
       design: {
-        theme: doc.design?.theme || "classic",
-        ...doc.design,
+        theme: (rawDesign?.theme as string) || "classic",
+        ...rawDesign,
       },
       locale:
-        doc.locale && Object.keys(doc.locale).length > 0
-          ? { language: "english", ...doc.locale }
+        rawLocale && Object.keys(rawLocale).length > 0
+          ? { language: "english", ...rawLocale }
           : undefined,
-      settings: doc.settings && Object.keys(doc.settings).length > 0 ? doc.settings : undefined,
+      settings: rawSettings && Object.keys(rawSettings).length > 0 ? rawSettings : undefined,
     };
 
     return { model, error: null };
@@ -153,18 +170,20 @@ export function yamlToModel(yamlStr: string): {
 }
 
 export function modelToYaml(model: RenderCVFormModel): string {
-  const clean: Record<string, any> = {
-    cv: cleanCvFields(model.cv),
-    design: model.design,
+  const { cv, design, locale, settings, ...rest } = model;
+  const clean: Record<string, unknown> = {
+    ...rest,
+    cv: cleanCvFields(cv),
+    design,
   };
-  if (model.locale && Object.keys(model.locale).length > 0) {
+  if (locale && Object.keys(locale).length > 0) {
     clean.locale = {
-      language: (model.locale as any).language || "english",
-      ...model.locale,
+      language: locale.language || "english",
+      ...locale,
     };
   }
-  if (model.settings && Object.keys(model.settings).length > 0) {
-    clean.settings = model.settings;
+  if (settings && Object.keys(settings).length > 0) {
+    clean.settings = settings;
   }
   return dumpYaml(clean);
 }
@@ -195,8 +214,8 @@ export function updateModelFromTabYaml(
   tabYaml: string,
 ): { model: RenderCVFormModel | null; error: string | null } {
   try {
-    const parsed = yaml.load(tabYaml) as Record<string, any>;
-    if (!parsed || typeof parsed !== "object") {
+    const parsed = yaml.load(tabYaml);
+    if (!isPlainObject(parsed)) {
       return { model: null, error: `Invalid ${tab} YAML format.` };
     }
 
@@ -204,28 +223,32 @@ export function updateModelFromTabYaml(
 
     if (tab === "CV") {
       const cvData = "cv" in parsed ? parsed.cv : parsed;
-      if (!cvData || typeof cvData !== "object")
+      if (!isPlainObject(cvData)) {
         return { model: null, error: "CV section must be an object." };
-      nextModel.cv = cleanCvFields({ ...cvData });
+      }
+      nextModel.cv = cleanCvFields({ ...cvData } as RenderCVFormModel["cv"]);
     } else if (tab === "Design") {
       const designData = "design" in parsed ? parsed.design : parsed;
-      if (!designData || typeof designData !== "object")
+      if (!isPlainObject(designData)) {
         return { model: null, error: "Design section must be an object." };
-      nextModel.design = { ...designData };
+      }
+      nextModel.design = { ...designData } as RenderCVFormModel["design"];
     } else if (tab === "Locale") {
       const localeData = "locale" in parsed ? parsed.locale : parsed;
-      if (localeData && typeof localeData === "object" && Object.keys(localeData).length > 0) {
+      if (!isPlainObject(localeData)) {
+        return { model: null, error: "Locale section must be an object." };
+      }
+      if (Object.keys(localeData).length > 0) {
         nextModel.locale = { language: "english", ...localeData };
       } else {
         delete nextModel.locale;
       }
     } else if (tab === "Settings") {
       const settingsData = "settings" in parsed ? parsed.settings : parsed;
-      if (
-        settingsData &&
-        typeof settingsData === "object" &&
-        Object.keys(settingsData).length > 0
-      ) {
+      if (!isPlainObject(settingsData)) {
+        return { model: null, error: "Settings section must be an object." };
+      }
+      if (Object.keys(settingsData).length > 0) {
         nextModel.settings = { ...settingsData };
       } else {
         delete nextModel.settings;
