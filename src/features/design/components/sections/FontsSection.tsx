@@ -59,7 +59,7 @@ export const FontsSection: React.FC<DesignSectionProps> = ({ design, defaults, o
 
           <div>
             <SubSectionHeading>Font Size</SubSectionHeading>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-2 xl:grid-cols-2">
               <StackedDimension
                 label="Body"
                 value={typo.font_size?.body || defaults.typography.font_size.body}
@@ -92,7 +92,7 @@ export const FontsSection: React.FC<DesignSectionProps> = ({ design, defaults, o
 
           <Separator />
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
             <div>
               <SubSectionHeading>Small Caps</SubSectionHeading>
               {TYPOGRAPHY_TOGGLE_FIELDS.map((field) => {

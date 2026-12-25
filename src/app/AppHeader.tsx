@@ -55,7 +55,7 @@ export function AppHeader({
   ...exportProps
 }: AppHeaderProps) {
   return (
-    <header className="flex h-12 shrink-0 items-center justify-between gap-1.5 border-b border-border bg-[var(--bg-header)] px-2.5 sm:gap-2 sm:px-3.5">
+    <header className="flex h-12 shrink-0 items-center justify-between gap-1.5 border-b border-border bg-[var(--bg-header)] px-2 sm:gap-2 sm:px-3.5">
       {/* Left group: Sidebar Toggle + History (Undo / Redo) */}
       <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
         <Tooltip>
@@ -66,7 +66,7 @@ export function AppHeader({
                 size="icon-sm"
                 aria-label={sidebarToggleLabel}
                 onClick={onToggleSidebar}
-                className="size-9 text-muted-foreground hover:text-foreground sm:size-7"
+                className="text-muted-foreground hover:text-foreground"
               />
             }
           >
@@ -90,7 +90,7 @@ export function AppHeader({
                   aria-label="Undo"
                   onClick={onUndo}
                   disabled={!canUndo}
-                  className="size-9 text-muted-foreground hover:text-foreground sm:size-7"
+                  className="text-muted-foreground hover:text-foreground"
                 />
               }
             >
@@ -111,7 +111,7 @@ export function AppHeader({
                   aria-label="Redo"
                   onClick={onRedo}
                   disabled={!canRedo}
-                  className="size-9 text-muted-foreground hover:text-foreground sm:size-7"
+                  className="text-muted-foreground hover:text-foreground"
                 />
               }
             >
@@ -126,7 +126,7 @@ export function AppHeader({
       </div>
 
       {/* Right group: Search, YAML Toggle, Zoom, Export, Theme */}
-      <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+      <div className="flex shrink-0 items-center gap-1 sm:gap-1.5 lg:gap-2">
         <Tooltip>
           <TooltipTrigger
             render={
@@ -135,7 +135,7 @@ export function AppHeader({
                 size="icon-sm"
                 aria-label="Open command palette"
                 onClick={onOpenCommandPalette}
-                className="hidden size-7 bg-secondary/40 text-muted-foreground hover:text-foreground sm:inline-flex lg:hidden"
+                className="hidden bg-secondary/40 text-muted-foreground hover:text-foreground sm:inline-flex lg:hidden"
               />
             }
           >
@@ -155,7 +155,7 @@ export function AppHeader({
                 size="sm"
                 aria-label="Open command palette"
                 onClick={onOpenCommandPalette}
-                className="hidden h-7 gap-1.5 bg-secondary/40 px-2.5 text-xs font-normal text-muted-foreground hover:text-foreground lg:inline-flex"
+                className="hidden gap-1.5 bg-secondary/40 px-2.5 text-xs font-normal text-muted-foreground hover:text-foreground lg:inline-flex"
               />
             }
           >
@@ -172,7 +172,7 @@ export function AppHeader({
         {/* Form / YAML Toggle */}
         <label
           htmlFor="yaml-view-toggle"
-          className={`flex h-9 cursor-pointer items-center gap-1.5 rounded-md border px-2 text-xs font-medium transition-colors select-none sm:h-7 sm:gap-2 ${
+          className={`flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border px-2 text-xs font-medium transition-colors select-none lg:h-7 lg:gap-2 ${
             viewMode === "yaml"
               ? "border-primary/40 bg-primary/10 text-primary"
               : "border-border bg-secondary/40 text-muted-foreground hover:text-foreground"
@@ -180,16 +180,17 @@ export function AppHeader({
         >
           <Switch
             id="yaml-view-toggle"
+            aria-label="YAML view"
             checked={viewMode === "yaml"}
             onCheckedChange={(checked) => onChangeViewMode(checked ? "yaml" : "form")}
           />
-          <span>YAML</span>
+          <span className="hidden min-[380px]:inline">YAML</span>
         </label>
 
-        <Separator orientation="vertical" className="hidden h-4 sm:block" />
+        <Separator orientation="vertical" className="hidden h-4 lg:block" />
 
         {/* Zoom Controls */}
-        <ButtonGroup aria-label="Zoom controls" className="hidden sm:flex">
+        <ButtonGroup aria-label="Zoom controls" className="hidden lg:flex">
           <Tooltip>
             <TooltipTrigger
               render={
@@ -198,7 +199,7 @@ export function AppHeader({
                   size="icon-sm"
                   aria-label="Zoom Out"
                   onClick={onZoomOut}
-                  className="size-7 bg-secondary/40 text-muted-foreground hover:text-foreground pointer-coarse:size-9"
+                  className="bg-secondary/40 text-muted-foreground hover:text-foreground pointer-coarse:size-9"
                 />
               }
             >
@@ -218,7 +219,7 @@ export function AppHeader({
                   size="sm"
                   aria-label="Fit width"
                   onClick={onResetZoom}
-                  className="h-7 min-w-11 bg-secondary/40 px-2 text-center text-xs font-semibold tabular-nums pointer-coarse:h-9 pointer-coarse:min-w-12"
+                  className="min-w-11 bg-secondary/40 px-2 text-center text-xs font-semibold tabular-nums pointer-coarse:min-w-12"
                 />
               }
             >
@@ -238,7 +239,7 @@ export function AppHeader({
                   size="icon-sm"
                   aria-label="Zoom In"
                   onClick={onZoomIn}
-                  className="size-7 bg-secondary/40 text-muted-foreground hover:text-foreground pointer-coarse:size-9"
+                  className="bg-secondary/40 text-muted-foreground hover:text-foreground pointer-coarse:size-9"
                 />
               }
             >
@@ -251,7 +252,7 @@ export function AppHeader({
           </Tooltip>
         </ButtonGroup>
 
-        <Separator orientation="vertical" className="hidden h-4 sm:block" />
+        <Separator orientation="vertical" className="hidden h-4 lg:block" />
 
         {/* Export Controls + Theme Toggle */}
         <div className="flex items-center gap-1.5">
@@ -267,7 +268,7 @@ export function AppHeader({
                         variant="outline"
                         size="icon-sm"
                         aria-label={`Theme: ${themeMode}`}
-                        className="size-9 bg-secondary/40 text-muted-foreground hover:text-foreground sm:size-7"
+                        className="bg-secondary/40 text-muted-foreground hover:text-foreground"
                       />
                     }
                   />

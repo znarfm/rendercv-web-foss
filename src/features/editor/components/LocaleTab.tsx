@@ -59,7 +59,7 @@ export const LocaleTab: React.FC<LocaleTabProps> = ({
       multiple
       {...(openSections !== undefined && onOpenSectionsChange
         ? { value: openSections, onValueChange: onOpenSectionsChange }
-        : { defaultValue: ["language", "terms", "phrases", "months"] })}
+        : { defaultValue: ["language"] })}
       className="gap-3"
     >
       <Card size="sm" className="gap-0 py-0 ring-border">

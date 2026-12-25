@@ -24,7 +24,6 @@ import { ColorsSection } from "@/features/design/components/sections/ColorsSecti
 import { TypographySection } from "@/features/design/components/sections/TypographySection";
 import { FontsSection } from "@/features/design/components/sections/FontsSection";
 import { HeaderSection } from "@/features/design/components/sections/HeaderSection";
-import { LinksSection } from "@/features/design/components/sections/LinksSection";
 import { AdvancedSection } from "@/features/design/components/sections/AdvancedSection";
 
 interface DesignEditorProps {
@@ -32,6 +31,7 @@ interface DesignEditorProps {
   onChange: (updated: RenderCVFormModel) => void;
   openSections?: string[];
   onOpenSectionsChange?: (next: string[]) => void;
+  hasPhoto?: boolean;
 }
 
 export const DesignEditor: React.FC<DesignEditorProps> = ({
@@ -39,6 +39,7 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({
   onChange,
   openSections,
   onOpenSectionsChange,
+  hasPhoto = false,
 }) => {
   React.useEffect(() => {
     loadPreviewFonts();
@@ -106,7 +107,7 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({
                         aria-label="Reset to theme defaults"
                         disabled={!hasOverrides}
                         onClick={handleResetDesign}
-                        className="text-muted-foreground hover:bg-tab-design-subtle hover:text-tab-design"
+                        className="size-9 text-muted-foreground hover:bg-tab-design-subtle hover:text-tab-design lg:size-6"
                       />
                     }
                   >
@@ -120,7 +121,7 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({
                   type="button"
                   variant="outline"
                   size="icon-sm"
-                  className="size-7"
+                  className="bg-secondary/40"
                   onClick={handlePrevTheme}
                   aria-label="Previous theme"
                 >
@@ -135,7 +136,7 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({
                   <SelectTrigger
                     size="sm"
                     aria-label="Select theme"
-                    className="min-w-[170px] text-xs font-semibold"
+                    className="min-w-[170px] bg-secondary/40 text-xs font-semibold"
                   >
                     <SelectValue>{currentThemeOption?.label || currentTheme}</SelectValue>
                   </SelectTrigger>
@@ -155,7 +156,7 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({
                   type="button"
                   variant="outline"
                   size="icon-sm"
-                  className="size-7"
+                  className="bg-secondary/40"
                   onClick={handleNextTheme}
                   aria-label="Next theme"
                 >
@@ -176,15 +177,19 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({
             multiple
             {...(openSections !== undefined && onOpenSectionsChange
               ? { value: openSections, onValueChange: onOpenSectionsChange }
-              : { defaultValue: ["page", "colors", "typography"] })}
+              : { defaultValue: ["page"] })}
             className="divide-y divide-border"
           >
             <PageSection design={design} defaults={themeDefaults} onPatch={patchDesign} />
             <ColorsSection design={design} defaults={themeDefaults} onPatch={patchDesign} />
             <TypographySection design={design} defaults={themeDefaults} onPatch={patchDesign} />
             <FontsSection design={design} defaults={themeDefaults} onPatch={patchDesign} />
-            <HeaderSection design={design} defaults={themeDefaults} onPatch={patchDesign} />
-            <LinksSection design={design} defaults={themeDefaults} onPatch={patchDesign} />
+            <HeaderSection
+              design={design}
+              defaults={themeDefaults}
+              onPatch={patchDesign}
+              hasPhoto={hasPhoto}
+            />
             <AdvancedSection design={design} defaults={themeDefaults} onPatch={patchDesign} />
           </Accordion>
         </Card>

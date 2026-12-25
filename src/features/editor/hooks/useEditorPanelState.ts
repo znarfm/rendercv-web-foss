@@ -1,10 +1,21 @@
 import { useCallback, useRef, useState } from "react";
 import type { EditorTab } from "@/features/editor/utils/yamlAdapter";
 
-export const DEFAULT_CV_TOP_OPEN: string[] = ["personal", "social", "connections"];
-export const DEFAULT_DESIGN_OPEN: string[] = ["page", "colors", "typography"];
-export const DEFAULT_LOCALE_OPEN: string[] = ["language", "terms", "phrases", "months"];
-export const DEFAULT_SETTINGS_OPEN: string[] = ["general", "keywords"];
+export const DEFAULT_CV_TOP_OPEN: string[] = ["personal"];
+export const DEFAULT_DESIGN_OPEN: string[] = ["page"];
+export const DEFAULT_LOCALE_OPEN: string[] = ["language"];
+export const DEFAULT_SETTINGS_OPEN: string[] = ["general"];
+export const CV_TOP_ACCORDION_KEYS = ["personal", "social", "connections"] as const;
+export const DESIGN_ACCORDION_KEYS = [
+  "page",
+  "colors",
+  "typography",
+  "fonts",
+  "header",
+  "advanced",
+] as const;
+export const LOCALE_ACCORDION_KEYS = ["language", "terms", "phrases", "months"] as const;
+export const SETTINGS_ACCORDION_KEYS = ["general", "keywords"] as const;
 
 export interface EditorAccordionState {
   cvTopOpen: string[];

@@ -61,7 +61,11 @@ export const TypographySection: React.FC<DesignSectionProps> = ({ design, defaul
                 <Tooltip key={align.id}>
                   <TooltipTrigger
                     render={
-                      <ToggleGroupItem value={align.id} className="px-2 text-xs">
+                      <ToggleGroupItem
+                        value={align.id}
+                        className="px-2 text-xs"
+                        aria-label={align.tip}
+                      >
                         {align.icon}
                         {align.label}
                       </ToggleGroupItem>

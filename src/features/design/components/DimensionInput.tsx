@@ -46,13 +46,13 @@ export const DimensionInput: React.FC<DimensionInputProps> = ({
         value={parsed.value}
         onChange={handleValueChange}
         aria-label={`${label} value`}
-        className="h-7 w-[68px] px-2 text-right text-xs font-medium tabular-nums pointer-coarse:h-9"
+        className="h-9 w-[68px] px-2 text-right text-xs font-medium tabular-nums lg:h-7"
       />
       <Select value={parsed.unit} onValueChange={handleUnitChange}>
         <SelectTrigger
           size="sm"
           aria-label={`${label} unit`}
-          className="w-[62px] text-xs font-medium pointer-coarse:h-9"
+          className="w-[62px] text-xs font-medium"
         >
           <SelectValue />
         </SelectTrigger>

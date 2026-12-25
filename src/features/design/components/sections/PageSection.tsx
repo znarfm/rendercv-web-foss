@@ -46,7 +46,7 @@ export const PageSection: React.FC<DesignSectionProps> = ({ design, defaults, on
 
           <div>
             <SubSectionHeading>Margins</SubSectionHeading>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-2 xl:grid-cols-2">
               <StackedDimension
                 label="Top"
                 value={design.page?.top_margin || defaults.page.top_margin}

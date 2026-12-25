@@ -1,9 +1,10 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AlertCircle, Eye, FileEdit, Upload } from "lucide-react";
+import { AlertCircle, Eye, FileCode2, FileEdit, RotateCcw, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { Sidebar } from "@/features/resumes/components/Sidebar";
 import { VisualEditor } from "@/features/editor/components/VisualEditor";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
 import { SidebarInset, SidebarProvider, useSidebar } from "@/components/ui/sidebar";
 import { Toaster } from "@/components/ui/sonner";
@@ -81,6 +82,7 @@ function AppShell() {
   const [commandOpen, setCommandOpen] = useState<boolean>(false);
   const [activeTab, setActiveTab] = useState<EditorTab>("CV");
   const [viewMode, setViewMode] = useState<"form" | "yaml">("form");
+  const [yamlRevertToken, setYamlRevertToken] = useState(0);
   const [exportingPng, setExportingPng] = useState<boolean>(false);
 
   const { themeMode, effectiveTheme, setThemeMode } = useTheme();
@@ -420,7 +422,7 @@ function AppShell() {
     <div className="flex h-full min-h-0 flex-col overflow-hidden bg-background">
       {formModel ? (
         <VisualEditor
-          key={activeResumeId}
+          key={`${activeResumeId}-${yamlRevertToken}`}
           model={formModel}
           activeTab={activeTab}
           onTabChange={setActiveTab}
@@ -476,6 +478,10 @@ function AppShell() {
         onDuplicate={handleDuplicateResume}
         onDelete={handleDeleteResume}
         onDownloadAll={handleDownloadAll}
+        onOpenCommandPalette={() => {
+          setOpenMobile(false);
+          setCommandOpen(true);
+        }}
       />
 
       {/* Center + Right Pane */}
@@ -516,8 +522,40 @@ function AppShell() {
         {syncWarning && (
           <Alert className="rounded-none border-x-0 border-t-0 border-warning-border bg-warning-bg px-4 py-1.5 text-warning">
             <AlertCircle className="size-3.5" />
-            <AlertDescription className="text-xs text-current">
-              {syncWarning} (Visual form preserves last valid state)
+            <AlertDescription className="flex flex-wrap items-center justify-between gap-2 text-xs text-current">
+              <span className="min-w-0">
+                {syncWarning} (Visual form preserves last valid state)
+              </span>
+              <span className="flex shrink-0 items-center gap-1">
+                {formModel && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="gap-1 px-2 text-xs text-current hover:bg-warning-border/40 hover:text-current"
+                    onClick={() => {
+                      setYamlRevertToken((token) => token + 1);
+                      setSyncWarning(null);
+                    }}
+                  >
+                    <RotateCcw className="size-3.5" />
+                    Revert to last valid
+                  </Button>
+                )}
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="gap-1 px-2 text-xs text-current hover:bg-warning-border/40 hover:text-current"
+                  onClick={() => {
+                    setViewMode("yaml");
+                    if (isMobile) setMobileTab("editor");
+                  }}
+                >
+                  <FileCode2 className="size-3.5" />
+                  Open YAML
+                </Button>
+              </span>
             </AlertDescription>
           </Alert>
         )}
@@ -534,12 +572,12 @@ function AppShell() {
             className="min-h-0 flex-1 gap-0"
           >
             <div className="shrink-0 border-b border-border bg-[var(--bg-header)] px-3 py-1.5">
-              <TabsList className="w-full pointer-coarse:h-11!">
-                <TabsTrigger value="editor">
+              <TabsList className="h-11! w-full pointer-coarse:h-11!">
+                <TabsTrigger value="editor" className="min-h-9">
                   <FileEdit className="size-3.5" />
                   Editor
                 </TabsTrigger>
-                <TabsTrigger value="preview">
+                <TabsTrigger value="preview" className="min-h-9">
                   <Eye className="size-3.5" />
                   Preview
                 </TabsTrigger>

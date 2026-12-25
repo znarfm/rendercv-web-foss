@@ -1,5 +1,5 @@
 import React from "react";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { str } from "@/lib/utils";
@@ -146,6 +146,9 @@ export const EntryFields: React.FC<EntryFieldsProps> = ({
               value={str(obj.date)}
               onChange={(e) => updateObjEntry(key, items, idx, { date: e.target.value })}
             />
+            <FieldDescription className="text-[11px]">
+              Examples: 2024-05, 2024-05-12, or Present
+            </FieldDescription>
           </Field>
         </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -212,7 +215,7 @@ export const EntryFields: React.FC<EntryFieldsProps> = ({
         </div>
       )}
       {type === "education" && (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-[2fr_1fr_1fr]">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1.7fr_1.15fr_0.6fr]">
           <Field>
             <FieldLabel htmlFor={`${idPrefix}-institution`}>Institution</FieldLabel>
             <Input
@@ -267,6 +270,9 @@ export const EntryFields: React.FC<EntryFieldsProps> = ({
             value={str(obj.date)}
             onChange={(e) => updateObjEntry(key, items, idx, { date: e.target.value })}
           />
+          <FieldDescription className="text-[11px]">
+            Examples: 2023-01 to Present, 2019 - 2023, Present
+          </FieldDescription>
         </Field>
         <Field>
           <FieldLabel htmlFor={`${idPrefix}-location`}>Location (optional)</FieldLabel>
