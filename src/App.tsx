@@ -1,4 +1,5 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useEffectEvent, useMemo } from "react";
+import { toast } from "sonner";
 import {
   Download,
   ChevronDown,
@@ -36,6 +37,8 @@ import { useCvRenderer } from "./hooks/useCvRenderer";
 import { useIsMobile } from "./hooks/use-mobile";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
+import { Kbd, KbdGroup } from "@/components/ui/kbd";
+import { Toaster } from "@/components/ui/sonner";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
@@ -54,6 +57,19 @@ import {
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
 } from "@/components/ui/dropdown-menu";
+
+const MOD_KEY =
+  typeof navigator !== "undefined" && /Mac|iPhone|iPad|iPod/i.test(navigator.platform)
+    ? "⌘"
+    : "Ctrl";
+
+function isEditableTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  if (target.isContentEditable) return true;
+  if (target.closest(".monaco-editor")) return true;
+  const tag = target.tagName;
+  return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+}
 
 export default function App() {
   const isMobile = useIsMobile();
@@ -145,6 +161,7 @@ export default function App() {
       const result = mergeSplitYaml(formModel, yaml);
       if (result.kind === "split") {
         handleFormChange(result.model);
+        toast.success(`Merged "${title}.yaml" into current resume`);
         if (isMobile) {
           setMobileSidebarOpen(false);
         }
@@ -152,6 +169,7 @@ export default function App() {
       }
       if (result.kind === "error") {
         setSyncWarning(result.error);
+        toast.error(`Failed to import "${title}.yaml"`, { description: result.error });
         if (isMobile) {
           setMobileSidebarOpen(false);
         }
@@ -159,6 +177,7 @@ export default function App() {
       }
     }
     importResume(title, yaml);
+    toast.success(`Imported "${title}"`);
     if (isMobile) {
       setMobileSidebarOpen(false);
     }
@@ -227,34 +246,79 @@ export default function App() {
     applyModelUpdate(next);
   };
 
+  const onGlobalKeyDown = useEffectEvent((event: KeyboardEvent) => {
+    if (!(event.metaKey || event.ctrlKey) || event.altKey) return;
+    if (isEditableTarget(event.target)) return;
+
+    const key = event.key.toLowerCase();
+    if (key === "z" && !event.shiftKey) {
+      if (currentHistory.past.length > 0) {
+        event.preventDefault();
+        handleUndo();
+      }
+      return;
+    }
+    if ((key === "z" && event.shiftKey) || key === "y") {
+      if (currentHistory.future.length > 0) {
+        event.preventDefault();
+        handleRedo();
+      }
+      return;
+    }
+    if (key === "=" || key === "+") {
+      event.preventDefault();
+      zoomIn();
+      return;
+    }
+    if (key === "-") {
+      event.preventDefault();
+      zoomOut();
+      return;
+    }
+    if (key === "0") {
+      event.preventDefault();
+      resetZoom();
+    }
+  });
+
+  useEffect(() => {
+    window.addEventListener("keydown", onGlobalKeyDown);
+    return () => window.removeEventListener("keydown", onGlobalKeyDown);
+  }, []);
+
   const handleDownloadPdf = () => {
     if (!pdfUrl) return;
     const filename = slugifyFilename(activeResume?.title, "pdf", "resume.pdf");
     downloadUrl(pdfUrl, filename);
+    toast.success(`Exported ${filename}`);
   };
 
   const handleDownloadYaml = () => {
     if (!activeResume) return;
     const filename = slugifyFilename(activeResume.title, "yaml", "resume.yaml");
     downloadText(activeResume.yaml, filename, "application/x-yaml;charset=utf-8");
+    toast.success(`Exported ${filename}`);
   };
 
   const handleDownloadTypst = () => {
     if (!typstSource) return;
     const filename = slugifyFilename(activeResume?.title, "typ", "resume.typ");
     downloadText(typstSource, filename, "text/plain;charset=utf-8");
+    toast.success(`Exported ${filename}`);
   };
 
   const handleDownloadHtml = () => {
     if (!htmlSource) return;
     const filename = slugifyFilename(activeResume?.title, "html", "resume.html");
     downloadText(htmlSource, filename, "text/html;charset=utf-8");
+    toast.success(`Exported ${filename}`);
   };
 
   const handleDownloadMarkdown = () => {
     if (!markdownSource) return;
     const filename = slugifyFilename(activeResume?.title, "md", "resume.md");
     downloadText(markdownSource, filename, "text/markdown;charset=utf-8");
+    toast.success(`Exported ${filename}`);
   };
 
   const handleDownloadPng = async () => {
@@ -262,6 +326,11 @@ export default function App() {
     setExportingPng(true);
     try {
       await exportPdfAsPng(pdfUrl, activeResume?.title);
+      toast.success("Exported PNG images");
+    } catch (err) {
+      toast.error("PNG export failed", {
+        description: err instanceof Error ? err.message : String(err),
+      });
     } finally {
       setExportingPng(false);
     }
@@ -285,6 +354,7 @@ export default function App() {
       return { name: filename, data: encoder.encode(resume.yaml) };
     });
     downloadBlob(createZipBlob(entries), "rendercv_resumes.zip");
+    toast.success(`Exported ${entries.length} resume${entries.length === 1 ? "" : "s"} as ZIP`);
   };
 
   const sidebarToggleLabel = isMobile
@@ -507,7 +577,13 @@ export default function App() {
                   >
                     <Undo2 className="size-4" />
                   </TooltipTrigger>
-                  <TooltipContent side="bottom">Undo</TooltipContent>
+                  <TooltipContent side="bottom" className="gap-2">
+                    <span>Undo</span>
+                    <KbdGroup>
+                      <Kbd>{MOD_KEY}</Kbd>
+                      <Kbd>Z</Kbd>
+                    </KbdGroup>
+                  </TooltipContent>
                 </Tooltip>
 
                 <Tooltip>
@@ -525,7 +601,14 @@ export default function App() {
                   >
                     <Redo2 className="size-4" />
                   </TooltipTrigger>
-                  <TooltipContent side="bottom">Redo</TooltipContent>
+                  <TooltipContent side="bottom" className="gap-2">
+                    <span>Redo</span>
+                    <KbdGroup>
+                      <Kbd>{MOD_KEY}</Kbd>
+                      <Kbd>Shift</Kbd>
+                      <Kbd>Z</Kbd>
+                    </KbdGroup>
+                  </TooltipContent>
                 </Tooltip>
               </ButtonGroup>
             </div>
@@ -563,7 +646,13 @@ export default function App() {
                   >
                     <Minus className="size-3.5" />
                   </TooltipTrigger>
-                  <TooltipContent side="bottom">Zoom out</TooltipContent>
+                  <TooltipContent side="bottom" className="gap-2">
+                    <span>Zoom out</span>
+                    <KbdGroup>
+                      <Kbd>{MOD_KEY}</Kbd>
+                      <Kbd>-</Kbd>
+                    </KbdGroup>
+                  </TooltipContent>
                 </Tooltip>
 
                 <Tooltip>
@@ -580,7 +669,13 @@ export default function App() {
                   >
                     {fitWidth ? "Fit" : `${zoom}%`}
                   </TooltipTrigger>
-                  <TooltipContent side="bottom">Fit width (reset zoom)</TooltipContent>
+                  <TooltipContent side="bottom" className="gap-2">
+                    <span>Fit width</span>
+                    <KbdGroup>
+                      <Kbd>{MOD_KEY}</Kbd>
+                      <Kbd>0</Kbd>
+                    </KbdGroup>
+                  </TooltipContent>
                 </Tooltip>
 
                 <Tooltip>
@@ -597,7 +692,13 @@ export default function App() {
                   >
                     <Plus className="size-3.5" />
                   </TooltipTrigger>
-                  <TooltipContent side="bottom">Zoom in</TooltipContent>
+                  <TooltipContent side="bottom" className="gap-2">
+                    <span>Zoom in</span>
+                    <KbdGroup>
+                      <Kbd>{MOD_KEY}</Kbd>
+                      <Kbd>+</Kbd>
+                    </KbdGroup>
+                  </TooltipContent>
                 </Tooltip>
               </ButtonGroup>
 
@@ -817,6 +918,7 @@ export default function App() {
           )}
         </div>
       </div>
+      <Toaster theme={themeMode} position="bottom-right" />
     </TooltipProvider>
   );
 }
