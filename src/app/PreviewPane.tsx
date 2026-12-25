@@ -154,10 +154,7 @@ export function PreviewPane({
             </Badge>
           )}
           {lastRendered && !loading && (
-            <Badge
-              variant="outline"
-              className="gap-1 text-[11px] font-medium text-emerald-600 dark:text-emerald-400"
-            >
+            <Badge variant="outline" className="gap-1 text-[11px] font-medium text-success">
               <CheckCircle2 className="size-3" />
               {lastRendered.toLocaleTimeString()}
             </Badge>

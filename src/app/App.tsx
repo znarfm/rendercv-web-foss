@@ -511,7 +511,7 @@ function AppShell() {
 
         {/* Sync Warning Banner */}
         {syncWarning && (
-          <Alert className="rounded-none border-x-0 border-t-0 border-amber-200 bg-amber-50 px-4 py-1.5 text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/50 dark:text-amber-200">
+          <Alert className="rounded-none border-x-0 border-t-0 border-warning-border bg-warning-bg px-4 py-1.5 text-warning">
             <AlertCircle className="size-3.5" />
             <AlertDescription className="text-xs text-current">
               {syncWarning} (Visual form preserves last valid state)
