@@ -6,6 +6,14 @@ import { applyInitialTheme } from "./hooks/useTheme";
 
 applyInitialTheme();
 
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    void navigator.serviceWorker.register("/sw.js").catch(() => {
+      // Non-fatal: app still works without offline caching.
+    });
+  });
+}
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <App />

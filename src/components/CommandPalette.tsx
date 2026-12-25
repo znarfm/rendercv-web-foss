@@ -145,10 +145,16 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
             <CommandItem onSelect={() => run(onToggleViewMode)}>
               <FileCode />
               <span>{viewMode === "yaml" ? "Switch to Form Editor" : "Switch to YAML Editor"}</span>
+              <CommandShortcut>
+                <Kbd>{formatForDisplay("Mod+Shift+Y")}</Kbd>
+              </CommandShortcut>
             </CommandItem>
             <CommandItem onSelect={() => run(onToggleSidebar)}>
               <PanelLeft />
               <span>Toggle Sidebar</span>
+              <CommandShortcut>
+                <Kbd>{formatForDisplay("Mod+\\")}</Kbd>
+              </CommandShortcut>
             </CommandItem>
             <CommandItem disabled={!canUndo} onSelect={() => run(onUndo)}>
               <Undo2 />
@@ -241,6 +247,9 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
             <CommandItem disabled={!canExportPdf} onSelect={() => run(onExportPdf)}>
               <FileText />
               <span>Download PDF</span>
+              <CommandShortcut>
+                <Kbd>{formatForDisplay("Mod+S")}</Kbd>
+              </CommandShortcut>
             </CommandItem>
             <CommandItem onSelect={() => run(onExportYaml)}>
               <FileCode />

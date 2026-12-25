@@ -1,0 +1,17 @@
+{
+  "name": "RenderCV Web",
+  "short_name": "RenderCV",
+  "description": "Free, open-source client-side resume builder powered by Pyodide and Typst WASM.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

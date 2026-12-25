@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, GripVertical, Plus, Trash2 } from "lucide-react";
 import {
   ENTRY_TYPE_OPTIONS,
   createDefaultEntry,
@@ -119,6 +119,12 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({ sections, onChange
     | { kind: "entry"; key: string; items: unknown[]; idx: number; summary: string }
     | null
   >(null);
+  const [dragSection, setDragSection] = useState<number | null>(null);
+  const [dragOverSection, setDragOverSection] = useState<number | null>(null);
+  const [dragEntry, setDragEntry] = useState<{ sectionKey: string; index: number } | null>(null);
+  const [dragOverEntry, setDragOverEntry] = useState<{ sectionKey: string; index: number } | null>(
+    null,
+  );
 
   const confirmDelete = () => {
     if (!pendingDelete) return;
@@ -150,6 +156,24 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({ sections, onChange
     const [item] = reordered.splice(index, 1);
     reordered.splice(target, 0, item);
     onChange(Object.fromEntries(reordered));
+  };
+
+  const reorderSection = (fromIndex: number, toIndex: number) => {
+    if (fromIndex === toIndex || fromIndex < 0 || toIndex < 0) return;
+    if (fromIndex >= entries.length || toIndex >= entries.length) return;
+    const reordered = [...entries];
+    const [item] = reordered.splice(fromIndex, 1);
+    reordered.splice(toIndex, 0, item);
+    onChange(Object.fromEntries(reordered));
+  };
+
+  const reorderEntry = (key: string, items: unknown[], fromIndex: number, toIndex: number) => {
+    if (fromIndex === toIndex || fromIndex < 0 || toIndex < 0) return;
+    if (fromIndex >= items.length || toIndex >= items.length) return;
+    const reordered = [...items];
+    const [item] = reordered.splice(fromIndex, 1);
+    reordered.splice(toIndex, 0, item);
+    updateSection(key, reordered);
   };
 
   const addSection = () => {
@@ -520,10 +544,50 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({ sections, onChange
           const sectionOpenEntries = openEntries[key] ?? items.map((_, i) => String(i));
           const title = formatSectionTitle(key);
 
+          const isSectionDropTarget =
+            dragSection !== null && dragOverSection === sectionIdx && dragSection !== sectionIdx;
+
           return (
-            <Card key={key} data-section-key={key} size="sm" className="gap-0 py-0 ring-border">
+            <Card
+              key={key}
+              data-section-key={key}
+              size="sm"
+              draggable
+              onDragStart={(e) => {
+                if (dragEntry !== null) return;
+                e.dataTransfer.effectAllowed = "move";
+                e.dataTransfer.setData("text/plain", `section:${sectionIdx}`);
+                setDragSection(sectionIdx);
+              }}
+              onDragOver={(e) => {
+                if (dragSection === null) return;
+                e.preventDefault();
+                e.dataTransfer.dropEffect = "move";
+                if (dragOverSection !== sectionIdx) {
+                  setDragOverSection(sectionIdx);
+                }
+              }}
+              onDrop={(e) => {
+                if (dragSection === null) return;
+                e.preventDefault();
+                reorderSection(dragSection, sectionIdx);
+                setDragSection(null);
+                setDragOverSection(null);
+              }}
+              onDragEnd={() => {
+                setDragSection(null);
+                setDragOverSection(null);
+              }}
+              className={`gap-0 py-0 ring-border transition-shadow ${
+                isSectionDropTarget ? "ring-2 ring-primary/60" : ""
+              } ${dragSection === sectionIdx ? "opacity-60" : ""}`}
+            >
               <AccordionItem value={key} className="not-last:border-b-0">
                 <div className="flex items-center gap-1.5 px-3 py-1.5 sm:gap-2">
+                  <GripVertical
+                    aria-hidden="true"
+                    className="size-4 shrink-0 cursor-grab text-muted-foreground/60 active:cursor-grabbing"
+                  />
                   <AccordionTrigger className="min-w-0 flex-1 items-center gap-2 py-1.5 hover:no-underline">
                     <span className="truncate text-sm font-semibold text-foreground">{title}</span>
                     <Badge variant="secondary" className="hidden font-normal sm:inline-flex">
@@ -636,13 +700,61 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({ sections, onChange
                     >
                       {items.map((item, idx) => {
                         const summary = getEntrySummary(entryType, item, idx);
+                        const isEntryDropTarget =
+                          dragEntry !== null &&
+                          dragEntry.sectionKey === key &&
+                          dragOverEntry?.sectionKey === key &&
+                          dragOverEntry.index === idx &&
+                          dragEntry.index !== idx;
+                        const isDraggingEntry =
+                          dragEntry?.sectionKey === key && dragEntry.index === idx;
                         return (
                           <AccordionItem
                             key={idx}
                             value={String(idx)}
-                            className="rounded-lg border border-border bg-muted/35 not-last:border-b"
+                            draggable
+                            onDragStart={(e) => {
+                              e.stopPropagation();
+                              e.dataTransfer.effectAllowed = "move";
+                              e.dataTransfer.setData("text/plain", `entry:${key}:${idx}`);
+                              setDragEntry({ sectionKey: key, index: idx });
+                            }}
+                            onDragOver={(e) => {
+                              if (!dragEntry || dragEntry.sectionKey !== key) return;
+                              e.preventDefault();
+                              e.stopPropagation();
+                              e.dataTransfer.dropEffect = "move";
+                              if (
+                                dragOverEntry?.sectionKey !== key ||
+                                dragOverEntry.index !== idx
+                              ) {
+                                setDragOverEntry({ sectionKey: key, index: idx });
+                              }
+                            }}
+                            onDrop={(e) => {
+                              if (!dragEntry || dragEntry.sectionKey !== key) return;
+                              e.preventDefault();
+                              e.stopPropagation();
+                              reorderEntry(key, items, dragEntry.index, idx);
+                              setDragEntry(null);
+                              setDragOverEntry(null);
+                            }}
+                            onDragEnd={(e) => {
+                              e.stopPropagation();
+                              setDragEntry(null);
+                              setDragOverEntry(null);
+                            }}
+                            className={`rounded-lg border bg-muted/35 not-last:border-b transition-shadow ${
+                              isEntryDropTarget
+                                ? "border-primary ring-1 ring-primary/60"
+                                : "border-border"
+                            } ${isDraggingEntry ? "opacity-60" : ""}`}
                           >
-                            <div className="flex items-center gap-2 px-3 py-1">
+                            <div className="flex items-center gap-1.5 px-2.5 py-1">
+                              <GripVertical
+                                aria-hidden="true"
+                                className="size-3.5 shrink-0 cursor-grab text-muted-foreground/60 active:cursor-grabbing"
+                              />
                               <AccordionTrigger className="min-w-0 flex-1 items-center py-1.5 text-xs font-medium text-foreground hover:no-underline">
                                 <span className="truncate">{summary}</span>
                               </AccordionTrigger>
