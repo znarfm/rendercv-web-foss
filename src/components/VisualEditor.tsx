@@ -1,27 +1,24 @@
 import React, { useRef, useState, Suspense, lazy } from "react";
 import {
-  Bold,
-  BookOpen,
-  Calendar,
   Globe,
   ImagePlus,
   Link2,
   Palette,
   Plus,
-  Quote,
   Settings,
   Share2,
-  SlidersHorizontal,
   Trash2,
   User,
-  X,
 } from "lucide-react";
 
 import type { RenderCVFormModel, RenderCVSocial, EditorTab } from "../utils/yamlAdapter";
 import { getTabYaml, modelToYaml, updateModelFromTabYaml, yamlToModel } from "../utils/yamlAdapter";
-import { SOCIAL_PLATFORM_OPTIONS, LANGUAGE_OPTIONS, MONTH_NAMES } from "../config/options";
+import { SOCIAL_PLATFORM_OPTIONS } from "../config/options";
 import { ACCEPTED_PHOTO_TYPES, type StoredPhoto } from "../utils/photoStorage";
 import { SectionEditor } from "./SectionEditor";
+import { MultiValueField, TextField, str } from "./editor/ContactFields";
+import { LocaleTab } from "./editor/LocaleTab";
+import { SettingsTab } from "./editor/SettingsTab";
 
 const DesignEditor = lazy(() =>
   import("./design/DesignEditor").then((m) => ({ default: m.DesignEditor })),
@@ -72,24 +69,6 @@ const EDITOR_TAB_ICONS: Record<EditorTab, React.ReactNode> = {
 };
 
 const EDITOR_TABS: readonly EditorTab[] = ["CV", "Design", "Locale", "Settings"];
-const DEFAULT_MONTH_ABBRS = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "June",
-  "July",
-  "Aug",
-  "Sept",
-  "Oct",
-  "Nov",
-  "Dec",
-];
-
-function str(val: unknown, fallback = ""): string {
-  return typeof val === "string" || typeof val === "number" ? String(val) : fallback;
-}
 
 interface VisualEditorProps {
   model: RenderCVFormModel;
@@ -121,7 +100,6 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
   const photoInputRef = useRef<HTMLInputElement | null>(null);
   const [yamlDraft, setYamlDraft] = useState<{ key: string; value: string } | null>(null);
   const [yamlScope, setYamlScope] = useState<"section" | "full">("section");
-  const [newKeyword, setNewKeyword] = useState<string>("");
   const [pendingDelete, setPendingDelete] = useState<
     | { kind: "social"; index: number; label: string }
     | { kind: "connection"; index: number; label: string }
@@ -198,23 +176,7 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
 
   const localeRecord = (model.locale ?? {}) as Record<string, unknown>;
   const settingsRecord = (model.settings ?? {}) as Record<string, unknown>;
-  const phrasesRecord = (localeRecord.phrases ?? {}) as Record<string, unknown>;
-  const boldKeywords = Array.isArray(settingsRecord.bold_keywords)
-    ? (settingsRecord.bold_keywords as string[])
-    : [];
-  const monthAbbrs = Array.isArray(localeRecord.month_abbreviations)
-    ? (localeRecord.month_abbreviations as string[])
-    : DEFAULT_MONTH_ABBRS;
   const socialNetworks = model.cv.social_networks || [];
-
-  const handleAddKeyword = () => {
-    const kw = newKeyword.trim();
-    if (!kw) return;
-    if (!boldKeywords.includes(kw)) {
-      updateSettings({ bold_keywords: [...boldKeywords, kw] });
-    }
-    setNewKeyword("");
-  };
 
   const handleAddSocial = () => {
     const list = [...socialNetworks, { network: "GitHub", username: "" }];
@@ -705,266 +667,11 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
             </TabsContent>
 
             <TabsContent value="Locale" className="flex flex-col gap-4">
-              <Accordion
-                multiple
-                defaultValue={["language", "terms", "phrases", "months"]}
-                className="gap-3"
-              >
-                <Card size="sm" className="gap-0 py-0 ring-border">
-                  <AccordionItem value="language" className="not-last:border-b-0">
-                    <AccordionTrigger className="px-4 py-3 text-sm font-semibold hover:no-underline">
-                      <span className="flex items-center gap-2">
-                        <Globe className="size-4 text-muted-foreground" />
-                        Language
-                      </span>
-                    </AccordionTrigger>
-                    <AccordionContent className="px-4 pt-0 pb-4">
-                      <Separator className="mb-4" />
-                      <Field>
-                        <FieldLabel htmlFor="locale-language">Document Language</FieldLabel>
-                        <Select
-                          value={str(localeRecord.language, "english") || "english"}
-                          items={LANGUAGE_OPTIONS}
-                          onValueChange={(value) => {
-                            if (value) updateLocale({ language: value });
-                          }}
-                        >
-                          <SelectTrigger id="locale-language" className="h-9 w-full">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent alignItemWithTrigger={false}>
-                            {LANGUAGE_OPTIONS.map((lang) => (
-                              <SelectItem key={lang.value} value={lang.value}>
-                                {lang.label}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </Field>
-                    </AccordionContent>
-                  </AccordionItem>
-                </Card>
-
-                <Card size="sm" className="gap-0 py-0 ring-border">
-                  <AccordionItem value="terms" className="not-last:border-b-0">
-                    <AccordionTrigger className="px-4 py-3 text-sm font-semibold hover:no-underline">
-                      <span className="flex items-center gap-2">
-                        <BookOpen className="size-4 text-muted-foreground" />
-                        Terms
-                      </span>
-                    </AccordionTrigger>
-                    <AccordionContent className="px-4 pt-0 pb-4">
-                      <Separator className="mb-4" />
-                      <div className="flex flex-col gap-3">
-                        <TextField
-                          id="locale-last-updated"
-                          label="Last Updated"
-                          value={str(localeRecord.last_updated, "Last updated in")}
-                          onChange={(v) => updateLocale({ last_updated: v })}
-                        />
-                        <TextField
-                          id="locale-present"
-                          label="Present"
-                          value={str(localeRecord.present, "present")}
-                          onChange={(v) => updateLocale({ present: v })}
-                        />
-                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                          <TextField
-                            id="locale-month"
-                            label="Month (singular)"
-                            value={str(localeRecord.month, "month")}
-                            onChange={(v) => updateLocale({ month: v })}
-                          />
-                          <TextField
-                            id="locale-months"
-                            label="Months (plural)"
-                            value={str(localeRecord.months, "months")}
-                            onChange={(v) => updateLocale({ months: v })}
-                          />
-                        </div>
-                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                          <TextField
-                            id="locale-year"
-                            label="Year (singular)"
-                            value={str(localeRecord.year, "year")}
-                            onChange={(v) => updateLocale({ year: v })}
-                          />
-                          <TextField
-                            id="locale-years"
-                            label="Years (plural)"
-                            value={str(localeRecord.years, "years")}
-                            onChange={(v) => updateLocale({ years: v })}
-                          />
-                        </div>
-                      </div>
-                    </AccordionContent>
-                  </AccordionItem>
-                </Card>
-
-                <Card size="sm" className="gap-0 py-0 ring-border">
-                  <AccordionItem value="phrases" className="not-last:border-b-0">
-                    <AccordionTrigger className="px-4 py-3 text-sm font-semibold hover:no-underline">
-                      <span className="flex items-center gap-2">
-                        <Quote className="size-4 text-muted-foreground" />
-                        Phrases
-                      </span>
-                    </AccordionTrigger>
-                    <AccordionContent className="px-4 pt-0 pb-4">
-                      <Separator className="mb-4" />
-                      <Field>
-                        <FieldLabel htmlFor="locale-degree-area">Degree with Area</FieldLabel>
-                        <Input
-                          id="locale-degree-area"
-                          className="h-9"
-                          value={str(phrasesRecord.degree_with_area, "DEGREE in AREA")}
-                          onChange={(e) =>
-                            updateLocale({
-                              phrases: {
-                                ...phrasesRecord,
-                                degree_with_area: e.target.value,
-                              },
-                            })
-                          }
-                        />
-                        <FieldDescription className="text-xs">
-                          Use DEGREE and AREA as placeholders.
-                        </FieldDescription>
-                      </Field>
-                    </AccordionContent>
-                  </AccordionItem>
-                </Card>
-
-                <Card size="sm" className="gap-0 py-0 ring-border">
-                  <AccordionItem value="months" className="not-last:border-b-0">
-                    <AccordionTrigger className="px-4 py-3 text-sm font-semibold hover:no-underline">
-                      <span className="flex items-center gap-2">
-                        <Calendar className="size-4 text-muted-foreground" />
-                        Month Abbreviations
-                      </span>
-                    </AccordionTrigger>
-                    <AccordionContent className="px-4 pt-0 pb-4">
-                      <Separator className="mb-4" />
-                      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                        {MONTH_NAMES.map((month, idx) => (
-                          <TextField
-                            key={month}
-                            id={`locale-month-abbr-${idx}`}
-                            label={month}
-                            value={monthAbbrs[idx] || ""}
-                            onChange={(val) => {
-                              const copy = [...monthAbbrs];
-                              copy[idx] = val;
-                              updateLocale({ month_abbreviations: copy });
-                            }}
-                          />
-                        ))}
-                      </div>
-                    </AccordionContent>
-                  </AccordionItem>
-                </Card>
-              </Accordion>
+              <LocaleTab locale={localeRecord} onUpdate={updateLocale} />
             </TabsContent>
 
             <TabsContent value="Settings" className="flex flex-col gap-4">
-              <Accordion multiple defaultValue={["general", "keywords"]} className="gap-3">
-                <Card size="sm" className="gap-0 py-0 ring-border">
-                  <AccordionItem value="general" className="not-last:border-b-0">
-                    <AccordionTrigger className="px-4 py-3 text-sm font-semibold hover:no-underline">
-                      <span className="flex items-center gap-2">
-                        <SlidersHorizontal className="size-4 text-muted-foreground" />
-                        General Settings
-                      </span>
-                    </AccordionTrigger>
-                    <AccordionContent className="px-4 pt-0 pb-4">
-                      <Separator className="mb-4" />
-                      <div className="flex flex-col gap-3">
-                        <TextField
-                          id="settings-current-date"
-                          label="Current Date"
-                          value={str(settingsRecord.current_date, "today")}
-                          onChange={(v) => updateSettings({ current_date: v })}
-                          placeholder="today or YYYY-MM-DD"
-                        />
-                        <TextField
-                          id="settings-pdf-title"
-                          label="PDF Title"
-                          value={str(settingsRecord.pdf_title, "NAME - CV")}
-                          onChange={(v) => updateSettings({ pdf_title: v })}
-                          placeholder="NAME - CV"
-                        />
-                      </div>
-                    </AccordionContent>
-                  </AccordionItem>
-                </Card>
-
-                <Card size="sm" className="gap-0 py-0 ring-border">
-                  <AccordionItem value="keywords" className="not-last:border-b-0">
-                    <AccordionTrigger className="px-4 py-3 text-sm font-semibold hover:no-underline">
-                      <span className="flex items-center gap-2">
-                        <Bold className="size-4 text-muted-foreground" />
-                        Bold Keywords
-                      </span>
-                    </AccordionTrigger>
-                    <AccordionContent className="px-4 pt-0 pb-4">
-                      <Separator className="mb-4" />
-                      <Field>
-                        <FieldLabel htmlFor="settings-new-keyword">Add Keyword</FieldLabel>
-                        <ButtonGroup className="w-full">
-                          <Input
-                            id="settings-new-keyword"
-                            className="h-9 flex-1"
-                            placeholder="Add a keyword to bold in PDF"
-                            value={newKeyword}
-                            onChange={(e) => setNewKeyword(e.target.value)}
-                            onKeyDown={(e) => {
-                              if (e.key === "Enter" && newKeyword.trim()) {
-                                e.preventDefault();
-                                handleAddKeyword();
-                              }
-                            }}
-                          />
-                          <Button
-                            type="button"
-                            className="h-9 shrink-0 px-4"
-                            onClick={handleAddKeyword}
-                            disabled={!newKeyword.trim()}
-                          >
-                            Add
-                          </Button>
-                        </ButtonGroup>
-                      </Field>
-
-                      {boldKeywords.length > 0 && (
-                        <div className="mt-3 flex flex-wrap gap-1.5">
-                          {boldKeywords.map((kw, i) => (
-                            <Badge
-                              key={`${kw}-${i}`}
-                              variant="secondary"
-                              className="h-7 gap-1 pr-1 pl-2.5 text-xs"
-                            >
-                              <span>{kw}</span>
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon-xs"
-                                className="size-5 rounded-full text-muted-foreground hover:bg-background hover:text-foreground"
-                                aria-label={`Remove keyword ${kw}`}
-                                onClick={() =>
-                                  updateSettings({
-                                    bold_keywords: boldKeywords.filter((_, idx) => idx !== i),
-                                  })
-                                }
-                              >
-                                <X className="size-3" />
-                              </Button>
-                            </Badge>
-                          ))}
-                        </div>
-                      )}
-                    </AccordionContent>
-                  </AccordionItem>
-                </Card>
-              </Accordion>
+              <SettingsTab settings={settingsRecord} onUpdate={updateSettings} />
             </TabsContent>
           </div>
         </ScrollArea>
@@ -996,151 +703,5 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
         </AlertDialogContent>
       </AlertDialog>
     </Tabs>
-  );
-};
-
-interface TextFieldProps {
-  id: string;
-  label: string;
-  value: string;
-  onChange: (v: string) => void;
-  placeholder?: string;
-  type?: React.HTMLInputTypeAttribute;
-}
-
-const TextField: React.FC<TextFieldProps> = ({
-  id,
-  label,
-  value,
-  onChange,
-  placeholder,
-  type = "text",
-}) => (
-  <Field>
-    <FieldLabel htmlFor={id}>{label}</FieldLabel>
-    <Input
-      id={id}
-      type={type}
-      className="h-9"
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      placeholder={placeholder}
-    />
-  </Field>
-);
-
-function toStringList(value: string | string[] | undefined): string[] {
-  if (Array.isArray(value)) return value.map((item) => str(item)).filter((item) => item.length > 0);
-  if (typeof value === "string" && value.length > 0) return [value];
-  return [];
-}
-
-function packStringList(items: string[]): string | string[] | undefined {
-  const nonEmpty = items.map((item) => item.trim()).filter((item) => item.length > 0);
-  if (nonEmpty.length === 0) return undefined;
-  return nonEmpty.length === 1 ? nonEmpty[0] : nonEmpty;
-}
-
-interface MultiValueFieldProps {
-  idPrefix: string;
-  label: string;
-  singularLabel: string;
-  value: string | string[] | undefined;
-  onChange: (value: string | string[] | undefined) => void;
-  placeholder?: string;
-  type?: React.HTMLInputTypeAttribute;
-}
-
-const MultiValueField: React.FC<MultiValueFieldProps> = ({
-  idPrefix,
-  label,
-  singularLabel,
-  value,
-  onChange,
-  placeholder,
-  type = "text",
-}) => {
-  const externalList = toStringList(value);
-  const externalKey = JSON.stringify(externalList);
-  const [rows, setRows] = useState<string[]>(() => (externalList.length > 0 ? externalList : [""]));
-  const [lastExternalKey, setLastExternalKey] = useState<string>(externalKey);
-
-  if (externalKey !== lastExternalKey) {
-    setLastExternalKey(externalKey);
-    const localNormalizedKey = JSON.stringify(
-      rows.map((item) => item.trim()).filter((item) => item.length > 0),
-    );
-    if (externalKey !== localNormalizedKey) {
-      setRows(externalList.length > 0 ? externalList : [""]);
-    }
-  }
-
-  const updateAt = (index: number, nextValue: string) => {
-    const next = [...rows];
-    next[index] = nextValue;
-    setRows(next);
-    onChange(packStringList(next));
-  };
-
-  const removeAt = (index: number) => {
-    const next = rows.filter((_, i) => i !== index);
-    setRows(next.length > 0 ? next : [""]);
-    onChange(packStringList(next));
-  };
-
-  const canAdd = rows[rows.length - 1]?.trim().length > 0;
-
-  return (
-    <Field>
-      <div className="flex items-center justify-between gap-2">
-        <FieldLabel htmlFor={`${idPrefix}-0`}>{label}</FieldLabel>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="h-6 gap-1 px-2 text-xs text-primary hover:text-primary"
-          disabled={!canAdd}
-          onClick={() => setRows([...rows, ""])}
-          aria-label={`Add ${singularLabel}`}
-        >
-          <Plus className="size-3" />
-          Add
-        </Button>
-      </div>
-      <div className="flex flex-col gap-2">
-        {rows.map((item, idx) => (
-          <div key={idx} className="flex items-center gap-2">
-            <Input
-              id={`${idPrefix}-${idx}`}
-              type={type}
-              className="h-9 flex-1"
-              value={item}
-              placeholder={placeholder}
-              aria-label={idx === 0 ? label : `${label} ${idx + 1}`}
-              onChange={(e) => updateAt(idx, e.target.value)}
-            />
-            {rows.length > 1 && (
-              <Tooltip>
-                <TooltipTrigger
-                  render={
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-sm"
-                      className="size-9 shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive sm:size-7"
-                      onClick={() => removeAt(idx)}
-                      aria-label={`Remove ${singularLabel} ${idx + 1}`}
-                    >
-                      <Trash2 className="size-3.5" />
-                    </Button>
-                  }
-                />
-                <TooltipContent>Remove {singularLabel}</TooltipContent>
-              </Tooltip>
-            )}
-          </div>
-        ))}
-      </div>
-    </Field>
   );
 };
