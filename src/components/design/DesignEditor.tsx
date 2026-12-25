@@ -23,6 +23,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import {
   Select,
@@ -35,7 +36,6 @@ import { Separator } from "@/components/ui/separator";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { DimensionInput } from "./DimensionInput";
 import { ColorPickerField } from "./ColorPickerField";
-import { ToggleSwitch } from "./ToggleSwitch";
 
 interface DesignEditorProps {
   model: RenderCVFormModel;
@@ -414,17 +414,19 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({ model, onChange }) =
 
                   <div>
                     <SettingRow label="Show Footer" htmlFor="design-show-footer">
-                      <ToggleSwitch
+                      <Switch
                         id="design-show-footer"
                         checked={Boolean(design.page?.show_footer ?? false)}
-                        onChange={(v) => updateDeep("page", { show_footer: v })}
+                        onCheckedChange={(v) => updateDeep("page", { show_footer: v })}
+                        className="cursor-pointer"
                       />
                     </SettingRow>
                     <SettingRow label="Show Top Note" htmlFor="design-show-top-note">
-                      <ToggleSwitch
+                      <Switch
                         id="design-show-top-note"
                         checked={Boolean(design.page?.show_top_note ?? false)}
-                        onChange={(v) => updateDeep("page", { show_top_note: v })}
+                        onCheckedChange={(v) => updateDeep("page", { show_top_note: v })}
+                        className="cursor-pointer"
                       />
                     </SettingRow>
                   </div>
@@ -655,10 +657,13 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({ model, onChange }) =
                             label={formatFieldLabel(field)}
                             htmlFor={toggleId}
                           >
-                            <ToggleSwitch
+                            <Switch
                               id={toggleId}
                               checked={Boolean(typo.small_caps?.[field] ?? false)}
-                              onChange={(v) => updateTypographySub("small_caps", { [field]: v })}
+                              onCheckedChange={(v) =>
+                                updateTypographySub("small_caps", { [field]: v })
+                              }
+                              className="cursor-pointer"
                             />
                           </SettingRow>
                         );
@@ -674,13 +679,14 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({ model, onChange }) =
                             label={formatFieldLabel(field)}
                             htmlFor={toggleId}
                           >
-                            <ToggleSwitch
+                            <Switch
                               id={toggleId}
                               checked={Boolean(
                                 typo.bold?.[field] ??
                                 (field === "name" || field === "section_titles"),
                               )}
-                              onChange={(v) => updateTypographySub("bold", { [field]: v })}
+                              onCheckedChange={(v) => updateTypographySub("bold", { [field]: v })}
+                              className="cursor-pointer"
                             />
                           </SettingRow>
                         );
@@ -812,31 +818,34 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({ model, onChange }) =
                       </ToggleGroup>
                     </SettingRow>
                     <SettingRow label="Hyperlink" htmlFor="design-conn-hyperlink">
-                      <ToggleSwitch
+                      <Switch
                         id="design-conn-hyperlink"
                         checked={Boolean(design.header?.connections?.hyperlink ?? true)}
-                        onChange={(v) => updateConnections({ hyperlink: v })}
+                        onCheckedChange={(v) => updateConnections({ hyperlink: v })}
+                        className="cursor-pointer"
                       />
                     </SettingRow>
                     <SettingRow label="Show Icons" htmlFor="design-conn-icons">
-                      <ToggleSwitch
+                      <Switch
                         id="design-conn-icons"
                         checked={Boolean(design.header?.connections?.show_icons ?? true)}
-                        onChange={(v) => updateConnections({ show_icons: v })}
+                        onCheckedChange={(v) => updateConnections({ show_icons: v })}
+                        className="cursor-pointer"
                       />
                     </SettingRow>
                     <SettingRow
                       label="Display URLs Instead of Usernames"
                       htmlFor="design-conn-urls"
                     >
-                      <ToggleSwitch
+                      <Switch
                         id="design-conn-urls"
                         checked={Boolean(
                           design.header?.connections?.display_urls_instead_of_usernames ?? false,
                         )}
-                        onChange={(v) =>
+                        onCheckedChange={(v) =>
                           updateConnections({ display_urls_instead_of_usernames: v })
                         }
+                        className="cursor-pointer"
                       />
                     </SettingRow>
                     <SettingRow label="Separator" htmlFor="design-conn-separator">
@@ -866,17 +875,19 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({ model, onChange }) =
               </AccordionTrigger>
               <AccordionContent className="pb-4">
                 <SettingRow label="Underline" htmlFor="design-links-underline">
-                  <ToggleSwitch
+                  <Switch
                     id="design-links-underline"
                     checked={Boolean(design.links?.underline ?? true)}
-                    onChange={(v) => updateDeep("links", { underline: v })}
+                    onCheckedChange={(v) => updateDeep("links", { underline: v })}
+                    className="cursor-pointer"
                   />
                 </SettingRow>
                 <SettingRow label="Show External Link Icon" htmlFor="design-links-ext-icon">
-                  <ToggleSwitch
+                  <Switch
                     id="design-links-ext-icon"
                     checked={Boolean(design.links?.show_external_link_icon ?? false)}
-                    onChange={(v) => updateDeep("links", { show_external_link_icon: v })}
+                    onCheckedChange={(v) => updateDeep("links", { show_external_link_icon: v })}
+                    className="cursor-pointer"
                   />
                 </SettingRow>
               </AccordionContent>
@@ -943,10 +954,11 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({ model, onChange }) =
                   <div>
                     <SubSectionHeading>Sections &amp; Entries</SubSectionHeading>
                     <SettingRow label="Allow Page Break" htmlFor="design-allow-page-break">
-                      <ToggleSwitch
+                      <Switch
                         id="design-allow-page-break"
                         checked={Boolean(design.entries?.allow_page_break ?? true)}
-                        onChange={(v) => updateDeep("entries", { allow_page_break: v })}
+                        onCheckedChange={(v) => updateDeep("entries", { allow_page_break: v })}
+                        className="cursor-pointer"
                       />
                     </SettingRow>
                     <SettingRow label="Space Between Columns">

@@ -12,6 +12,16 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
@@ -76,6 +86,21 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
   const [yamlDraft, setYamlDraft] = useState<{ key: string; value: string } | null>(null);
   const [yamlScope, setYamlScope] = useState<"section" | "full">("section");
   const [newKeyword, setNewKeyword] = useState<string>("");
+  const [pendingDelete, setPendingDelete] = useState<
+    | { kind: "social"; index: number; label: string }
+    | { kind: "connection"; index: number; label: string }
+    | null
+  >(null);
+
+  const confirmDelete = () => {
+    if (!pendingDelete) return;
+    if (pendingDelete.kind === "social") {
+      handleRemoveSocial(pendingDelete.index);
+    } else {
+      handleRemoveConnection(pendingDelete.index);
+    }
+    setPendingDelete(null);
+  };
 
   const draftKey = yamlScope === "full" ? `full:${viewMode}` : `${activeTab}:${viewMode}`;
   const editorYaml =
@@ -424,7 +449,15 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
                                         variant="ghost"
                                         size="icon-sm"
                                         className="size-9 shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive sm:size-7"
-                                        onClick={() => handleRemoveSocial(idx)}
+                                        onClick={() =>
+                                          setPendingDelete({
+                                            kind: "social",
+                                            index: idx,
+                                            label: sn.username
+                                              ? `${sn.network} (${sn.username})`
+                                              : sn.network,
+                                          })
+                                        }
                                         aria-label={`Remove social network ${idx + 1}`}
                                       >
                                         <Trash2 className="size-3.5" />
@@ -513,7 +546,13 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
                                       variant="ghost"
                                       size="icon-sm"
                                       className="size-9 justify-self-end text-destructive hover:bg-destructive/10 hover:text-destructive sm:size-7"
-                                      onClick={() => handleRemoveConnection(idx)}
+                                      onClick={() =>
+                                        setPendingDelete({
+                                          kind: "connection",
+                                          index: idx,
+                                          label: conn.placeholder || "Custom connection",
+                                        })
+                                      }
                                       aria-label={`Remove custom connection ${idx + 1}`}
                                     >
                                       <Trash2 className="size-3.5" />
@@ -788,6 +827,32 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
           </div>
         </ScrollArea>
       )}
+
+      <AlertDialog
+        open={pendingDelete !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingDelete(null);
+        }}
+      >
+        <AlertDialogContent size="sm">
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {pendingDelete?.kind === "social"
+                ? "Remove social network?"
+                : "Remove custom connection?"}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              &ldquo;{pendingDelete?.label}&rdquo; will be removed from this resume.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction variant="destructive" onClick={confirmDelete}>
+              Remove
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Tabs>
   );
 };

@@ -13,6 +13,16 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
@@ -104,6 +114,21 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({ sections, onChange
   const [newType, setNewType] = useState<EntryType>("normal");
   const [openSections, setOpenSections] = useState<string[]>(() => Object.keys(sections));
   const [openEntries, setOpenEntries] = useState<Record<string, string[]>>({});
+  const [pendingDelete, setPendingDelete] = useState<
+    | { kind: "section"; key: string; title: string }
+    | { kind: "entry"; key: string; items: unknown[]; idx: number; summary: string }
+    | null
+  >(null);
+
+  const confirmDelete = () => {
+    if (!pendingDelete) return;
+    if (pendingDelete.kind === "section") {
+      deleteSection(pendingDelete.key);
+    } else {
+      removeEntry(pendingDelete.key, pendingDelete.items, pendingDelete.idx);
+    }
+    setPendingDelete(null);
+  };
 
   const entries = Object.entries(sections);
 
@@ -575,7 +600,7 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({ sections, onChange
                             variant="outline"
                             size="icon-sm"
                             className="size-8 text-destructive hover:bg-destructive/10 hover:text-destructive sm:size-7"
-                            onClick={() => deleteSection(key)}
+                            onClick={() => setPendingDelete({ kind: "section", key, title })}
                             aria-label={`Delete ${title} section`}
                           >
                             <Trash2 className="size-3.5" />
@@ -629,7 +654,15 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({ sections, onChange
                                       variant="ghost"
                                       size="icon-sm"
                                       className="size-8 shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive sm:size-7"
-                                      onClick={() => removeEntry(key, items, idx)}
+                                      onClick={() =>
+                                        setPendingDelete({
+                                          kind: "entry",
+                                          key,
+                                          items,
+                                          idx,
+                                          summary,
+                                        })
+                                      }
                                       aria-label={`Remove entry ${idx + 1} from ${title}`}
                                     >
                                       <Trash2 className="size-3.5" />
@@ -699,6 +732,32 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({ sections, onChange
           </Button>
         </CardContent>
       </Card>
+
+      <AlertDialog
+        open={pendingDelete !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingDelete(null);
+        }}
+      >
+        <AlertDialogContent size="sm">
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {pendingDelete?.kind === "section" ? "Delete section?" : "Remove entry?"}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {pendingDelete?.kind === "section"
+                ? `“${pendingDelete.title}” and all its entries will be removed from this resume.`
+                : `“${pendingDelete?.summary || "This entry"}” will be removed from this section.`}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction variant="destructive" onClick={confirmDelete}>
+              {pendingDelete?.kind === "section" ? "Delete" : "Remove"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };
