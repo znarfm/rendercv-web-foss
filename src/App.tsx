@@ -16,6 +16,12 @@ import {
   FileEdit,
   Eye,
   MoreVertical,
+  FileText,
+  FileCode,
+  FileCode2,
+  FileType,
+  Code2,
+  Image,
 } from "lucide-react";
 import { Sidebar } from "./components/Sidebar";
 import { VisualEditor } from "./components/VisualEditor";
@@ -741,30 +747,30 @@ export default function App() {
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="w-auto min-w-44">
                       <DropdownMenuItem onClick={handleDownloadPdf} disabled={!pdfUrl}>
-                        <Download className="size-3.5" />
+                        <FileText className="size-3.5" />
                         Download PDF
                       </DropdownMenuItem>
                       <DropdownMenuItem onClick={handleDownloadYaml} disabled={!activeResume}>
-                        <Download className="size-3.5" />
+                        <FileCode className="size-3.5" />
                         Download YAML
                       </DropdownMenuItem>
                       <DropdownMenuItem onClick={handleDownloadTypst} disabled={!typstSource}>
-                        <Download className="size-3.5" />
+                        <FileType className="size-3.5" />
                         Download Typst (.typ)
                       </DropdownMenuItem>
                       <DropdownMenuItem onClick={handleDownloadHtml} disabled={!htmlSource}>
-                        <Download className="size-3.5" />
+                        <Code2 className="size-3.5" />
                         Download HTML (.html)
                       </DropdownMenuItem>
                       <DropdownMenuItem onClick={handleDownloadMarkdown} disabled={!markdownSource}>
-                        <Download className="size-3.5" />
+                        <FileCode2 className="size-3.5" />
                         Download Markdown (.md)
                       </DropdownMenuItem>
                       <DropdownMenuItem
                         onClick={() => void handleDownloadPng()}
                         disabled={!pdfUrl || exportingPng}
                       >
-                        <Download className="size-3.5" />
+                        <Image className="size-3.5" />
                         {exportingPng ? "Exporting PNG..." : "Download PNG"}
                       </DropdownMenuItem>
                     </DropdownMenuContent>
@@ -785,26 +791,26 @@ export default function App() {
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="w-auto min-w-44">
                       <DropdownMenuItem onClick={handleDownloadYaml} disabled={!activeResume}>
-                        <Download className="size-3.5" />
+                        <FileCode className="size-3.5" />
                         Download YAML
                       </DropdownMenuItem>
                       <DropdownMenuItem onClick={handleDownloadTypst} disabled={!typstSource}>
-                        <Download className="size-3.5" />
+                        <FileType className="size-3.5" />
                         Download Typst (.typ)
                       </DropdownMenuItem>
                       <DropdownMenuItem onClick={handleDownloadHtml} disabled={!htmlSource}>
-                        <Download className="size-3.5" />
+                        <Code2 className="size-3.5" />
                         Download HTML (.html)
                       </DropdownMenuItem>
                       <DropdownMenuItem onClick={handleDownloadMarkdown} disabled={!markdownSource}>
-                        <Download className="size-3.5" />
+                        <FileCode2 className="size-3.5" />
                         Download Markdown (.md)
                       </DropdownMenuItem>
                       <DropdownMenuItem
                         onClick={() => void handleDownloadPng()}
                         disabled={!pdfUrl || exportingPng}
                       >
-                        <Download className="size-3.5" />
+                        <Image className="size-3.5" />
                         {exportingPng ? "Exporting PNG..." : "Download PNG"}
                       </DropdownMenuItem>
                     </DropdownMenuContent>

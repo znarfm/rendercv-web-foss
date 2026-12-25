@@ -1,5 +1,20 @@
 import React, { useState, Suspense, lazy } from "react";
-import { Plus, Trash2, X } from "lucide-react";
+import {
+  Bold,
+  BookOpen,
+  Calendar,
+  Globe,
+  Link2,
+  Palette,
+  Plus,
+  Quote,
+  Settings,
+  Share2,
+  SlidersHorizontal,
+  Trash2,
+  User,
+  X,
+} from "lucide-react";
 
 import type { RenderCVFormModel, RenderCVSocial, EditorTab } from "../utils/yamlAdapter";
 import { getTabYaml, modelToYaml, updateModelFromTabYaml, yamlToModel } from "../utils/yamlAdapter";
@@ -43,6 +58,13 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 const YamlEditor = lazy(() => import("./YamlEditor"));
+
+const EDITOR_TAB_ICONS: Record<EditorTab, React.ReactNode> = {
+  CV: <User className="size-3.5" />,
+  Design: <Palette className="size-3.5" />,
+  Locale: <Globe className="size-3.5" />,
+  Settings: <Settings className="size-3.5" />,
+};
 
 const EDITOR_TABS: readonly EditorTab[] = ["CV", "Design", "Locale", "Settings"];
 const DEFAULT_MONTH_ABBRS = [
@@ -234,7 +256,12 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
       <div className="shrink-0 border-b border-border bg-background px-3 py-2 sm:px-6 sm:py-2.5">
         <TabsList className="h-9 w-full sm:w-fit">
           {EDITOR_TABS.map((tab) => (
-            <TabsTrigger key={tab} value={tab} className="min-h-8 px-2 text-xs sm:px-4 sm:text-sm">
+            <TabsTrigger
+              key={tab}
+              value={tab}
+              className="min-h-8 gap-1.5 px-2 text-xs sm:px-4 sm:text-sm"
+            >
+              {EDITOR_TAB_ICONS[tab]}
               {tab}
             </TabsTrigger>
           ))}
@@ -304,7 +331,10 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
                 <Card size="sm" className="gap-0 py-0 ring-border">
                   <AccordionItem value="personal" className="not-last:border-b-0">
                     <AccordionTrigger className="px-4 py-3 text-sm font-semibold hover:no-underline">
-                      Personal Information
+                      <span className="flex items-center gap-2">
+                        <User className="size-4 text-muted-foreground" />
+                        Personal Information
+                      </span>
                     </AccordionTrigger>
                     <AccordionContent className="px-4 pt-0 pb-4">
                       <Separator className="mb-4" />
@@ -382,6 +412,7 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
                   <AccordionItem value="social" className="not-last:border-b-0">
                     <div className="flex items-center gap-2 px-3 py-1.5 sm:px-4">
                       <AccordionTrigger className="min-w-0 flex-1 items-center gap-2 py-1.5 text-sm font-semibold hover:no-underline">
+                        <Share2 className="size-4 shrink-0 text-muted-foreground" />
                         <span className="truncate">Social Networks</span>
                         <Badge variant="outline" className="text-[11px] font-normal tabular-nums">
                           {socialNetworks.length}
@@ -480,6 +511,7 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
                   <AccordionItem value="connections" className="not-last:border-b-0">
                     <div className="flex items-center gap-2 px-3 py-1.5 sm:px-4">
                       <AccordionTrigger className="min-w-0 flex-1 items-center gap-2 py-1.5 text-sm font-semibold hover:no-underline">
+                        <Link2 className="size-4 shrink-0 text-muted-foreground" />
                         <span className="truncate">Custom Connections</span>
                         <Badge variant="outline" className="text-[11px] font-normal tabular-nums">
                           {customConnections.length}
@@ -589,7 +621,10 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
                 <Card size="sm" className="gap-0 py-0 ring-border">
                   <AccordionItem value="language" className="not-last:border-b-0">
                     <AccordionTrigger className="px-4 py-3 text-sm font-semibold hover:no-underline">
-                      Language
+                      <span className="flex items-center gap-2">
+                        <Globe className="size-4 text-muted-foreground" />
+                        Language
+                      </span>
                     </AccordionTrigger>
                     <AccordionContent className="px-4 pt-0 pb-4">
                       <Separator className="mb-4" />
@@ -621,7 +656,10 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
                 <Card size="sm" className="gap-0 py-0 ring-border">
                   <AccordionItem value="terms" className="not-last:border-b-0">
                     <AccordionTrigger className="px-4 py-3 text-sm font-semibold hover:no-underline">
-                      Terms
+                      <span className="flex items-center gap-2">
+                        <BookOpen className="size-4 text-muted-foreground" />
+                        Terms
+                      </span>
                     </AccordionTrigger>
                     <AccordionContent className="px-4 pt-0 pb-4">
                       <Separator className="mb-4" />
@@ -674,7 +712,10 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
                 <Card size="sm" className="gap-0 py-0 ring-border">
                   <AccordionItem value="phrases" className="not-last:border-b-0">
                     <AccordionTrigger className="px-4 py-3 text-sm font-semibold hover:no-underline">
-                      Phrases
+                      <span className="flex items-center gap-2">
+                        <Quote className="size-4 text-muted-foreground" />
+                        Phrases
+                      </span>
                     </AccordionTrigger>
                     <AccordionContent className="px-4 pt-0 pb-4">
                       <Separator className="mb-4" />
@@ -704,7 +745,10 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
                 <Card size="sm" className="gap-0 py-0 ring-border">
                   <AccordionItem value="months" className="not-last:border-b-0">
                     <AccordionTrigger className="px-4 py-3 text-sm font-semibold hover:no-underline">
-                      Month Abbreviations
+                      <span className="flex items-center gap-2">
+                        <Calendar className="size-4 text-muted-foreground" />
+                        Month Abbreviations
+                      </span>
                     </AccordionTrigger>
                     <AccordionContent className="px-4 pt-0 pb-4">
                       <Separator className="mb-4" />
@@ -734,7 +778,10 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
                 <Card size="sm" className="gap-0 py-0 ring-border">
                   <AccordionItem value="general" className="not-last:border-b-0">
                     <AccordionTrigger className="px-4 py-3 text-sm font-semibold hover:no-underline">
-                      General Settings
+                      <span className="flex items-center gap-2">
+                        <SlidersHorizontal className="size-4 text-muted-foreground" />
+                        General Settings
+                      </span>
                     </AccordionTrigger>
                     <AccordionContent className="px-4 pt-0 pb-4">
                       <Separator className="mb-4" />
@@ -761,7 +808,10 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
                 <Card size="sm" className="gap-0 py-0 ring-border">
                   <AccordionItem value="keywords" className="not-last:border-b-0">
                     <AccordionTrigger className="px-4 py-3 text-sm font-semibold hover:no-underline">
-                      Bold Keywords
+                      <span className="flex items-center gap-2">
+                        <Bold className="size-4 text-muted-foreground" />
+                        Bold Keywords
+                      </span>
                     </AccordionTrigger>
                     <AccordionContent className="px-4 pt-0 pb-4">
                       <Separator className="mb-4" />

@@ -1,11 +1,18 @@
 import React from "react";
 import {
+  ALargeSmall,
   ChevronLeft,
   ChevronRight,
   AlignLeft,
   AlignCenter,
   AlignRight,
   AlignJustify,
+  FileText,
+  LayoutTemplate,
+  Link2,
+  Palette,
+  SlidersHorizontal,
+  Type,
 } from "lucide-react";
 import type { RenderCVFormModel } from "../../utils/yamlAdapter";
 import { THEME_OPTIONS, FONT_OPTIONS } from "../../config/options";
@@ -362,7 +369,10 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({ model, onChange }) =
             {/* 1. Page */}
             <AccordionItem value="page" className="border-b-0 px-4">
               <AccordionTrigger className="py-3 text-xs font-semibold uppercase tracking-wider text-foreground hover:no-underline">
-                Page
+                <span className="flex items-center gap-2">
+                  <FileText className="size-3.5 text-muted-foreground" />
+                  Page
+                </span>
               </AccordionTrigger>
               <AccordionContent className="pb-4">
                 <div className="flex flex-col gap-3">
@@ -437,7 +447,10 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({ model, onChange }) =
             {/* 2. Colors */}
             <AccordionItem value="colors" className="border-b-0 px-4">
               <AccordionTrigger className="py-3 text-xs font-semibold uppercase tracking-wider text-foreground hover:no-underline">
-                Colors
+                <span className="flex items-center gap-2">
+                  <Palette className="size-3.5 text-muted-foreground" />
+                  Colors
+                </span>
               </AccordionTrigger>
               <AccordionContent className="pb-4">
                 <div className="flex flex-col">
@@ -488,7 +501,10 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({ model, onChange }) =
             {/* 3. Typography */}
             <AccordionItem value="typography" className="border-b-0 px-4">
               <AccordionTrigger className="py-3 text-xs font-semibold uppercase tracking-wider text-foreground hover:no-underline">
-                Typography
+                <span className="flex items-center gap-2">
+                  <Type className="size-3.5 text-muted-foreground" />
+                  Typography
+                </span>
               </AccordionTrigger>
               <AccordionContent className="pb-4">
                 <div className="flex flex-col">
@@ -584,7 +600,10 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({ model, onChange }) =
             {/* 4. Font Family & Size */}
             <AccordionItem value="fonts" className="border-b-0 px-4">
               <AccordionTrigger className="py-3 text-xs font-semibold uppercase tracking-wider text-foreground hover:no-underline">
-                Fonts &amp; Text Style
+                <span className="flex items-center gap-2">
+                  <ALargeSmall className="size-3.5 text-muted-foreground" />
+                  Fonts &amp; Text Style
+                </span>
               </AccordionTrigger>
               <AccordionContent className="pb-4">
                 <div className="flex flex-col gap-4">
@@ -700,7 +719,10 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({ model, onChange }) =
             {/* 5. Header & Connections */}
             <AccordionItem value="header" className="border-b-0 px-4">
               <AccordionTrigger className="py-3 text-xs font-semibold uppercase tracking-wider text-foreground hover:no-underline">
-                Header &amp; Connections
+                <span className="flex items-center gap-2">
+                  <LayoutTemplate className="size-3.5 text-muted-foreground" />
+                  Header &amp; Connections
+                </span>
               </AccordionTrigger>
               <AccordionContent className="pb-4">
                 <div className="flex flex-col gap-4">
@@ -871,7 +893,10 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({ model, onChange }) =
             {/* 6. Links */}
             <AccordionItem value="links" className="border-b-0 px-4">
               <AccordionTrigger className="py-3 text-xs font-semibold uppercase tracking-wider text-foreground hover:no-underline">
-                Links
+                <span className="flex items-center gap-2">
+                  <Link2 className="size-3.5 text-muted-foreground" />
+                  Links
+                </span>
               </AccordionTrigger>
               <AccordionContent className="pb-4">
                 <SettingRow label="Underline" htmlFor="design-links-underline">
@@ -896,7 +921,10 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({ model, onChange }) =
             {/* 7. Advanced Styling */}
             <AccordionItem value="advanced" className="border-b-0 px-4">
               <AccordionTrigger className="py-3 text-xs font-semibold uppercase tracking-wider text-foreground hover:no-underline">
-                Advanced Styling
+                <span className="flex items-center gap-2">
+                  <SlidersHorizontal className="size-3.5 text-muted-foreground" />
+                  Advanced Styling
+                </span>
               </AccordionTrigger>
               <AccordionContent className="pb-4">
                 <div className="flex flex-col gap-4">
