@@ -12,8 +12,20 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ButtonGroup } from "@/components/ui/button-group";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Card } from "@/components/ui/card";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -74,6 +86,21 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
   const [yamlDraft, setYamlDraft] = useState<{ key: string; value: string } | null>(null);
   const [yamlScope, setYamlScope] = useState<"section" | "full">("section");
   const [newKeyword, setNewKeyword] = useState<string>("");
+  const [pendingDelete, setPendingDelete] = useState<
+    | { kind: "social"; index: number; label: string }
+    | { kind: "connection"; index: number; label: string }
+    | null
+  >(null);
+
+  const confirmDelete = () => {
+    if (!pendingDelete) return;
+    if (pendingDelete.kind === "social") {
+      handleRemoveSocial(pendingDelete.index);
+    } else {
+      handleRemoveConnection(pendingDelete.index);
+    }
+    setPendingDelete(null);
+  };
 
   const draftKey = yamlScope === "full" ? `full:${viewMode}` : `${activeTab}:${viewMode}`;
   const editorYaml =
@@ -220,31 +247,27 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
             <span className="truncate text-xs text-muted-foreground">
               {yamlScope === "full" ? "Full document YAML" : `${activeTab} section YAML`}
             </span>
-            <fieldset
+            <ToggleGroup
+              variant="outline"
+              size="sm"
+              spacing={0}
               aria-label="YAML editing scope"
-              className="m-0 inline-flex shrink-0 items-center rounded-md border-0 bg-muted p-0.5 ring-1 ring-border"
+              value={[yamlScope]}
+              onValueChange={(next) => {
+                const selected = next[0];
+                if (selected === "section" || selected === "full") {
+                  handleYamlScopeChange(selected);
+                }
+              }}
+              className="shrink-0"
             >
-              <Button
-                type="button"
-                variant={yamlScope === "section" ? "secondary" : "ghost"}
-                size="sm"
-                className="h-6 rounded-sm px-2.5 text-xs"
-                aria-pressed={yamlScope === "section"}
-                onClick={() => handleYamlScopeChange("section")}
-              >
+              <ToggleGroupItem value="section" className="h-6 px-2.5 text-xs">
                 Section
-              </Button>
-              <Button
-                type="button"
-                variant={yamlScope === "full" ? "secondary" : "ghost"}
-                size="sm"
-                className="h-6 rounded-sm px-2.5 text-xs"
-                aria-pressed={yamlScope === "full"}
-                onClick={() => handleYamlScopeChange("full")}
-              >
+              </ToggleGroupItem>
+              <ToggleGroupItem value="full" className="h-6 px-2.5 text-xs">
                 Full
-              </Button>
-            </fieldset>
+              </ToggleGroupItem>
+            </ToggleGroup>
           </div>
           <div className="relative min-h-0 flex-1">
             <Suspense
@@ -426,7 +449,15 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
                                         variant="ghost"
                                         size="icon-sm"
                                         className="size-9 shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive sm:size-7"
-                                        onClick={() => handleRemoveSocial(idx)}
+                                        onClick={() =>
+                                          setPendingDelete({
+                                            kind: "social",
+                                            index: idx,
+                                            label: sn.username
+                                              ? `${sn.network} (${sn.username})`
+                                              : sn.network,
+                                          })
+                                        }
                                         aria-label={`Remove social network ${idx + 1}`}
                                       >
                                         <Trash2 className="size-3.5" />
@@ -515,7 +546,13 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
                                       variant="ghost"
                                       size="icon-sm"
                                       className="size-9 justify-self-end text-destructive hover:bg-destructive/10 hover:text-destructive sm:size-7"
-                                      onClick={() => handleRemoveConnection(idx)}
+                                      onClick={() =>
+                                        setPendingDelete({
+                                          kind: "connection",
+                                          index: idx,
+                                          label: conn.placeholder || "Custom connection",
+                                        })
+                                      }
                                       aria-label={`Remove custom connection ${idx + 1}`}
                                     >
                                       <Trash2 className="size-3.5" />
@@ -730,7 +767,7 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
                       <Separator className="mb-4" />
                       <Field>
                         <FieldLabel htmlFor="settings-new-keyword">Add Keyword</FieldLabel>
-                        <div className="flex gap-2">
+                        <ButtonGroup className="w-full">
                           <Input
                             id="settings-new-keyword"
                             className="h-9 flex-1"
@@ -752,7 +789,7 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
                           >
                             Add
                           </Button>
-                        </div>
+                        </ButtonGroup>
                       </Field>
 
                       {boldKeywords.length > 0 && (
@@ -764,9 +801,11 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
                               className="h-7 gap-1 pr-1 pl-2.5 text-xs"
                             >
                               <span>{kw}</span>
-                              <button
+                              <Button
                                 type="button"
-                                className="inline-flex size-5 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-background hover:text-foreground"
+                                variant="ghost"
+                                size="icon-xs"
+                                className="size-5 rounded-full text-muted-foreground hover:bg-background hover:text-foreground"
                                 aria-label={`Remove keyword ${kw}`}
                                 onClick={() =>
                                   updateSettings({
@@ -775,7 +814,7 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
                                 }
                               >
                                 <X className="size-3" />
-                              </button>
+                              </Button>
                             </Badge>
                           ))}
                         </div>
@@ -788,6 +827,32 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
           </div>
         </ScrollArea>
       )}
+
+      <AlertDialog
+        open={pendingDelete !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingDelete(null);
+        }}
+      >
+        <AlertDialogContent size="sm">
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {pendingDelete?.kind === "social"
+                ? "Remove social network?"
+                : "Remove custom connection?"}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              &ldquo;{pendingDelete?.label}&rdquo; will be removed from this resume.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction variant="destructive" onClick={confirmDelete}>
+              Remove
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Tabs>
   );
 };

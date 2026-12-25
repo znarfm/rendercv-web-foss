@@ -18,9 +18,13 @@ import {
 } from "@/components/ui/accordion";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ButtonGroup } from "@/components/ui/button-group";
 import { Card, CardContent } from "@/components/ui/card";
+import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import {
   Select,
   SelectContent,
@@ -32,7 +36,6 @@ import { Separator } from "@/components/ui/separator";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { DimensionInput } from "./DimensionInput";
 import { ColorPickerField } from "./ColorPickerField";
-import { ToggleSwitch } from "./ToggleSwitch";
 
 interface DesignEditorProps {
   model: RenderCVFormModel;
@@ -69,12 +72,6 @@ const TYPOGRAPHY_TOGGLE_FIELDS = ["name", "headline", "connections", "section_ti
 
 function formatFieldLabel(field: string): string {
   return field.replace("_", " ").replace(/\b\w/g, (c) => c.toUpperCase());
-}
-
-function segmentClass(active: boolean): string {
-  return active
-    ? "border-primary/60 bg-primary/12 text-primary hover:bg-primary/18 hover:text-primary"
-    : "border-border text-muted-foreground hover:text-foreground";
 }
 
 interface SettingRowProps {
@@ -217,11 +214,12 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({ model, onChange }) =
 
     return (
       <SettingRow label={label}>
-        <div className="flex items-center gap-1 shrink-0">
+        <ButtonGroup aria-label={`${label} font selector`} className="shrink-0">
           <Button
             type="button"
-            variant="ghost"
-            size="icon-xs"
+            variant="outline"
+            size="icon-sm"
+            className="size-7"
             aria-label={`Previous ${label} font`}
             onClick={() => {
               const prev = (idx - 1 + FONT_OPTIONS.length) % FONT_OPTIONS.length;
@@ -269,8 +267,9 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({ model, onChange }) =
           </Select>
           <Button
             type="button"
-            variant="ghost"
-            size="icon-xs"
+            variant="outline"
+            size="icon-sm"
+            className="size-7"
             aria-label={`Next ${label} font`}
             onClick={() => {
               const next = (idx + 1) % FONT_OPTIONS.length;
@@ -279,7 +278,7 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({ model, onChange }) =
           >
             <ChevronRight className="size-3.5" />
           </Button>
-        </div>
+        </ButtonGroup>
       </SettingRow>
     );
   };
@@ -299,11 +298,12 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({ model, onChange }) =
                   {currentThemeIdx + 1} / {THEME_OPTIONS.length}
                 </Badge>
               </div>
-              <div className="flex items-center gap-1">
+              <ButtonGroup aria-label="Theme selector">
                 <Button
                   type="button"
                   variant="outline"
-                  size="icon-xs"
+                  size="icon-sm"
+                  className="size-7"
                   onClick={handlePrevTheme}
                   aria-label="Previous theme"
                 >
@@ -337,13 +337,14 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({ model, onChange }) =
                 <Button
                   type="button"
                   variant="outline"
-                  size="icon-xs"
+                  size="icon-sm"
+                  className="size-7"
                   onClick={handleNextTheme}
                   aria-label="Next theme"
                 >
                   <ChevronRight className="size-3.5" />
                 </Button>
-              </div>
+              </ButtonGroup>
             </div>
             {currentThemeOption?.description && (
               <p className="text-xs text-muted-foreground">{currentThemeOption.description}</p>
@@ -366,27 +367,23 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({ model, onChange }) =
               <AccordionContent className="pb-4">
                 <div className="flex flex-col gap-3">
                   <SettingRow label="Page Size">
-                    <div className="flex items-center gap-1">
-                      {[
-                        { id: "a4", label: "A4" },
-                        { id: "us-letter", label: "US Letter" },
-                      ].map(({ id, label }) => {
-                        const isSelected = currentPageSize === id;
-                        return (
-                          <Button
-                            key={id}
-                            type="button"
-                            variant="outline"
-                            size="xs"
-                            aria-pressed={isSelected}
-                            onClick={() => updateDeep("page", { size: id })}
-                            className={segmentClass(isSelected)}
-                          >
-                            {label}
-                          </Button>
-                        );
-                      })}
-                    </div>
+                    <ToggleGroup
+                      variant="outline"
+                      size="sm"
+                      spacing={0}
+                      aria-label="Page size"
+                      value={[currentPageSize]}
+                      onValueChange={(next) => {
+                        if (next[0]) updateDeep("page", { size: next[0] });
+                      }}
+                    >
+                      <ToggleGroupItem value="a4" className="px-2.5 text-xs">
+                        A4
+                      </ToggleGroupItem>
+                      <ToggleGroupItem value="us-letter" className="px-2.5 text-xs">
+                        US Letter
+                      </ToggleGroupItem>
+                    </ToggleGroup>
                   </SettingRow>
 
                   <div>
@@ -417,17 +414,19 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({ model, onChange }) =
 
                   <div>
                     <SettingRow label="Show Footer" htmlFor="design-show-footer">
-                      <ToggleSwitch
+                      <Switch
                         id="design-show-footer"
                         checked={Boolean(design.page?.show_footer ?? false)}
-                        onChange={(v) => updateDeep("page", { show_footer: v })}
+                        onCheckedChange={(v) => updateDeep("page", { show_footer: v })}
+                        className="cursor-pointer"
                       />
                     </SettingRow>
                     <SettingRow label="Show Top Note" htmlFor="design-show-top-note">
-                      <ToggleSwitch
+                      <Switch
                         id="design-show-top-note"
                         checked={Boolean(design.page?.show_top_note ?? false)}
-                        onChange={(v) => updateDeep("page", { show_top_note: v })}
+                        onCheckedChange={(v) => updateDeep("page", { show_top_note: v })}
+                        className="cursor-pointer"
                       />
                     </SettingRow>
                   </div>
@@ -501,7 +500,16 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({ model, onChange }) =
                     />
                   </SettingRow>
                   <SettingRow label="Alignment">
-                    <div className="flex flex-wrap items-center justify-end gap-1">
+                    <ToggleGroup
+                      variant="outline"
+                      size="sm"
+                      spacing={0}
+                      aria-label="Typography alignment"
+                      value={[typo.alignment || "justified"]}
+                      onValueChange={(next) => {
+                        if (next[0]) updateTypography({ alignment: next[0] });
+                      }}
+                    >
                       {[
                         {
                           id: "left",
@@ -521,62 +529,53 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({ model, onChange }) =
                           label: "No-hyphen",
                           tip: "Justified without hyphenation",
                         },
-                      ].map((align) => {
-                        const isSelected = (typo.alignment || "justified") === align.id;
-                        return (
-                          <Tooltip key={align.id}>
-                            <TooltipTrigger
-                              render={
-                                <Button
-                                  type="button"
-                                  variant="outline"
-                                  size="xs"
-                                  aria-pressed={isSelected}
-                                  onClick={() => updateTypography({ alignment: align.id })}
-                                  className={segmentClass(isSelected)}
-                                />
-                              }
-                            >
-                              {align.icon}
-                              {align.label}
-                            </TooltipTrigger>
-                            <TooltipContent>{align.tip}</TooltipContent>
-                          </Tooltip>
-                        );
-                      })}
-                    </div>
+                      ].map((align) => (
+                        <Tooltip key={align.id}>
+                          <TooltipTrigger
+                            render={
+                              <ToggleGroupItem value={align.id} className="px-2 text-xs">
+                                {align.icon}
+                                {align.label}
+                              </ToggleGroupItem>
+                            }
+                          />
+                          <TooltipContent>{align.tip}</TooltipContent>
+                        </Tooltip>
+                      ))}
+                    </ToggleGroup>
                   </SettingRow>
                   <SettingRow label="Date / Location Alignment">
-                    <div className="flex items-center gap-1">
-                      {(["left", "center", "right"] as const).map((pos) => {
-                        const isSelected =
-                          (typo.date_and_location_column_alignment || "right") === pos;
-                        return (
-                          <Tooltip key={pos}>
-                            <TooltipTrigger
-                              render={
-                                <Button
-                                  type="button"
-                                  variant="outline"
-                                  size="icon-xs"
-                                  aria-label={`Align date and location ${pos}`}
-                                  aria-pressed={isSelected}
-                                  onClick={() =>
-                                    updateTypography({ date_and_location_column_alignment: pos })
-                                  }
-                                  className={segmentClass(isSelected)}
-                                />
-                              }
-                            >
-                              {pos === "left" && <AlignLeft className="size-3.5" />}
-                              {pos === "center" && <AlignCenter className="size-3.5" />}
-                              {pos === "right" && <AlignRight className="size-3.5" />}
-                            </TooltipTrigger>
-                            <TooltipContent className="capitalize">{pos}</TooltipContent>
-                          </Tooltip>
-                        );
-                      })}
-                    </div>
+                    <ToggleGroup
+                      variant="outline"
+                      size="sm"
+                      spacing={0}
+                      aria-label="Date and location alignment"
+                      value={[typo.date_and_location_column_alignment || "right"]}
+                      onValueChange={(next) => {
+                        if (next[0]) {
+                          updateTypography({ date_and_location_column_alignment: next[0] });
+                        }
+                      }}
+                    >
+                      {(["left", "center", "right"] as const).map((pos) => (
+                        <Tooltip key={pos}>
+                          <TooltipTrigger
+                            render={
+                              <ToggleGroupItem
+                                value={pos}
+                                aria-label={`Align date and location ${pos}`}
+                                className="px-2"
+                              >
+                                {pos === "left" && <AlignLeft className="size-3.5" />}
+                                {pos === "center" && <AlignCenter className="size-3.5" />}
+                                {pos === "right" && <AlignRight className="size-3.5" />}
+                              </ToggleGroupItem>
+                            }
+                          />
+                          <TooltipContent className="capitalize">{pos}</TooltipContent>
+                        </Tooltip>
+                      ))}
+                    </ToggleGroup>
                   </SettingRow>
                 </div>
               </AccordionContent>
@@ -658,10 +657,13 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({ model, onChange }) =
                             label={formatFieldLabel(field)}
                             htmlFor={toggleId}
                           >
-                            <ToggleSwitch
+                            <Switch
                               id={toggleId}
                               checked={Boolean(typo.small_caps?.[field] ?? false)}
-                              onChange={(v) => updateTypographySub("small_caps", { [field]: v })}
+                              onCheckedChange={(v) =>
+                                updateTypographySub("small_caps", { [field]: v })
+                              }
+                              className="cursor-pointer"
                             />
                           </SettingRow>
                         );
@@ -677,13 +679,14 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({ model, onChange }) =
                             label={formatFieldLabel(field)}
                             htmlFor={toggleId}
                           >
-                            <ToggleSwitch
+                            <Switch
                               id={toggleId}
                               checked={Boolean(
                                 typo.bold?.[field] ??
                                 (field === "name" || field === "section_titles"),
                               )}
-                              onChange={(v) => updateTypographySub("bold", { [field]: v })}
+                              onCheckedChange={(v) => updateTypographySub("bold", { [field]: v })}
+                              className="cursor-pointer"
                             />
                           </SettingRow>
                         );
@@ -703,54 +706,55 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({ model, onChange }) =
                 <div className="flex flex-col gap-4">
                   <div className="flex flex-col gap-3">
                     <SettingRow label="Alignment">
-                      <div className="flex items-center gap-1">
-                        {(["left", "center", "right"] as const).map((align) => {
-                          const isSelected = (design.header?.alignment || "center") === align;
-                          return (
-                            <Tooltip key={align}>
-                              <TooltipTrigger
-                                render={
-                                  <Button
-                                    type="button"
-                                    variant="outline"
-                                    size="icon-xs"
-                                    aria-label={`Header align ${align}`}
-                                    aria-pressed={isSelected}
-                                    onClick={() => updateDeep("header", { alignment: align })}
-                                    className={segmentClass(isSelected)}
-                                  />
-                                }
-                              >
-                                {align === "left" && <AlignLeft className="size-3.5" />}
-                                {align === "center" && <AlignCenter className="size-3.5" />}
-                                {align === "right" && <AlignRight className="size-3.5" />}
-                              </TooltipTrigger>
-                              <TooltipContent className="capitalize">{align}</TooltipContent>
-                            </Tooltip>
-                          );
-                        })}
-                      </div>
+                      <ToggleGroup
+                        variant="outline"
+                        size="sm"
+                        spacing={0}
+                        aria-label="Header alignment"
+                        value={[design.header?.alignment || "center"]}
+                        onValueChange={(next) => {
+                          if (next[0]) updateDeep("header", { alignment: next[0] });
+                        }}
+                      >
+                        {(["left", "center", "right"] as const).map((align) => (
+                          <Tooltip key={align}>
+                            <TooltipTrigger
+                              render={
+                                <ToggleGroupItem
+                                  value={align}
+                                  aria-label={`Header align ${align}`}
+                                  className="px-2"
+                                >
+                                  {align === "left" && <AlignLeft className="size-3.5" />}
+                                  {align === "center" && <AlignCenter className="size-3.5" />}
+                                  {align === "right" && <AlignRight className="size-3.5" />}
+                                </ToggleGroupItem>
+                              }
+                            />
+                            <TooltipContent className="capitalize">{align}</TooltipContent>
+                          </Tooltip>
+                        ))}
+                      </ToggleGroup>
                     </SettingRow>
 
                     <SettingRow label="Photo Position">
-                      <div className="flex items-center gap-1">
-                        {(["left", "right"] as const).map((pos) => {
-                          const isSelected = (design.header?.photo_position || "left") === pos;
-                          return (
-                            <Button
-                              key={pos}
-                              type="button"
-                              variant="outline"
-                              size="xs"
-                              aria-pressed={isSelected}
-                              onClick={() => updateDeep("header", { photo_position: pos })}
-                              className={segmentClass(isSelected)}
-                            >
-                              {pos.charAt(0).toUpperCase() + pos.slice(1)}
-                            </Button>
-                          );
-                        })}
-                      </div>
+                      <ToggleGroup
+                        variant="outline"
+                        size="sm"
+                        spacing={0}
+                        aria-label="Photo position"
+                        value={[design.header?.photo_position || "left"]}
+                        onValueChange={(next) => {
+                          if (next[0]) updateDeep("header", { photo_position: next[0] });
+                        }}
+                      >
+                        <ToggleGroupItem value="left" className="px-2.5 text-xs">
+                          Left
+                        </ToggleGroupItem>
+                        <ToggleGroupItem value="right" className="px-2.5 text-xs">
+                          Right
+                        </ToggleGroupItem>
+                      </ToggleGroup>
                     </SettingRow>
 
                     <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -792,56 +796,56 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({ model, onChange }) =
                   <div>
                     <SubSectionHeading>Connections</SubSectionHeading>
                     <SettingRow label="Phone Format">
-                      <div className="flex flex-wrap items-center justify-end gap-1">
-                        {[
-                          { id: "national", label: "National" },
-                          { id: "international", label: "International" },
-                          { id: "e164", label: "E.164" },
-                        ].map(({ id, label }) => {
-                          const isSelected =
-                            (design.header?.connections?.phone_number_format || "national") === id;
-                          return (
-                            <Button
-                              key={id}
-                              type="button"
-                              variant="outline"
-                              size="xs"
-                              aria-pressed={isSelected}
-                              onClick={() => updateConnections({ phone_number_format: id })}
-                              className={segmentClass(isSelected)}
-                            >
-                              {label}
-                            </Button>
-                          );
-                        })}
-                      </div>
+                      <ToggleGroup
+                        variant="outline"
+                        size="sm"
+                        spacing={0}
+                        aria-label="Phone format"
+                        value={[design.header?.connections?.phone_number_format || "national"]}
+                        onValueChange={(next) => {
+                          if (next[0]) updateConnections({ phone_number_format: next[0] });
+                        }}
+                      >
+                        <ToggleGroupItem value="national" className="px-2.5 text-xs">
+                          National
+                        </ToggleGroupItem>
+                        <ToggleGroupItem value="international" className="px-2.5 text-xs">
+                          International
+                        </ToggleGroupItem>
+                        <ToggleGroupItem value="e164" className="px-2.5 text-xs">
+                          E.164
+                        </ToggleGroupItem>
+                      </ToggleGroup>
                     </SettingRow>
                     <SettingRow label="Hyperlink" htmlFor="design-conn-hyperlink">
-                      <ToggleSwitch
+                      <Switch
                         id="design-conn-hyperlink"
                         checked={Boolean(design.header?.connections?.hyperlink ?? true)}
-                        onChange={(v) => updateConnections({ hyperlink: v })}
+                        onCheckedChange={(v) => updateConnections({ hyperlink: v })}
+                        className="cursor-pointer"
                       />
                     </SettingRow>
                     <SettingRow label="Show Icons" htmlFor="design-conn-icons">
-                      <ToggleSwitch
+                      <Switch
                         id="design-conn-icons"
                         checked={Boolean(design.header?.connections?.show_icons ?? true)}
-                        onChange={(v) => updateConnections({ show_icons: v })}
+                        onCheckedChange={(v) => updateConnections({ show_icons: v })}
+                        className="cursor-pointer"
                       />
                     </SettingRow>
                     <SettingRow
                       label="Display URLs Instead of Usernames"
                       htmlFor="design-conn-urls"
                     >
-                      <ToggleSwitch
+                      <Switch
                         id="design-conn-urls"
                         checked={Boolean(
                           design.header?.connections?.display_urls_instead_of_usernames ?? false,
                         )}
-                        onChange={(v) =>
+                        onCheckedChange={(v) =>
                           updateConnections({ display_urls_instead_of_usernames: v })
                         }
+                        className="cursor-pointer"
                       />
                     </SettingRow>
                     <SettingRow label="Separator" htmlFor="design-conn-separator">
@@ -871,17 +875,19 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({ model, onChange }) =
               </AccordionTrigger>
               <AccordionContent className="pb-4">
                 <SettingRow label="Underline" htmlFor="design-links-underline">
-                  <ToggleSwitch
+                  <Switch
                     id="design-links-underline"
                     checked={Boolean(design.links?.underline ?? true)}
-                    onChange={(v) => updateDeep("links", { underline: v })}
+                    onCheckedChange={(v) => updateDeep("links", { underline: v })}
+                    className="cursor-pointer"
                   />
                 </SettingRow>
                 <SettingRow label="Show External Link Icon" htmlFor="design-links-ext-icon">
-                  <ToggleSwitch
+                  <Switch
                     id="design-links-ext-icon"
                     checked={Boolean(design.links?.show_external_link_icon ?? false)}
-                    onChange={(v) => updateDeep("links", { show_external_link_icon: v })}
+                    onCheckedChange={(v) => updateDeep("links", { show_external_link_icon: v })}
+                    className="cursor-pointer"
                   />
                 </SettingRow>
               </AccordionContent>
@@ -898,31 +904,30 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({ model, onChange }) =
                   <div className="flex flex-col gap-2">
                     <SubSectionHeading>Section Titles</SubSectionHeading>
                     <SettingRow label="Style">
-                      <div className="flex flex-wrap items-center justify-end gap-1">
-                        {SECTION_TITLE_STYLES.map((st) => {
-                          const isSelected =
-                            (design.section_titles?.type || "with_partial_line") === st.id;
-                          return (
-                            <Tooltip key={st.id}>
-                              <TooltipTrigger
-                                render={
-                                  <Button
-                                    type="button"
-                                    variant="outline"
-                                    size="xs"
-                                    aria-pressed={isSelected}
-                                    onClick={() => updateDeep("section_titles", { type: st.id })}
-                                    className={segmentClass(isSelected)}
-                                  />
-                                }
-                              >
-                                {st.label}
-                              </TooltipTrigger>
-                              <TooltipContent>{st.description}</TooltipContent>
-                            </Tooltip>
-                          );
-                        })}
-                      </div>
+                      <ToggleGroup
+                        variant="outline"
+                        size="sm"
+                        spacing={0}
+                        aria-label="Section title style"
+                        value={[design.section_titles?.type || "with_partial_line"]}
+                        onValueChange={(next) => {
+                          if (next[0]) updateDeep("section_titles", { type: next[0] });
+                        }}
+                        className="flex-wrap"
+                      >
+                        {SECTION_TITLE_STYLES.map((st) => (
+                          <Tooltip key={st.id}>
+                            <TooltipTrigger
+                              render={
+                                <ToggleGroupItem value={st.id} className="px-2 text-xs">
+                                  {st.label}
+                                </ToggleGroupItem>
+                              }
+                            />
+                            <TooltipContent>{st.description}</TooltipContent>
+                          </Tooltip>
+                        ))}
+                      </ToggleGroup>
                     </SettingRow>
                     <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                       <StackedDimension
@@ -949,10 +954,11 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({ model, onChange }) =
                   <div>
                     <SubSectionHeading>Sections &amp; Entries</SubSectionHeading>
                     <SettingRow label="Allow Page Break" htmlFor="design-allow-page-break">
-                      <ToggleSwitch
+                      <Switch
                         id="design-allow-page-break"
                         checked={Boolean(design.entries?.allow_page_break ?? true)}
-                        onChange={(v) => updateDeep("entries", { allow_page_break: v })}
+                        onCheckedChange={(v) => updateDeep("entries", { allow_page_break: v })}
+                        className="cursor-pointer"
                       />
                     </SettingRow>
                     <SettingRow label="Space Between Columns">
@@ -963,32 +969,33 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({ model, onChange }) =
                       />
                     </SettingRow>
                     <SettingRow label="Bullet Glyph">
-                      <div className="flex flex-wrap items-center gap-1">
-                        {BULLET_OPTIONS.map((b) => {
-                          const isSelected =
-                            (design.entries?.highlights?.bullet || "•") === b.glyph;
-                          return (
-                            <Tooltip key={b.glyph}>
-                              <TooltipTrigger
-                                render={
-                                  <Button
-                                    type="button"
-                                    variant="outline"
-                                    size="icon-xs"
-                                    aria-label={`${b.label} bullet`}
-                                    aria-pressed={isSelected}
-                                    onClick={() => updateHighlights({ bullet: b.glyph })}
-                                    className={`text-sm ${segmentClass(isSelected)}`}
-                                  />
-                                }
-                              >
-                                {b.glyph}
-                              </TooltipTrigger>
-                              <TooltipContent>{b.label}</TooltipContent>
-                            </Tooltip>
-                          );
-                        })}
-                      </div>
+                      <ToggleGroup
+                        variant="outline"
+                        size="sm"
+                        spacing={0}
+                        aria-label="Bullet glyph"
+                        value={[design.entries?.highlights?.bullet || "•"]}
+                        onValueChange={(next) => {
+                          if (next[0]) updateHighlights({ bullet: next[0] });
+                        }}
+                      >
+                        {BULLET_OPTIONS.map((b) => (
+                          <Tooltip key={b.glyph}>
+                            <TooltipTrigger
+                              render={
+                                <ToggleGroupItem
+                                  value={b.glyph}
+                                  aria-label={`${b.label} bullet`}
+                                  className="px-2 text-sm"
+                                >
+                                  {b.glyph}
+                                </ToggleGroupItem>
+                              }
+                            />
+                            <TooltipContent>{b.label}</TooltipContent>
+                          </Tooltip>
+                        ))}
+                      </ToggleGroup>
                     </SettingRow>
                     <SettingRow label="Space Between Bullet & Text">
                       <DimensionInput
@@ -1005,48 +1012,48 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({ model, onChange }) =
                   <div>
                     <SubSectionHeading>Templates</SubSectionHeading>
                     <div className="flex flex-col gap-3">
-                      <div className="flex flex-col gap-1">
-                        <Label
+                      <Field>
+                        <FieldLabel
                           htmlFor="design-tpl-footer"
                           className="text-xs font-normal text-muted-foreground"
                         >
                           Footer
-                        </Label>
+                        </FieldLabel>
                         <Input
                           id="design-tpl-footer"
                           value={design.templates?.footer || "*NAME -- PAGE_NUMBER/TOTAL_PAGES*"}
                           onChange={(e) => updateDeep("templates", { footer: e.target.value })}
                           className="font-mono text-xs"
                         />
-                        <p className="text-[11px] text-muted-foreground">
+                        <FieldDescription className="text-[11px]">
                           Placeholders: NAME, PAGE_NUMBER, TOTAL_PAGES, CURRENT_DATE
-                        </p>
-                      </div>
-                      <div className="flex flex-col gap-1">
-                        <Label
+                        </FieldDescription>
+                      </Field>
+                      <Field>
+                        <FieldLabel
                           htmlFor="design-tpl-top-note"
                           className="text-xs font-normal text-muted-foreground"
                         >
                           Top Note
-                        </Label>
+                        </FieldLabel>
                         <Input
                           id="design-tpl-top-note"
                           value={design.templates?.top_note || "*LAST_UPDATED CURRENT_DATE*"}
                           onChange={(e) => updateDeep("templates", { top_note: e.target.value })}
                           className="font-mono text-xs"
                         />
-                        <p className="text-[11px] text-muted-foreground">
+                        <FieldDescription className="text-[11px]">
                           Placeholders: LAST_UPDATED, CURRENT_DATE
-                        </p>
-                      </div>
+                        </FieldDescription>
+                      </Field>
                       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                        <div className="flex flex-col gap-1">
-                          <Label
+                        <Field>
+                          <FieldLabel
                             htmlFor="design-tpl-single-date"
                             className="text-xs font-normal text-muted-foreground"
                           >
                             Single Date
-                          </Label>
+                          </FieldLabel>
                           <Input
                             id="design-tpl-single-date"
                             value={design.templates?.single_date || "MONTH_ABBREVIATION YEAR"}
@@ -1055,17 +1062,17 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({ model, onChange }) =
                             }
                             className="font-mono text-xs"
                           />
-                          <p className="text-[11px] text-muted-foreground">
+                          <FieldDescription className="text-[11px]">
                             MONTH_NAME, MONTH_ABBREVIATION, YEAR
-                          </p>
-                        </div>
-                        <div className="flex flex-col gap-1">
-                          <Label
+                          </FieldDescription>
+                        </Field>
+                        <Field>
+                          <FieldLabel
                             htmlFor="design-tpl-date-range"
                             className="text-xs font-normal text-muted-foreground"
                           >
                             Date Range
-                          </Label>
+                          </FieldLabel>
                           <Input
                             id="design-tpl-date-range"
                             value={design.templates?.date_range || "START_DATE – END_DATE"}
@@ -1074,8 +1081,10 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({ model, onChange }) =
                             }
                             className="font-mono text-xs"
                           />
-                          <p className="text-[11px] text-muted-foreground">START_DATE, END_DATE</p>
-                        </div>
+                          <FieldDescription className="text-[11px]">
+                            START_DATE, END_DATE
+                          </FieldDescription>
+                        </Field>
                       </div>
                     </div>
                   </div>

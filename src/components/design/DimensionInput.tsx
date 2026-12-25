@@ -1,5 +1,6 @@
 import React from "react";
 import { Input } from "@/components/ui/input";
+import { ButtonGroup } from "@/components/ui/button-group";
 import {
   Select,
   SelectContent,
@@ -34,7 +35,7 @@ export const DimensionInput: React.FC<DimensionInputProps> = ({
   };
 
   return (
-    <div className="flex items-center gap-1.5 shrink-0">
+    <ButtonGroup className="shrink-0">
       <Input
         type="number"
         step="0.01"
@@ -59,6 +60,6 @@ export const DimensionInput: React.FC<DimensionInputProps> = ({
           ))}
         </SelectContent>
       </Select>
-    </div>
+    </ButtonGroup>
   );
 };
