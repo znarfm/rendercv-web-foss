@@ -106,7 +106,6 @@ function AppShell() {
     loading,
     error,
     lastRendered,
-    progress,
     scheduleRender,
     releasePdfUrl,
   } = useCvRenderer();
@@ -453,7 +452,6 @@ function AppShell() {
       loading={loading}
       error={error}
       lastRendered={lastRendered}
-      progress={progress}
       onReleaseUrl={releasePdfUrl}
       onZoomIn={zoomIn}
       onZoomOut={zoomOut}
@@ -482,6 +480,7 @@ function AppShell() {
 
       {/* Center + Right Pane */}
       <SidebarInset className="h-dvh min-h-0 min-w-0 overflow-hidden">
+        <h1 className="sr-only">RenderCV Web</h1>
         <AppHeader
           sidebarToggleLabel={sidebarToggleLabel}
           onToggleSidebar={toggleSidebar}

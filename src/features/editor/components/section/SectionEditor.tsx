@@ -393,7 +393,7 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
                       onPointerDown={() => {
                         dragHandleTargetRef.current = { kind: "section", index: sectionIdx };
                       }}
-                      className="flex shrink-0 cursor-grab items-center text-muted-foreground/60 active:cursor-grabbing"
+                      className="flex shrink-0 cursor-grab items-center text-muted-foreground/60 active:cursor-grabbing pointer-coarse:hidden"
                     >
                       <GripVertical className="size-4" />
                     </span>
@@ -685,7 +685,7 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
                                     index: idx,
                                   };
                                 }}
-                                className="flex shrink-0 cursor-grab items-center text-muted-foreground/60 active:cursor-grabbing"
+                                className="flex shrink-0 cursor-grab items-center text-muted-foreground/60 active:cursor-grabbing pointer-coarse:hidden"
                               >
                                 <GripVertical className="size-3.5" />
                               </span>

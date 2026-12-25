@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import { Progress } from "@/components/ui/progress";
 import { Spinner } from "@/components/ui/spinner";
-import type { RenderProgress } from "@/features/preview/services/cvRenderer";
+import { onRenderProgress, type RenderProgress } from "@/features/preview/services/cvRenderer";
 
 interface PreviewPaneProps {
   previewScrollRef: RefObject<HTMLDivElement | null>;
@@ -27,7 +27,6 @@ interface PreviewPaneProps {
   loading: boolean;
   error: string | null;
   lastRendered: Date | null;
-  progress: RenderProgress | null;
   onReleaseUrl: (url: string) => void;
   onZoomIn: () => void;
   onZoomOut: () => void;
@@ -43,15 +42,19 @@ export function PreviewPane({
   loading,
   error,
   lastRendered,
-  progress,
   onReleaseUrl,
   onZoomIn,
   onZoomOut,
   onResetZoom,
   onOpenYaml,
 }: PreviewPaneProps) {
+  const [progress, setProgress] = useState<RenderProgress | null>(null);
   const [pageCount, setPageCount] = useState(0);
   const [copiedError, setCopiedError] = useState(false);
+
+  useEffect(() => {
+    return onRenderProgress(setProgress);
+  }, []);
   const printIframeRef = useRef<HTMLIFrameElement | null>(null);
   const printCleanupTimerRef = useRef<number | null>(null);
   const copyResetTimerRef = useRef<number | null>(null);

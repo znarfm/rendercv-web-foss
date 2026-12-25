@@ -53,7 +53,7 @@ export const ColorPickerField: React.FC<ColorPickerFieldProps> = ({
             onClick={() => inputRef.current?.click()}
             title={`Pick color (${value})`}
             aria-label={`Pick ${label} color, current ${value}`}
-            className="size-7 rounded-full p-0 border-border shadow-xs cursor-pointer sm:size-6"
+            className="size-7 rounded-full border-border p-0 shadow-xs cursor-pointer pointer-coarse:size-9 sm:size-6"
             style={{ backgroundColor: hex }}
           />
           <input
@@ -74,7 +74,7 @@ export const ColorPickerField: React.FC<ColorPickerFieldProps> = ({
           onBlur={handleTextBlur}
           title={value}
           spellCheck={false}
-          className="h-7 w-[82px] px-2 font-mono text-xs text-right tabular-nums"
+          className="h-7 w-[82px] px-2 text-right font-mono text-xs tabular-nums pointer-coarse:h-9"
         />
       </div>
     </div>
