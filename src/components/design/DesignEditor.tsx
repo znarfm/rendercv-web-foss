@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import type { RenderCVFormModel } from "../../utils/yamlAdapter";
 import { THEME_OPTIONS, FONT_OPTIONS } from "../../config/options";
+import { getPreviewFontFamily, loadPreviewFonts } from "../../config/fonts";
 import {
   Accordion,
   AccordionContent,
@@ -115,6 +116,10 @@ const SubSectionHeading: React.FC<{ children: React.ReactNode }> = ({ children }
 );
 
 export const DesignEditor: React.FC<DesignEditorProps> = ({ model, onChange }) => {
+  React.useEffect(() => {
+    loadPreviewFonts();
+  }, []);
+
   const design = (model.design || {}) as Record<string, any>;
 
   const update = (patch: Record<string, any>) => {
@@ -236,14 +241,30 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({ model, onChange }) =
               aria-label={`${label} font family`}
               className="w-[140px] text-xs sm:w-[155px]"
             >
-              <SelectValue>{activeFont}</SelectValue>
+              <SelectValue>
+                <span style={{ fontFamily: getPreviewFontFamily(activeFont) }}>{activeFont}</span>
+              </SelectValue>
             </SelectTrigger>
-            <SelectContent align="end" alignItemWithTrigger={false} className="min-w-[210px]">
-              {FONT_OPTIONS.map((font) => (
-                <SelectItem key={font.value} value={font.value} className="text-xs">
-                  {font.label}
-                </SelectItem>
-              ))}
+            <SelectContent align="end" alignItemWithTrigger={false} className="min-w-[230px]">
+              {FONT_OPTIONS.map((font) => {
+                const suffix = font.label.startsWith(font.value)
+                  ? font.label.slice(font.value.length).trim()
+                  : "";
+                return (
+                  <SelectItem key={font.value} value={font.value} className="text-xs">
+                    <span className="flex items-baseline gap-1.5">
+                      <span style={{ fontFamily: getPreviewFontFamily(font.value) }}>
+                        {font.value}
+                      </span>
+                      {suffix ? (
+                        <span className="font-sans text-[11px] text-muted-foreground">
+                          {suffix}
+                        </span>
+                      ) : null}
+                    </span>
+                  </SelectItem>
+                );
+              })}
             </SelectContent>
           </Select>
           <Button

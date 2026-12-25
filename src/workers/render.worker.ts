@@ -6,10 +6,16 @@ import {
 import { MemoryAccessModel } from "@myriaddreamin/typst.ts/fs/memory";
 import { FetchPackageRegistry } from "@myriaddreamin/typst.ts/fs/package";
 import {
-  preloadFontAssets,
+  loadFonts,
   withAccessModel,
   withPackageRegistry,
 } from "@myriaddreamin/typst.ts/options.init";
+import {
+  FONT_AWESOME_FONT_URLS,
+  FONT_FILES,
+  RENDERCV_FONTS_CDN_PREFIX,
+  extractFontFamiliesFromTypst,
+} from "../config/fonts";
 import type {
   RenderStage,
   RenderWorkerRequest,
@@ -27,6 +33,7 @@ const IMMUTABLE_CACHE_PREFIXES = [
   "https://cdn.jsdelivr.net/npm/@myriaddreamin/typst-ts-web-compiler@0.7.0/",
   "https://cdn.jsdelivr.net/gh/typst/typst-assets@v0.13.1/",
   "https://cdn.jsdelivr.net/gh/typst/typst-dev-assets@v0.13.1/",
+  RENDERCV_FONTS_CDN_PREFIX,
   "https://files.pythonhosted.org/packages/",
   "https://packages.typst.org/",
 ];
@@ -229,6 +236,8 @@ let pyodideInstance: PyodideInterface | null = null;
 let pyodidePromise: Promise<PyodideInterface> | null = null;
 let compilerInstance: TypstCompiler | null = null;
 let compilerPromise: Promise<TypstCompiler> | null = null;
+const sharedAccessModel = new MemoryAccessModel();
+const loadedFontFamilies = new Set<string>();
 let latestRequestId = 0;
 let isRendering = false;
 let pendingRequest: RenderCommand | null = null;
@@ -315,14 +324,24 @@ function ensurePyodide(requestId: number): Promise<PyodideInterface> {
   return pyodidePromise;
 }
 
+function getLoadedFontUrls(): string[] {
+  const urls = [...FONT_AWESOME_FONT_URLS];
+  for (const family of loadedFontFamilies) {
+    const files = FONT_FILES[family];
+    if (files) {
+      urls.push(...files);
+    }
+  }
+  return urls;
+}
+
 async function loadTypstCompiler(): Promise<TypstCompiler> {
-  const accessModel = new MemoryAccessModel();
   const compiler = createTypstCompiler();
   await compiler.init({
     beforeBuild: [
-      preloadFontAssets({ assets: ["text"] }),
-      withAccessModel(accessModel),
-      withPackageRegistry(new FetchPackageRegistry(accessModel)),
+      loadFonts(getLoadedFontUrls(), { assets: ["text"] }),
+      withAccessModel(sharedAccessModel),
+      withPackageRegistry(new FetchPackageRegistry(sharedAccessModel)),
     ],
     // Pass single object required by wasm-bindgen init (typst.ts 0.7.0 types still declare bare URL).
     getModule: () => ({ module_or_path: TYPST_COMPILER_WASM_URL }) as unknown as string,
@@ -338,6 +357,33 @@ function ensureTypstCompiler(): Promise<TypstCompiler> {
 
   compilerPromise = loadTypstCompiler().catch((err: unknown) => {
     compilerPromise = null;
+    throw err;
+  });
+  return compilerPromise;
+}
+
+async function ensureTypstFonts(
+  typstSource: string,
+  requestId: number,
+  currentCompiler: TypstCompiler,
+): Promise<TypstCompiler> {
+  const requiredFamilies = extractFontFamiliesFromTypst(typstSource);
+  const missingFamilies = requiredFamilies.filter((family) => !loadedFontFamilies.has(family));
+  if (missingFamilies.length === 0) {
+    return currentCompiler;
+  }
+
+  emitStatus(requestId, "compiling-pdf", `Loading fonts (${missingFamilies.join(", ")})...`, 78);
+  for (const family of missingFamilies) {
+    loadedFontFamilies.add(family);
+  }
+
+  compilerPromise = loadTypstCompiler().catch((err: unknown) => {
+    for (const family of missingFamilies) {
+      loadedFontFamilies.delete(family);
+    }
+    compilerPromise = null;
+    compilerInstance = currentCompiler;
     throw err;
   });
   return compilerPromise;
@@ -399,10 +445,13 @@ async function handleRender(request: RenderCommand): Promise<void> {
     }
     if (requestId !== latestRequestId) return;
 
+    const activeCompiler = await ensureTypstFonts(typstSource, requestId, compiler);
+    if (requestId !== latestRequestId) return;
+
     emitStatus(requestId, "compiling-pdf", "Compiling PDF with Typst...", 85);
 
-    compiler.addSource("/main.typ", typstSource);
-    const { result, diagnostics } = await compiler.compile({
+    activeCompiler.addSource("/main.typ", typstSource);
+    const { result, diagnostics } = await activeCompiler.compile({
       mainFilePath: "/main.typ",
       format: CompileFormatEnum.pdf,
       diagnostics: "full",
