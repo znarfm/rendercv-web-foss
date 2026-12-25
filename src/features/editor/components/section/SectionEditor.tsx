@@ -290,19 +290,31 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
   };
 
   const canAddSection = Boolean(newTitle.trim()) && !(newTitle.trim() in sections);
+  const draggingSectionKey = dragSection !== null ? entries[dragSection]?.[0] : undefined;
+  const effectiveOpenSections =
+    draggingSectionKey !== undefined
+      ? openSections.filter((k) => k !== draggingSectionKey)
+      : openSections;
 
   return (
     <div className="flex flex-col gap-3">
       <Accordion
         multiple
-        value={openSections}
-        onValueChange={(next) => setOpenSections(next)}
+        value={effectiveOpenSections}
+        onValueChange={(next) => {
+          if (dragSection !== null) return;
+          setOpenSections(next);
+        }}
         className="gap-3"
       >
         {entries.map(([key, rawItems], sectionIdx) => {
           const items = Array.isArray(rawItems) ? rawItems : [];
           const entryType = detectEntryType(items);
           const sectionOpenEntries = openEntries[key] ?? items.map((_, i) => String(i));
+          const effectiveSectionOpenEntries =
+            dragEntry !== null && dragEntry.sectionKey === key
+              ? sectionOpenEntries.filter((entryIdx) => entryIdx !== String(dragEntry.index))
+              : sectionOpenEntries;
           const title = formatSectionTitle(key);
           const isRenaming = renamingKey === key;
 
@@ -328,6 +340,17 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
                 }
                 e.dataTransfer.effectAllowed = "move";
                 e.dataTransfer.setData("text/plain", `section:${sectionIdx}`);
+                const previewEl = e.currentTarget.querySelector<HTMLElement>(
+                  '[data-drag-preview="section"]',
+                );
+                if (previewEl) {
+                  const rect = previewEl.getBoundingClientRect();
+                  e.dataTransfer.setDragImage(
+                    previewEl,
+                    e.clientX - rect.left,
+                    e.clientY - rect.top,
+                  );
+                }
                 setDragSection(sectionIdx);
               }}
               onDragOver={(e) => {
@@ -359,7 +382,10 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
               } ${dragSection === sectionIdx ? "opacity-60" : ""}`}
             >
               <AccordionItem value={key} className="not-last:border-b-0">
-                <div className="flex flex-col px-3 py-2">
+                <div
+                  data-drag-preview="section"
+                  className="flex flex-col rounded-xl bg-card px-3 py-2"
+                >
                   <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
                     <span
                       data-drag-handle="section"
@@ -557,8 +583,11 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
                   ) : (
                     <Accordion
                       multiple
-                      value={sectionOpenEntries}
-                      onValueChange={(next) => setOpenEntries((prev) => ({ ...prev, [key]: next }))}
+                      value={effectiveSectionOpenEntries}
+                      onValueChange={(next) => {
+                        if (dragEntry !== null) return;
+                        setOpenEntries((prev) => ({ ...prev, [key]: next }));
+                      }}
                       className="gap-2"
                     >
                       {items.map((item, idx) => {
@@ -591,6 +620,17 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
                               e.stopPropagation();
                               e.dataTransfer.effectAllowed = "move";
                               e.dataTransfer.setData("text/plain", `entry:${key}:${idx}`);
+                              const previewEl = e.currentTarget.querySelector<HTMLElement>(
+                                '[data-drag-preview="entry"]',
+                              );
+                              if (previewEl) {
+                                const rect = previewEl.getBoundingClientRect();
+                                e.dataTransfer.setDragImage(
+                                  previewEl,
+                                  e.clientX - rect.left,
+                                  e.clientY - rect.top,
+                                );
+                              }
                               setDragEntry({ sectionKey: key, index: idx });
                             }}
                             onDragOver={(e) => {
@@ -630,7 +670,10 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
                                 : "border-border"
                             } ${isDraggingEntry ? "opacity-60" : ""}`}
                           >
-                            <div className="flex min-w-0 items-center gap-1 px-2.5 py-1.5 sm:gap-1.5">
+                            <div
+                              data-drag-preview="entry"
+                              className="flex min-w-0 items-center gap-1 rounded-lg bg-muted px-2.5 py-1.5 sm:gap-1.5"
+                            >
                               <span
                                 data-drag-handle="entry"
                                 aria-hidden="true"
