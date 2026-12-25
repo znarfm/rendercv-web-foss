@@ -1,9 +1,10 @@
-import React, { useState, Suspense, lazy } from "react";
+import React, { useRef, useState, Suspense, lazy } from "react";
 import {
   Bold,
   BookOpen,
   Calendar,
   Globe,
+  ImagePlus,
   Link2,
   Palette,
   Plus,
@@ -19,6 +20,7 @@ import {
 import type { RenderCVFormModel, RenderCVSocial, EditorTab } from "../utils/yamlAdapter";
 import { getTabYaml, modelToYaml, updateModelFromTabYaml, yamlToModel } from "../utils/yamlAdapter";
 import { SOCIAL_PLATFORM_OPTIONS, LANGUAGE_OPTIONS, MONTH_NAMES } from "../config/options";
+import { ACCEPTED_PHOTO_TYPES, type StoredPhoto } from "../utils/photoStorage";
 import { DesignEditor } from "./design/DesignEditor";
 import { SectionEditor } from "./SectionEditor";
 import {
@@ -92,6 +94,10 @@ interface VisualEditorProps {
   onTabChange: (tab: EditorTab) => void;
   viewMode: "form" | "yaml";
   effectiveTheme: "light" | "dark";
+  photo?: StoredPhoto | null;
+  photoPreviewUrl?: string | null;
+  onUploadPhoto?: (file: File) => void;
+  onRemovePhoto?: () => void;
   onChange: (updated: RenderCVFormModel) => void;
   onTabYamlError?: (err: string | null) => void;
 }
@@ -102,9 +108,14 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
   onTabChange,
   viewMode,
   effectiveTheme,
+  photo,
+  photoPreviewUrl,
+  onUploadPhoto,
+  onRemovePhoto,
   onChange,
   onTabYamlError,
 }) => {
+  const photoInputRef = useRef<HTMLInputElement | null>(null);
   const [yamlDraft, setYamlDraft] = useState<{ key: string; value: string } | null>(null);
   const [yamlScope, setYamlScope] = useState<"section" | "full">("section");
   const [newKeyword, setNewKeyword] = useState<string>("");
@@ -388,18 +399,87 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
                           placeholder="https://..."
                         />
                         <Field>
-                          <FieldLabel htmlFor="cv-photo">Photo URL</FieldLabel>
-                          <Input
-                            id="cv-photo"
-                            type="url"
-                            className="h-9"
-                            value={str(model.cv.photo)}
-                            onChange={(e) => updateCv({ photo: e.target.value || undefined })}
-                            placeholder="https://example.com/photo.jpg"
+                          <FieldLabel htmlFor="cv-photo">Photo</FieldLabel>
+                          <input
+                            ref={photoInputRef}
+                            type="file"
+                            accept={ACCEPTED_PHOTO_TYPES.join(",")}
+                            className="hidden"
+                            onChange={(e) => {
+                              const file = e.target.files?.[0];
+                              if (file) {
+                                onUploadPhoto?.(file);
+                              }
+                              e.target.value = "";
+                            }}
                           />
+                          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                            {photoPreviewUrl && (
+                              <img
+                                src={photoPreviewUrl}
+                                alt="CV portrait preview"
+                                className="size-10 shrink-0 rounded-md border border-border object-cover"
+                              />
+                            )}
+                            <ButtonGroup className="w-full">
+                              <Input
+                                id="cv-photo"
+                                type="text"
+                                className="h-9 flex-1"
+                                value={str(model.cv.photo)}
+                                onChange={(e) => updateCv({ photo: e.target.value || undefined })}
+                                placeholder="Upload image or paste https://... URL"
+                              />
+                              <Tooltip>
+                                <TooltipTrigger
+                                  render={
+                                    <Button
+                                      type="button"
+                                      variant="outline"
+                                      className="h-9 shrink-0 gap-1.5 px-3 text-xs"
+                                      onClick={() => photoInputRef.current?.click()}
+                                      aria-label="Upload photo"
+                                    >
+                                      <ImagePlus className="size-3.5" />
+                                      Upload
+                                    </Button>
+                                  }
+                                />
+                                <TooltipContent>
+                                  Upload PNG, JPEG, or WebP (max 5 MB)
+                                </TooltipContent>
+                              </Tooltip>
+                              {(photo || model.cv.photo) && (
+                                <Tooltip>
+                                  <TooltipTrigger
+                                    render={
+                                      <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="icon-sm"
+                                        className="size-9 shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                                        onClick={() => {
+                                          if (onRemovePhoto) {
+                                            onRemovePhoto();
+                                          } else {
+                                            updateCv({ photo: undefined });
+                                          }
+                                        }}
+                                        aria-label="Remove photo"
+                                      >
+                                        <Trash2 className="size-3.5" />
+                                      </Button>
+                                    }
+                                  />
+                                  <TooltipContent>Remove photo</TooltipContent>
+                                </Tooltip>
+                              )}
+                            </ButtonGroup>
+                          </div>
                           <FieldDescription className="text-xs">
-                            HTTP(S) image URL. Local file upload into Typst WASM is not yet
-                            supported.
+                            {photo
+                              ? `Stored locally in browser (${photo.filename}). Mounted into Typst WASM during render.`
+                              : "Upload PNG/JPEG/WebP (max 5 MB) stored locally, or paste an HTTP(S) image URL."}
                           </FieldDescription>
                         </Field>
                       </div>
