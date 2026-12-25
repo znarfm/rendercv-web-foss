@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-25T13:30:00Z",
+  "generatedAt": "2026-12-26T00:08:00Z",
   "title": "Design System: RenderCV Web",
   "extensions": {
     "colorMeta": {
@@ -325,9 +325,19 @@
         "purpose": "Hover and focus state transitions on buttons, inputs, and borders."
       },
       {
+        "name": "tab-indicator-slide",
+        "value": "200ms cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "Sliding TabsIndicator transition for translate, width, height, background-color, and border-color."
+      },
+      {
+        "name": "tab-panel-in",
+        "value": "180ms cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "Fade + 4px vertical rise when tab panel content mounts or becomes visible."
+      },
+      {
         "name": "reduced-motion",
-        "value": "0.01ms",
-        "purpose": "Global override when prefers-reduced-motion: reduce is active."
+        "value": "120ms (color, background-color, border-color, opacity)",
+        "purpose": "Global override when prefers-reduced-motion: reduce is active; removes spatial motion while keeping state feedback legible."
       }
     ],
     "breakpoints": [
@@ -338,6 +348,10 @@
       {
         "name": "md",
         "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
       }
     ]
   },
@@ -413,6 +427,7 @@
     "keyCharacteristics": [
       "Quiet neutral chrome (slate in light mode, graphite/zinc in dark mode) framing the high-contrast PDF paper.",
       "Single cool accent shifting across themes: Cobalt Blue (`#2563eb`) in light mode, Sky Cyan (`#38bdf8`) in dark mode.",
+      "Documented tab wayfinding accents (blue CV, indigo Design, teal Locale, amber Settings) scoped to editor tabs and their panel controls via `data-tab-accent`.",
       "Flat tonal layering divided by 1px hairline borders; shadows reserved strictly for floating overlays.",
       "Native system sans-serif for instant load and OS familiarity, paired with monospace strictly for YAML and error traces.",
       "Compact, keyboard-first controls with `tabular-nums` for zoom percentages, page counts, and timestamps."
@@ -425,7 +440,7 @@
       },
       {
         "name": "The Single Accent Rule",
-        "body": "Reserve Cobalt Blue (`#2563eb`) / Sky Cyan (`#38bdf8`) for primary actions, active selections, focus rings, progress bars, and links. Never mix decorative secondary brand colors into workspace chrome.",
+        "body": "Reserve Cobalt Blue (`#2563eb`) / Sky Cyan (`#38bdf8`) for primary actions, active selections, focus rings, progress bars, and links. Never mix decorative secondary brand colors into workspace chrome. The documented Tab Wayfinding Accents are the sole exception.",
         "section": "colors"
       },
       {
@@ -445,7 +460,9 @@
       "Do pair icon-only buttons with descriptive `aria-label` attributes, tooltips, and `<Kbd>` shortcut hints.",
       "Do respect `prefers-reduced-motion: reduce` (global rule in `src/index.css` disables fast/spatial animations while keeping gentle `120ms` color/opacity feedback and slowed loading indicators).",
       "Do keep dark-mode input borders at `#3f3f46` (`--input`) and foreground on Sky Cyan primary buttons at `#09090b` for WCAG AA contrast.",
-      "Do keep touch targets at least `36px–40px` on mobile (`< 640px`)."
+      "Do keep touch targets at least `36px` across the compact layout (`< 1024px`), with `40px` targets in the floating preview zoom pill and explicit close controls on mobile sheets.",
+      "Do keep icon-only action rows compact with an overflow menu where secondary actions exist; provide labelled help/shortcuts in the sidebar.",
+      "Do show inline validation and recovery actions for invalid hex colors/dates and YAML sync warnings."
     ],
     "donts": [
       "Don't add marketing gradients, glassmorphic cards, or decorative shadows to panes, headers, or form cards.",
@@ -458,6 +475,6 @@
   "designMdFingerprint": {
     "algorithm": "sha256",
     "normalization": "lf-v1",
-    "digest": "5d233902362c42b88955d067f6ade9e7b0b558febee80c6d5b601af3ab898468"
+    "digest": "f6af17a2f46bf85b78df23575f256c3445e93321b3a69d97c843b4d18ae6db7c"
   }
 }

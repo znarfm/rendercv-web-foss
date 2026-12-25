@@ -133,7 +133,7 @@ Visual craft comes from precision, alignment, and restraint rather than ornament
 
 - Quiet neutral chrome (slate in light mode, graphite/zinc in dark mode) framing the high-contrast PDF paper.
 - Single cool accent shifting across themes: Cobalt Blue (`#2563eb`) in light mode, Sky Cyan (`#38bdf8`) in dark mode.
-- Documented tab wayfinding accents (blue CV, indigo Design, teal Locale, amber Settings) scoped strictly to editor tab controls.
+- Documented tab wayfinding accents (blue CV, indigo Design, teal Locale, amber Settings) scoped to editor tabs and their panel controls via `data-tab-accent`.
 - Flat tonal layering divided by 1px hairline borders; shadows reserved strictly for floating overlays.
 - Native system sans-serif for instant load and OS familiarity, paired with monospace strictly for YAML and error traces.
 - Compact, keyboard-first controls with `tabular-nums` for zoom percentages, page counts, and timestamps.
@@ -178,7 +178,7 @@ The editor sub-tabs (`CV`, `Design`, `Locale`, `Settings`) intentionally use fou
 - **Design:** `#4338ca` light / `#a5b4fc` dark.
 - **Locale:** `#115e59` light / `#2dd4bf` dark.
 - **Settings:** `#92400e` light / `#fbbf24` dark.
-- Use only for the active tab tint/border, its icon/dot, section-title icon, and related tab-scoped highlights. Keep all other primary actions on the cool theme accent.
+- Use for the sliding active tab indicator tint/border, active tab text/icon/dot, section-title icons, and tab-panel controls (`Switch`, `ToggleGroupItem`, focus rings, drag highlights, links). `[data-tab-accent="CV|Design|Locale|Settings"]` overrides `--primary` and `--ring` on the editor `<Tabs>` container while leaving global header, sidebar, and preview chrome on the cool theme accent.
 
 ### Named Rules
 
@@ -250,7 +250,8 @@ Compact, hairline-aligned actions with `rounded-lg` (`8px`) corners, `1px` borde
 - **Secondary:** `--secondary` fill (`#f1f5f9` / `#27272a`) with subtle color-mix darkening on hover.
 - **Ghost:** Transparent resting state, `--muted` fill on hover. Used for icon-only toolbar actions (Sidebar toggle, Undo/Redo, Print).
 - **Destructive:** `10%` destructive tint fill with `--destructive` text, `20%` fill on hover.
-- **Sizes:** `xs` (`24px`), `sm` (`28px` on desktop, grows to `36px` below `lg`), `default` (`32px`), `lg` (`36px`), plus matching square `icon-*` variants (`icon-sm` grows to `36px` below `lg`). All buttons, toggles, selects, and segmented controls share one `8px` radius; joined groups zero inner corners and remove inner borders.
+- **Sizes:** `xs` (`24px`), `sm` (`28px` on desktop, grows to `36px` below `lg`), `default` (`32px`), `lg` (`36px`), plus matching square `icon-*` variants (`icon-sm` grows to `36px` below `lg`). All buttons, toggles, selects, and segmented controls share one `8px` radius; joined `ButtonGroup` controls zero inner corners and remove inner borders.
+- **ToggleGroup (`spacing={0}`, `variant="outline"`):** Non-first items overlap adjacent borders via `-ml-px` (horizontal) / `-mt-px` (vertical) with `first:ml-0` / `first:mt-0`, and active items raise with `aria-pressed:z-10 data-[state=on]:z-10` so all four sides of the active border remain visible without double 2px seams.
 
 ### Inputs
 
@@ -264,10 +265,12 @@ Crisp, low-profile form fields designed for dense CV sections.
 
 ### Tabs
 
-Dual-purpose switcher for mobile `Editor | Preview` views and editor sections (`CV`, `Design`, `Locale`, `Settings`).
+Dual-purpose switcher for mobile `Editor | Preview` views and editor sections (`CV`, `Design`, `Locale`, `Settings`), using `@base-ui/react/tabs` `TabsPrimitive.Indicator` (`TabsIndicator`) for a shared sliding active indicator.
 
-- **Default variant:** `3px` padded muted track (`h-8`, `8px` radius) with elevated white/dark active tab pill (`shadow-sm`).
-- **Line variant:** Transparent track with a `2px` bottom/side foreground indicator bar and no shadow.
+- **Default variant:** `3px` padded muted track (`h-8`, `8px` radius, `relative`) with a sliding `TabsIndicator` pill (`shadow-sm` by default; tinted border/background with `shadow-none` on the 4 editor tabs via `indicatorClassName`).
+- **Line variant:** Transparent track where `TabsIndicator` renders as a `2px` sliding bottom foreground bar with no shadow (replacing per-trigger `after:` pseudo-elements).
+- **Motion:** Indicator slides via `translate-x-(--active-tab-left)` and transitions `translate`, `width`, `height`, `background-color`, and `border-color` over `200ms cubic-bezier(0.22, 1, 0.36, 1)`. Under `prefers-reduced-motion: reduce`, spatial movement drops and color/border transitions run at `120ms`. Panel content enters with `tab-panel-in` (`180ms cubic-bezier(0.22, 1, 0.36, 1)`, opacity + `4px` Y-shift; fade-only under reduced motion).
+- **Mobile 4-tab layout:** `VisualEditor` removes `overflow-x-auto` and uses compact mobile trigger spacing (`gap-1 px-1.5 sm:gap-1.5 sm:px-2`) so `CV`, `Design`, `Locale`, and `Settings` fit without horizontal scrolling or scrollbars.
 
 ### Badges
 
