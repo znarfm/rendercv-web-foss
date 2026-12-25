@@ -33,9 +33,10 @@ export interface RenderCVFormModel {
     name: string;
     headline?: string;
     location?: string;
-    email?: string;
-    phone?: string;
-    website?: string;
+    email?: string | string[];
+    phone?: string | string[];
+    website?: string | string[];
+    photo?: string;
     social_networks?: RenderCVSocial[];
     sections?: RenderCVSections;
     [key: string]: unknown;
@@ -50,6 +51,49 @@ export interface RenderCVFormModel {
 }
 
 export type EditorTab = "CV" | "Design" | "Locale" | "Settings";
+
+const MULTI_VALUE_CV_FIELDS = ["email", "phone", "website"] as const;
+
+function normalizeMultiValueField(value: unknown): string | string[] | undefined {
+  if (Array.isArray(value)) {
+    const items = value
+      .filter(
+        (item): item is string | number => typeof item === "string" || typeof item === "number",
+      )
+      .map((item) => String(item).trim())
+      .filter((item) => item.length > 0);
+    if (items.length === 0) return undefined;
+    return items.length === 1 ? items[0] : items;
+  }
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    return trimmed.length > 0 ? trimmed : undefined;
+  }
+  return undefined;
+}
+
+function cleanCvFields(cv: RenderCVFormModel["cv"]): RenderCVFormModel["cv"] {
+  const cleaned: RenderCVFormModel["cv"] = { ...cv };
+  for (const field of MULTI_VALUE_CV_FIELDS) {
+    const normalized = normalizeMultiValueField(cleaned[field]);
+    if (normalized !== undefined) {
+      cleaned[field] = normalized;
+    } else {
+      delete cleaned[field];
+    }
+  }
+  if (typeof cleaned.photo === "string") {
+    const trimmed = cleaned.photo.trim();
+    if (trimmed) {
+      cleaned.photo = trimmed;
+    } else {
+      delete cleaned.photo;
+    }
+  } else if (cleaned.photo === undefined || cleaned.photo === null) {
+    delete cleaned.photo;
+  }
+  return cleaned;
+}
 
 function dumpYaml(data: unknown): string {
   return yaml.dump(data, { indent: 2, lineWidth: -1, noRefs: true });
@@ -66,19 +110,17 @@ export function yamlToModel(yamlStr: string): {
     }
 
     const doc = raw as Record<string, any>;
+    const cv = cleanCvFields({
+      name: doc.cv?.name || "",
+      headline: doc.cv?.headline || "",
+      location: doc.cv?.location || "",
+      social_networks: Array.isArray(doc.cv?.social_networks) ? doc.cv.social_networks : [],
+      sections: doc.cv?.sections || {},
+      ...doc.cv,
+    });
     const model: RenderCVFormModel = {
       ...doc,
-      cv: {
-        name: doc.cv?.name || "",
-        headline: doc.cv?.headline || "",
-        location: doc.cv?.location || "",
-        email: doc.cv?.email || "",
-        phone: doc.cv?.phone || "",
-        website: doc.cv?.website || "",
-        social_networks: Array.isArray(doc.cv?.social_networks) ? doc.cv.social_networks : [],
-        sections: doc.cv?.sections || {},
-        ...doc.cv,
-      },
+      cv,
       design: {
         theme: doc.design?.theme || "classic",
         ...doc.design,
@@ -99,7 +141,7 @@ export function yamlToModel(yamlStr: string): {
 
 export function modelToYaml(model: RenderCVFormModel): string {
   const clean: Record<string, any> = {
-    cv: model.cv,
+    cv: cleanCvFields(model.cv),
     design: model.design,
   };
   if (model.locale && Object.keys(model.locale).length > 0) {
@@ -117,7 +159,7 @@ export function modelToYaml(model: RenderCVFormModel): string {
 // Slice tab-specific object to YAML snippet
 export function getTabYaml(model: RenderCVFormModel, tab: EditorTab): string {
   let slice: unknown;
-  if (tab === "CV") slice = { cv: model.cv };
+  if (tab === "CV") slice = { cv: cleanCvFields(model.cv) };
   else if (tab === "Design") slice = { design: model.design };
   else if (tab === "Locale") {
     slice = {
@@ -151,7 +193,7 @@ export function updateModelFromTabYaml(
       const cvData = "cv" in parsed ? parsed.cv : parsed;
       if (!cvData || typeof cvData !== "object")
         return { model: null, error: "CV section must be an object." };
-      nextModel.cv = { ...cvData };
+      nextModel.cv = cleanCvFields({ ...cvData });
     } else if (tab === "Design") {
       const designData = "design" in parsed ? parsed.design : parsed;
       if (!designData || typeof designData !== "object")

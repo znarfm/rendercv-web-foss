@@ -2,7 +2,7 @@ import React, { useState, Suspense, lazy } from "react";
 import { Plus, Trash2, X } from "lucide-react";
 
 import type { RenderCVFormModel, RenderCVSocial, EditorTab } from "../utils/yamlAdapter";
-import { getTabYaml, updateModelFromTabYaml } from "../utils/yamlAdapter";
+import { getTabYaml, modelToYaml, updateModelFromTabYaml, yamlToModel } from "../utils/yamlAdapter";
 import { SOCIAL_PLATFORM_OPTIONS, LANGUAGE_OPTIONS, MONTH_NAMES } from "../config/options";
 import { DesignEditor } from "./design/DesignEditor";
 import { SectionEditor } from "./SectionEditor";
@@ -72,15 +72,29 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
   onTabYamlError,
 }) => {
   const [yamlDraft, setYamlDraft] = useState<{ key: string; value: string } | null>(null);
+  const [yamlScope, setYamlScope] = useState<"section" | "full">("section");
   const [newKeyword, setNewKeyword] = useState<string>("");
 
-  const draftKey = `${activeTab}:${viewMode}`;
-  const tabYaml = yamlDraft?.key === draftKey ? yamlDraft.value : getTabYaml(model, activeTab);
+  const draftKey = yamlScope === "full" ? `full:${viewMode}` : `${activeTab}:${viewMode}`;
+  const editorYaml =
+    yamlDraft?.key === draftKey
+      ? yamlDraft.value
+      : yamlScope === "full"
+        ? modelToYaml(model)
+        : getTabYaml(model, activeTab);
+
+  const handleYamlScopeChange = (nextScope: "section" | "full") => {
+    if (nextScope === yamlScope) return;
+    setYamlScope(nextScope);
+    setYamlDraft(null);
+    onTabYamlError?.(null);
+  };
 
   const handleTabYamlChange = (value?: string) => {
     const val = value ?? "";
     setYamlDraft({ key: draftKey, value: val });
-    const { model: nextModel, error } = updateModelFromTabYaml(model, activeTab, val);
+    const { model: nextModel, error } =
+      yamlScope === "full" ? yamlToModel(val) : updateModelFromTabYaml(model, activeTab, val);
     if (error) {
       onTabYamlError?.(error);
     } else if (nextModel) {
@@ -201,22 +215,58 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
       </div>
 
       {viewMode === "yaml" ? (
-        <div className="relative min-h-0 flex-1">
-          <Suspense
-            fallback={
-              <div className="flex h-full items-center justify-center gap-2 p-5 text-sm text-muted-foreground">
-                <Spinner />
-                <span>Loading YAML editor...</span>
-              </div>
-            }
-          >
-            <YamlEditor
-              path={`rendercv-${activeTab.toLowerCase()}.yaml`}
-              theme={effectiveTheme === "dark" ? "vs-dark" : "light"}
-              value={tabYaml}
-              onChange={handleTabYamlChange}
-            />
-          </Suspense>
+        <div className="flex min-h-0 flex-1 flex-col">
+          <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border bg-muted/40 px-3 py-1.5 sm:px-6">
+            <span className="truncate text-xs text-muted-foreground">
+              {yamlScope === "full" ? "Full document YAML" : `${activeTab} section YAML`}
+            </span>
+            <fieldset
+              aria-label="YAML editing scope"
+              className="m-0 inline-flex shrink-0 items-center rounded-md border-0 bg-muted p-0.5 ring-1 ring-border"
+            >
+              <Button
+                type="button"
+                variant={yamlScope === "section" ? "secondary" : "ghost"}
+                size="sm"
+                className="h-6 rounded-sm px-2.5 text-xs"
+                aria-pressed={yamlScope === "section"}
+                onClick={() => handleYamlScopeChange("section")}
+              >
+                Section
+              </Button>
+              <Button
+                type="button"
+                variant={yamlScope === "full" ? "secondary" : "ghost"}
+                size="sm"
+                className="h-6 rounded-sm px-2.5 text-xs"
+                aria-pressed={yamlScope === "full"}
+                onClick={() => handleYamlScopeChange("full")}
+              >
+                Full
+              </Button>
+            </fieldset>
+          </div>
+          <div className="relative min-h-0 flex-1">
+            <Suspense
+              fallback={
+                <div className="flex h-full items-center justify-center gap-2 p-5 text-sm text-muted-foreground">
+                  <Spinner />
+                  <span>Loading YAML editor...</span>
+                </div>
+              }
+            >
+              <YamlEditor
+                path={
+                  yamlScope === "full"
+                    ? "rendercv-full.yaml"
+                    : `rendercv-${activeTab.toLowerCase()}.yaml`
+                }
+                theme={effectiveTheme === "dark" ? "vs-dark" : "light"}
+                value={editorYaml}
+                onChange={handleTabYamlChange}
+              />
+            </Suspense>
+          </div>
         </div>
       ) : (
         <ScrollArea className="min-h-0 flex-1">
@@ -257,32 +307,48 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
                           onChange={(v) => updateCv({ location: v })}
                           placeholder="e.g. Antipolo, Philippines"
                         />
-                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                          <TextField
-                            id="cv-email"
-                            label="Email"
-                            type="email"
-                            value={model.cv.email || ""}
-                            onChange={(v) => updateCv({ email: v })}
-                            placeholder="email@example.com"
-                          />
-                          <TextField
-                            id="cv-phone"
-                            label="Phone"
-                            type="tel"
-                            value={model.cv.phone || ""}
-                            onChange={(v) => updateCv({ phone: v })}
-                            placeholder="+1 555 123 4567"
-                          />
-                        </div>
-                        <TextField
-                          id="cv-website"
+                        <MultiValueField
+                          idPrefix="cv-email"
+                          label="Email"
+                          singularLabel="email"
+                          type="email"
+                          value={model.cv.email}
+                          onChange={(v) => updateCv({ email: v })}
+                          placeholder="email@example.com"
+                        />
+                        <MultiValueField
+                          idPrefix="cv-phone"
+                          label="Phone"
+                          singularLabel="phone"
+                          type="tel"
+                          value={model.cv.phone}
+                          onChange={(v) => updateCv({ phone: v })}
+                          placeholder="+1 555 123 4567"
+                        />
+                        <MultiValueField
+                          idPrefix="cv-website"
                           label="Website"
+                          singularLabel="website"
                           type="url"
-                          value={model.cv.website || ""}
+                          value={model.cv.website}
                           onChange={(v) => updateCv({ website: v })}
                           placeholder="https://..."
                         />
+                        <Field>
+                          <FieldLabel htmlFor="cv-photo">Photo URL</FieldLabel>
+                          <Input
+                            id="cv-photo"
+                            type="url"
+                            className="h-9"
+                            value={str(model.cv.photo)}
+                            onChange={(e) => updateCv({ photo: e.target.value || undefined })}
+                            placeholder="https://example.com/photo.jpg"
+                          />
+                          <FieldDescription className="text-xs">
+                            HTTP(S) image URL. Local file upload into Typst WASM is not yet
+                            supported.
+                          </FieldDescription>
+                        </Field>
                       </div>
                     </AccordionContent>
                   </AccordionItem>
@@ -755,3 +821,144 @@ const TextField: React.FC<TextFieldProps> = ({
     />
   </Field>
 );
+
+function toStringList(value: string | string[] | undefined): string[] {
+  if (Array.isArray(value)) return value.map((item) => str(item)).filter((item) => item.length > 0);
+  if (typeof value === "string" && value.length > 0) return [value];
+  return [];
+}
+
+function packStringList(items: string[]): string | string[] | undefined {
+  const nonEmpty = items.map((item) => item.trim()).filter((item) => item.length > 0);
+  if (nonEmpty.length === 0) return undefined;
+  return nonEmpty.length === 1 ? nonEmpty[0] : nonEmpty;
+}
+
+interface MultiValueFieldProps {
+  idPrefix: string;
+  label: string;
+  singularLabel: string;
+  value: string | string[] | undefined;
+  onChange: (value: string | string[] | undefined) => void;
+  placeholder?: string;
+  type?: React.HTMLInputTypeAttribute;
+}
+
+const MultiValueField: React.FC<MultiValueFieldProps> = ({
+  idPrefix,
+  label,
+  singularLabel,
+  value,
+  onChange,
+  placeholder,
+  type = "text",
+}) => {
+  const [draft, setDraft] = useState<string | null>(null);
+  const committed = toStringList(value);
+  const showSingleEmptyRow = committed.length === 0 && draft === null;
+  const rows = showSingleEmptyRow ? [""] : committed;
+
+  const commitAt = (index: number, nextValue: string) => {
+    const next = [...rows];
+    next[index] = nextValue;
+    onChange(packStringList(next));
+  };
+
+  const removeAt = (index: number) => {
+    const next = committed.filter((_, i) => i !== index);
+    onChange(packStringList(next));
+  };
+
+  const handleDraftChange = (nextValue: string) => {
+    if (nextValue.trim().length > 0) {
+      onChange(packStringList([...committed, nextValue]));
+      setDraft(null);
+    } else {
+      setDraft(nextValue);
+    }
+  };
+
+  return (
+    <Field>
+      <div className="flex items-center justify-between gap-2">
+        <FieldLabel htmlFor={`${idPrefix}-0`}>{label}</FieldLabel>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="h-6 gap-1 px-2 text-xs text-primary hover:text-primary"
+          disabled={draft !== null || committed.length === 0}
+          onClick={() => setDraft("")}
+          aria-label={`Add ${singularLabel}`}
+        >
+          <Plus className="size-3" />
+          Add
+        </Button>
+      </div>
+      <div className="flex flex-col gap-2">
+        {rows.map((item, idx) => (
+          <div key={idx} className="flex items-center gap-2">
+            <Input
+              id={`${idPrefix}-${idx}`}
+              type={type}
+              className="h-9 flex-1"
+              value={item}
+              placeholder={placeholder}
+              aria-label={idx === 0 ? label : `${label} ${idx + 1}`}
+              onChange={(e) => commitAt(idx, e.target.value)}
+            />
+            {committed.length > 1 && (
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      className="size-9 shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive sm:size-7"
+                      onClick={() => removeAt(idx)}
+                      aria-label={`Remove ${singularLabel} ${idx + 1}`}
+                    >
+                      <Trash2 className="size-3.5" />
+                    </Button>
+                  }
+                />
+                <TooltipContent>Remove {singularLabel}</TooltipContent>
+              </Tooltip>
+            )}
+          </div>
+        ))}
+        {draft !== null && (
+          <div className="flex items-center gap-2">
+            <Input
+              id={`${idPrefix}-${rows.length}`}
+              type={type}
+              className="h-9 flex-1"
+              value={draft}
+              placeholder={placeholder}
+              aria-label={`${label} ${rows.length + 1}`}
+              onChange={(e) => handleDraftChange(e.target.value)}
+            />
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    className="size-9 shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive sm:size-7"
+                    onClick={() => setDraft(null)}
+                    aria-label={`Remove new ${singularLabel}`}
+                  >
+                    <Trash2 className="size-3.5" />
+                  </Button>
+                }
+              />
+              <TooltipContent>Remove {singularLabel}</TooltipContent>
+            </Tooltip>
+          </div>
+        )}
+      </div>
+    </Field>
+  );
+};
