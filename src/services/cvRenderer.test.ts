@@ -125,6 +125,29 @@ describe("cvRenderer", () => {
     expect(actual).toEqual(expected);
   });
 
+  it("renderCvToPdf forwards optional photo asset and defaults missing photo to null", async () => {
+    const first = renderCvToPdf("cv:\n  name: No Photo\n");
+    const firstMsg = mockWorker.getRenderMessages()[0];
+    expect(firstMsg.photo).toBeNull();
+    mockWorker.emitMessage({
+      type: "RENDER_SUCCESS",
+      requestId: firstMsg.requestId,
+      pdfBytes: new Uint8Array([1, 2, 3]),
+    });
+    await first;
+
+    const photo = { filename: "avatar.png", bytes: new Uint8Array([137, 80, 78, 71]) };
+    const second = renderCvToPdf("cv:\n  name: With Photo\n  photo: avatar.png\n", photo);
+    const secondMsg = mockWorker.getRenderMessages()[1];
+    expect(secondMsg.photo).toEqual(photo);
+    mockWorker.emitMessage({
+      type: "RENDER_SUCCESS",
+      requestId: secondMsg.requestId,
+      pdfBytes: new Uint8Array([4, 5, 6]),
+    });
+    await second;
+  });
+
   it("renderCvToPdf defaults missing optional sources to null", async () => {
     const promise = renderCvToPdf("cv:\n  name: Minimal\n");
     const requestId = mockWorker.getRenderMessages()[0].requestId;

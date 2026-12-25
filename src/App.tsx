@@ -1,4 +1,4 @@
-import { Suspense, lazy, useState, useEffect, useMemo, useRef } from "react";
+import { Suspense, lazy, useCallback, useMemo, useState } from "react";
 import { formatForDisplay, useHotkey, useHotkeys } from "@tanstack/react-hotkeys";
 import { toast } from "sonner";
 import {
@@ -42,19 +42,12 @@ import {
 import { slugifyFilename, downloadBlob, downloadText, downloadUrl } from "./utils/download";
 import { createZipBlob } from "./utils/zip";
 import { exportPdfAsPng } from "./utils/pdfExport";
-import {
-  ACCEPTED_PHOTO_TYPES,
-  MAX_PHOTO_BYTES,
-  deleteResumePhoto,
-  loadResumePhoto,
-  sanitizePhotoFilename,
-  saveResumePhoto,
-  type StoredPhoto,
-} from "./utils/photoStorage";
+import { type StoredPhoto } from "./utils/photoStorage";
 import { useTheme } from "./hooks/useTheme";
 import { useZoom } from "./hooks/useZoom";
 import { useResumes } from "./hooks/useResumes";
 import { useCvRenderer } from "./hooks/useCvRenderer";
+import { useResumePhoto } from "./hooks/useResumePhoto";
 import { useIsMobile } from "./hooks/use-mobile";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
@@ -90,13 +83,6 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<EditorTab>("CV");
   const [viewMode, setViewMode] = useState<"form" | "yaml">("form");
   const [exportingPng, setExportingPng] = useState<boolean>(false);
-  const [activePhoto, setActivePhoto] = useState<{
-    resumeId: string;
-    photo: StoredPhoto | null;
-    previewUrl: string | null;
-  }>({ resumeId: "", photo: null, previewUrl: null });
-  const activePhotoRef = useRef<StoredPhoto | null>(null);
-  const photoPreviewUrlRef = useRef<string | null>(null);
 
   const { themeMode, effectiveTheme, setThemeMode } = useTheme();
   const { zoom, fitWidth, previewScrollRef, zoomIn, zoomOut, resetZoom } = useZoom();
@@ -199,45 +185,21 @@ export default function App() {
     }
   };
 
-  // Load local photo from IndexedDB and trigger immediate render when switching active resume
-  useEffect(() => {
-    if (!activeResume) return;
-    let cancelled = false;
-    const resumeId = activeResumeId;
-    const yaml = activeResume.yaml;
+  const handlePhotoLoaded = useCallback(
+    (yaml: string, loaded: StoredPhoto | null) => {
+      scheduleRender(yaml, true, loaded);
+    },
+    [scheduleRender],
+  );
 
-    void loadResumePhoto(resumeId)
-      .catch(() => null)
-      .then((loaded) => {
-        if (cancelled) return;
-        if (photoPreviewUrlRef.current) {
-          URL.revokeObjectURL(photoPreviewUrlRef.current);
-          photoPreviewUrlRef.current = null;
-        }
-        const previewUrl = loaded
-          ? URL.createObjectURL(new Blob([loaded.bytes.slice()], { type: loaded.mimeType }))
-          : null;
-        photoPreviewUrlRef.current = previewUrl;
-        activePhotoRef.current = loaded;
-        setActivePhoto({ resumeId, photo: loaded, previewUrl });
-        scheduleRender(yaml, true, loaded);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-    // Intentionally keyed on activeResumeId so in-place form edits don't skip debounce
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeResumeId, scheduleRender]);
-
-  useEffect(() => {
-    return () => {
-      if (photoPreviewUrlRef.current) {
-        URL.revokeObjectURL(photoPreviewUrlRef.current);
-        photoPreviewUrlRef.current = null;
-      }
-    };
-  }, []);
+  const {
+    photo: currentPhoto,
+    previewUrl: currentPhotoPreviewUrl,
+    photoRef: activePhotoRef,
+    uploadPhoto,
+    removePhoto,
+    deletePhotoForResume,
+  } = useResumePhoto(activeResumeId, activeResume?.yaml, handlePhotoLoaded);
 
   const [history, setHistory] = useState<{
     resumeId: string;
@@ -265,64 +227,25 @@ export default function App() {
     scheduleRender(newYaml, false, photoToRender);
   };
 
-  const handleUploadPhoto = async (file: File) => {
-    if (!ACCEPTED_PHOTO_TYPES.includes(file.type as (typeof ACCEPTED_PHOTO_TYPES)[number])) {
-      toast.error("Unsupported image type", {
-        description: "Please upload a PNG, JPEG, or WebP image.",
+  const handleUploadPhoto = (file: File) => {
+    void uploadPhoto(file, (filename, stored) => {
+      if (!formModel) return;
+      const updatedModel: RenderCVFormModel = {
+        ...formModel,
+        cv: { ...formModel.cv, photo: filename },
+      };
+      setHistory({
+        resumeId: activeResumeId,
+        past: [...currentHistory.past.slice(-49), formModel],
+        future: [],
       });
-      return;
-    }
-    if (file.size > MAX_PHOTO_BYTES) {
-      toast.error("Image too large", {
-        description: "Please choose an image smaller than 5 MB.",
-      });
-      return;
-    }
-
-    try {
-      const bytes = new Uint8Array(await file.arrayBuffer());
-      const filename = sanitizePhotoFilename(file.name, file.type);
-      const stored: StoredPhoto = { filename, mimeType: file.type, bytes };
-      await saveResumePhoto(activeResumeId, stored);
-
-      if (photoPreviewUrlRef.current) {
-        URL.revokeObjectURL(photoPreviewUrlRef.current);
-      }
-      const previewUrl = URL.createObjectURL(new Blob([bytes.slice()], { type: file.type }));
-      photoPreviewUrlRef.current = previewUrl;
-      activePhotoRef.current = stored;
-      setActivePhoto({ resumeId: activeResumeId, photo: stored, previewUrl });
-
-      if (formModel) {
-        const updatedModel: RenderCVFormModel = {
-          ...formModel,
-          cv: { ...formModel.cv, photo: filename },
-        };
-        setHistory({
-          resumeId: activeResumeId,
-          past: [...currentHistory.past.slice(-49), formModel],
-          future: [],
-        });
-        applyModelUpdate(updatedModel, stored);
-      }
-      toast.success(`Uploaded "${filename}"`);
-    } catch (err) {
-      toast.error("Photo upload failed", {
-        description: err instanceof Error ? err.message : String(err),
-      });
-    }
+      applyModelUpdate(updatedModel, stored);
+    });
   };
 
   const handleRemovePhoto = () => {
-    void deleteResumePhoto(activeResumeId).catch(() => {});
-    if (photoPreviewUrlRef.current) {
-      URL.revokeObjectURL(photoPreviewUrlRef.current);
-      photoPreviewUrlRef.current = null;
-    }
-    activePhotoRef.current = null;
-    setActivePhoto({ resumeId: activeResumeId, photo: null, previewUrl: null });
-
-    if (formModel) {
+    removePhoto(() => {
+      if (!formModel) return;
       const updatedModel: RenderCVFormModel = {
         ...formModel,
         cv: { ...formModel.cv, photo: undefined },
@@ -333,12 +256,11 @@ export default function App() {
         future: [],
       });
       applyModelUpdate(updatedModel, null);
-    }
-    toast.success("Removed photo");
+    });
   };
 
   const handleDeleteResume = (id: string) => {
-    void deleteResumePhoto(id).catch(() => {});
+    deletePhotoForResume(id);
     deleteResume(id);
   };
 
@@ -544,10 +466,6 @@ export default function App() {
       ? "Open Sidebar"
       : "Close Sidebar";
 
-  const currentPhoto = activePhoto.resumeId === activeResumeId ? activePhoto.photo : null;
-  const currentPhotoPreviewUrl =
-    activePhoto.resumeId === activeResumeId ? activePhoto.previewUrl : null;
-
   const editorPane = (
     <div className="flex h-full min-h-0 flex-col overflow-hidden bg-background">
       {formModel ? (
@@ -560,7 +478,7 @@ export default function App() {
           effectiveTheme={effectiveTheme}
           photo={currentPhoto}
           photoPreviewUrl={currentPhotoPreviewUrl}
-          onUploadPhoto={(file) => void handleUploadPhoto(file)}
+          onUploadPhoto={(file) => handleUploadPhoto(file)}
           onRemovePhoto={handleRemovePhoto}
           onChange={handleFormChange}
           onTabYamlError={setSyncWarning}
