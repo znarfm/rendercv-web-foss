@@ -1,0 +1,363 @@
+import React, { useState, Suspense, lazy } from "react";
+import { Globe, Palette, Settings, User } from "lucide-react";
+
+import type {
+  RenderCVFormModel,
+  RenderCVSocial,
+  EditorTab,
+} from "@/features/editor/utils/yamlAdapter";
+import {
+  getTabYaml,
+  modelToYaml,
+  updateModelFromTabYaml,
+  yamlToModel,
+} from "@/features/editor/utils/yamlAdapter";
+import type { StoredPhoto } from "@/features/resumes/storage/photoStorage";
+import { SectionEditor } from "@/features/editor/components/section/SectionEditor";
+import { CustomConnectionsSection, type CustomConnection } from "./CustomConnectionsSection";
+import { LocaleTab } from "./LocaleTab";
+import { PersonalInfoSection } from "./PersonalInfoSection";
+import { SettingsTab } from "./SettingsTab";
+import { SocialNetworksSection } from "./SocialNetworksSection";
+
+const DesignEditor = lazy(() =>
+  import("@/features/design/components/DesignEditor").then((m) => ({ default: m.DesignEditor })),
+);
+import { Accordion } from "@/components/ui/accordion";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Spinner } from "@/components/ui/spinner";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+
+const YamlEditor = lazy(() => import("./YamlEditor"));
+
+const EDITOR_TAB_ICONS: Record<EditorTab, React.ReactNode> = {
+  CV: <User className="size-3.5" />,
+  Design: <Palette className="size-3.5" />,
+  Locale: <Globe className="size-3.5" />,
+  Settings: <Settings className="size-3.5" />,
+};
+
+const EDITOR_TABS: readonly EditorTab[] = ["CV", "Design", "Locale", "Settings"];
+
+interface VisualEditorProps {
+  model: RenderCVFormModel;
+  activeTab: EditorTab;
+  onTabChange: (tab: EditorTab) => void;
+  viewMode: "form" | "yaml";
+  effectiveTheme: "light" | "dark";
+  photo?: StoredPhoto | null;
+  photoPreviewUrl?: string | null;
+  onUploadPhoto?: (file: File) => void;
+  onRemovePhoto?: () => void;
+  onChange: (updated: RenderCVFormModel) => void;
+  onTabYamlError?: (err: string | null) => void;
+}
+
+export const VisualEditor: React.FC<VisualEditorProps> = ({
+  model,
+  activeTab,
+  onTabChange,
+  viewMode,
+  effectiveTheme,
+  photo,
+  photoPreviewUrl,
+  onUploadPhoto,
+  onRemovePhoto,
+  onChange,
+  onTabYamlError,
+}) => {
+  const [yamlDraft, setYamlDraft] = useState<{ key: string; value: string } | null>(null);
+  const [yamlScope, setYamlScope] = useState<"section" | "full">("section");
+  const [pendingDelete, setPendingDelete] = useState<
+    | { kind: "social"; index: number; label: string }
+    | { kind: "connection"; index: number; label: string }
+    | null
+  >(null);
+
+  const confirmDelete = () => {
+    if (!pendingDelete) return;
+    if (pendingDelete.kind === "social") {
+      handleRemoveSocial(pendingDelete.index);
+    } else {
+      handleRemoveConnection(pendingDelete.index);
+    }
+    setPendingDelete(null);
+  };
+
+  const draftKey = yamlScope === "full" ? `full:${viewMode}` : `${activeTab}:${viewMode}`;
+  const editorYaml =
+    yamlDraft?.key === draftKey
+      ? yamlDraft.value
+      : yamlScope === "full"
+        ? modelToYaml(model)
+        : getTabYaml(model, activeTab);
+
+  const handleYamlScopeChange = (nextScope: "section" | "full") => {
+    if (nextScope === yamlScope) return;
+    setYamlScope(nextScope);
+    setYamlDraft(null);
+    onTabYamlError?.(null);
+  };
+
+  const handleTabYamlChange = (value?: string) => {
+    const val = value ?? "";
+    setYamlDraft({ key: draftKey, value: val });
+    const { model: nextModel, error } =
+      yamlScope === "full" ? yamlToModel(val) : updateModelFromTabYaml(model, activeTab, val);
+    if (error) {
+      onTabYamlError?.(error);
+    } else if (nextModel) {
+      onTabYamlError?.(null);
+      onChange(nextModel);
+    }
+  };
+
+  const updateLocale = (fields: Record<string, unknown>) => {
+    onChange({
+      ...model,
+      locale: {
+        ...model.locale,
+        ...fields,
+      },
+    });
+  };
+
+  const updateSettings = (fields: Record<string, unknown>) => {
+    onChange({
+      ...model,
+      settings: {
+        ...model.settings,
+        ...fields,
+      },
+    });
+  };
+
+  const updateCv = (fields: Partial<RenderCVFormModel["cv"]>) => {
+    onChange({
+      ...model,
+      cv: {
+        ...model.cv,
+        ...fields,
+      },
+    });
+  };
+
+  const localeRecord = (model.locale ?? {}) as Record<string, unknown>;
+  const settingsRecord = (model.settings ?? {}) as Record<string, unknown>;
+  const socialNetworks = model.cv.social_networks || [];
+
+  const handleAddSocial = () => {
+    const list = [...socialNetworks, { network: "GitHub", username: "" }];
+    updateCv({ social_networks: list });
+  };
+
+  const handleUpdateSocial = (index: number, updated: Partial<RenderCVSocial>) => {
+    const list = [...socialNetworks];
+    list[index] = { ...list[index], ...updated };
+    updateCv({ social_networks: list });
+  };
+
+  const handleRemoveSocial = (index: number) => {
+    updateCv({ social_networks: socialNetworks.filter((_, i) => i !== index) });
+  };
+
+  const customConnections =
+    ((model.cv as Record<string, unknown>).custom_connections as CustomConnection[]) || [];
+
+  const handleAddConnection = () => {
+    updateCv({
+      custom_connections: [
+        ...customConnections,
+        { placeholder: "Link", url: "https://", fontawesome_icon: "link" },
+      ],
+    });
+  };
+
+  const handleUpdateConnection = (index: number, patch: Partial<CustomConnection>) => {
+    const next = [...customConnections];
+    next[index] = { ...next[index], ...patch };
+    updateCv({ custom_connections: next });
+  };
+
+  const handleRemoveConnection = (index: number) => {
+    updateCv({ custom_connections: customConnections.filter((_, i) => i !== index) });
+  };
+
+  return (
+    <Tabs
+      value={activeTab}
+      onValueChange={(value) => onTabChange(value as EditorTab)}
+      className="flex h-full min-h-0 flex-col gap-0 bg-card"
+    >
+      {/* Sub Tabs Navigation (CV | Design | Locale | Settings) */}
+      <div className="shrink-0 border-b border-border bg-background px-3 py-2 sm:px-6 sm:py-2.5">
+        <TabsList className="h-9 w-full sm:w-fit">
+          {EDITOR_TABS.map((tab) => (
+            <TabsTrigger
+              key={tab}
+              value={tab}
+              className="min-h-8 gap-1.5 px-2 text-xs sm:px-4 sm:text-sm"
+            >
+              {EDITOR_TAB_ICONS[tab]}
+              {tab}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </div>
+
+      {viewMode === "yaml" ? (
+        <div className="flex min-h-0 flex-1 flex-col">
+          <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border bg-muted/40 px-3 py-1.5 sm:px-6">
+            <span className="truncate text-xs text-muted-foreground">
+              {yamlScope === "full" ? "Full document YAML" : `${activeTab} section YAML`}
+            </span>
+            <ToggleGroup
+              variant="outline"
+              size="sm"
+              spacing={0}
+              aria-label="YAML editing scope"
+              value={[yamlScope]}
+              onValueChange={(next) => {
+                const selected = next[0];
+                if (selected === "section" || selected === "full") {
+                  handleYamlScopeChange(selected);
+                }
+              }}
+              className="shrink-0"
+            >
+              <ToggleGroupItem value="section" className="h-6 px-2.5 text-xs">
+                Section
+              </ToggleGroupItem>
+              <ToggleGroupItem value="full" className="h-6 px-2.5 text-xs">
+                Full
+              </ToggleGroupItem>
+            </ToggleGroup>
+          </div>
+          <div className="relative min-h-0 flex-1">
+            <Suspense
+              fallback={
+                <div className="flex h-full items-center justify-center gap-2 p-5 text-sm text-muted-foreground">
+                  <Spinner />
+                  <span>Loading YAML editor...</span>
+                </div>
+              }
+            >
+              <YamlEditor
+                path={
+                  yamlScope === "full"
+                    ? "rendercv-full.yaml"
+                    : `rendercv-${activeTab.toLowerCase()}.yaml`
+                }
+                theme={effectiveTheme === "dark" ? "vs-dark" : "light"}
+                value={editorYaml}
+                onChange={handleTabYamlChange}
+              />
+            </Suspense>
+          </div>
+        </div>
+      ) : (
+        <ScrollArea className="min-h-0 flex-1">
+          <div className="mx-auto w-full max-w-2xl px-3 py-4 sm:px-6 sm:py-6">
+            <TabsContent value="CV" className="flex flex-col gap-4">
+              <Accordion
+                multiple
+                defaultValue={["personal", "social", "connections"]}
+                className="gap-3"
+              >
+                <PersonalInfoSection
+                  cv={model.cv}
+                  photo={photo}
+                  photoPreviewUrl={photoPreviewUrl}
+                  onUploadPhoto={onUploadPhoto}
+                  onRemovePhoto={onRemovePhoto}
+                  onUpdateCv={updateCv}
+                />
+
+                <SocialNetworksSection
+                  socialNetworks={socialNetworks}
+                  onAdd={handleAddSocial}
+                  onUpdate={handleUpdateSocial}
+                  onRequestDelete={(index, label) =>
+                    setPendingDelete({ kind: "social", index, label })
+                  }
+                />
+
+                <CustomConnectionsSection
+                  connections={customConnections}
+                  onAdd={handleAddConnection}
+                  onUpdate={handleUpdateConnection}
+                  onRequestDelete={(index, label) =>
+                    setPendingDelete({ kind: "connection", index, label })
+                  }
+                />
+              </Accordion>
+
+              <SectionEditor
+                sections={model.cv.sections || {}}
+                onChange={(nextSections) => updateCv({ sections: nextSections })}
+              />
+            </TabsContent>
+
+            <TabsContent value="Design">
+              <Suspense
+                fallback={
+                  <div className="flex items-center justify-center gap-2 py-12 text-sm text-muted-foreground">
+                    <Spinner />
+                    <span>Loading design editor...</span>
+                  </div>
+                }
+              >
+                <DesignEditor model={model} onChange={onChange} />
+              </Suspense>
+            </TabsContent>
+
+            <TabsContent value="Locale" className="flex flex-col gap-4">
+              <LocaleTab locale={localeRecord} onUpdate={updateLocale} />
+            </TabsContent>
+
+            <TabsContent value="Settings" className="flex flex-col gap-4">
+              <SettingsTab settings={settingsRecord} onUpdate={updateSettings} />
+            </TabsContent>
+          </div>
+        </ScrollArea>
+      )}
+
+      <AlertDialog
+        open={pendingDelete !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingDelete(null);
+        }}
+      >
+        <AlertDialogContent size="sm">
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {pendingDelete?.kind === "social"
+                ? "Remove social network?"
+                : "Remove custom connection?"}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              &ldquo;{pendingDelete?.label}&rdquo; will be removed from this resume.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction variant="destructive" onClick={confirmDelete}>
+              Remove
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </Tabs>
+  );
+};

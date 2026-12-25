@@ -4,7 +4,7 @@ import {
   parseThemeMode,
   resolveEffectiveTheme,
   type ThemeMode,
-} from "../utils/themeAndZoom";
+} from "@/utils/themeAndZoom";
 
 const THEME_COLORS = {
   light: "#ffffff",

@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from "react";
-import { getNextZoom, getPrevZoom } from "../utils/themeAndZoom";
+import { getNextZoom, getPrevZoom } from "@/utils/themeAndZoom";
 
 const ZOOM_STORAGE_KEY = "rendercv_preview_zoom";
 

@@ -1,0 +1,132 @@
+import React from "react";
+import { ALargeSmall } from "lucide-react";
+import { AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { Separator } from "@/components/ui/separator";
+import { Switch } from "@/components/ui/switch";
+import { FontSelectRow } from "@/features/design/components/FontSelectRow";
+import {
+  SettingRow,
+  StackedDimension,
+  SubSectionHeading,
+} from "@/features/design/components/DesignPrimitives";
+import { TYPOGRAPHY_TOGGLE_FIELDS, formatFieldLabel } from "@/features/design/constants";
+import type { DesignSectionProps } from "@/features/design/designPatch";
+
+export const FontsSection: React.FC<DesignSectionProps> = ({ design, onPatch }) => {
+  const typo = design.typography || {};
+
+  return (
+    <AccordionItem value="fonts" className="border-b-0 px-4">
+      <AccordionTrigger className="py-3 text-xs font-semibold uppercase tracking-wider text-foreground hover:no-underline">
+        <span className="flex items-center gap-2">
+          <ALargeSmall className="size-3.5 text-muted-foreground" />
+          Fonts &amp; Text Style
+        </span>
+      </AccordionTrigger>
+      <AccordionContent className="pb-4">
+        <div className="flex flex-col gap-4">
+          <div>
+            <SubSectionHeading>Font Family</SubSectionHeading>
+            <FontSelectRow
+              label="Body"
+              value={typo.font_family?.body || "Roboto"}
+              onChange={(v) => onPatch(["typography", "font_family"], { body: v })}
+            />
+            <FontSelectRow
+              label="Name"
+              value={typo.font_family?.name || "Roboto"}
+              onChange={(v) => onPatch(["typography", "font_family"], { name: v })}
+            />
+            <FontSelectRow
+              label="Headline"
+              value={typo.font_family?.headline || "Roboto"}
+              onChange={(v) => onPatch(["typography", "font_family"], { headline: v })}
+            />
+            <FontSelectRow
+              label="Connections"
+              value={typo.font_family?.connections || "Roboto"}
+              onChange={(v) => onPatch(["typography", "font_family"], { connections: v })}
+            />
+            <FontSelectRow
+              label="Section Titles"
+              value={typo.font_family?.section_titles || "Roboto"}
+              onChange={(v) => onPatch(["typography", "font_family"], { section_titles: v })}
+            />
+          </div>
+
+          <Separator />
+
+          <div>
+            <SubSectionHeading>Font Size</SubSectionHeading>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <StackedDimension
+                label="Body"
+                value={typo.font_size?.body || "10pt"}
+                onChange={(v) => onPatch(["typography", "font_size"], { body: v })}
+              />
+              <StackedDimension
+                label="Name"
+                value={typo.font_size?.name || "14pt"}
+                onChange={(v) => onPatch(["typography", "font_size"], { name: v })}
+              />
+              <StackedDimension
+                label="Headline"
+                value={typo.font_size?.headline || "10pt"}
+                onChange={(v) => onPatch(["typography", "font_size"], { headline: v })}
+              />
+              <StackedDimension
+                label="Connections"
+                value={typo.font_size?.connections || "10pt"}
+                onChange={(v) => onPatch(["typography", "font_size"], { connections: v })}
+              />
+              <StackedDimension
+                label="Section Titles"
+                value={typo.font_size?.section_titles || "1.2em"}
+                onChange={(v) => onPatch(["typography", "font_size"], { section_titles: v })}
+              />
+            </div>
+          </div>
+
+          <Separator />
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <SubSectionHeading>Small Caps</SubSectionHeading>
+              {TYPOGRAPHY_TOGGLE_FIELDS.map((field) => {
+                const toggleId = `design-small-caps-${field}`;
+                return (
+                  <SettingRow key={field} label={formatFieldLabel(field)} htmlFor={toggleId}>
+                    <Switch
+                      id={toggleId}
+                      checked={Boolean(typo.small_caps?.[field] ?? false)}
+                      onCheckedChange={(v) => onPatch(["typography", "small_caps"], { [field]: v })}
+                      className="cursor-pointer"
+                    />
+                  </SettingRow>
+                );
+              })}
+            </div>
+            <div>
+              <SubSectionHeading>Bold</SubSectionHeading>
+              {TYPOGRAPHY_TOGGLE_FIELDS.map((field) => {
+                const toggleId = `design-bold-${field}`;
+                return (
+                  <SettingRow key={field} label={formatFieldLabel(field)} htmlFor={toggleId}>
+                    <Switch
+                      id={toggleId}
+                      checked={Boolean(
+                        typo.bold?.[field] ?? (field === "name" || field === "section_titles"),
+                      )}
+                      onCheckedChange={(v) => onPatch(["typography", "bold"], { [field]: v })}
+                      className="cursor-pointer"
+                    />
+                  </SettingRow>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </AccordionContent>
+    </AccordionItem>
+  );
+};
