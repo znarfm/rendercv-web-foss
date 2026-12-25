@@ -16,7 +16,7 @@ import {
 import { BULLET_OPTIONS, SECTION_TITLE_STYLES } from "@/features/design/constants";
 import type { DesignSectionProps } from "@/features/design/designPatch";
 
-export const AdvancedSection: React.FC<DesignSectionProps> = ({ design, onPatch }) => (
+export const AdvancedSection: React.FC<DesignSectionProps> = ({ design, defaults, onPatch }) => (
   <AccordionItem value="advanced" className="border-b-0 px-4">
     <AccordionTrigger className="py-3 text-xs font-semibold uppercase tracking-wider text-foreground hover:no-underline">
       <span className="flex items-center gap-2">
@@ -34,7 +34,7 @@ export const AdvancedSection: React.FC<DesignSectionProps> = ({ design, onPatch 
               size="sm"
               spacing={0}
               aria-label="Section title style"
-              value={[design.section_titles?.type || "with_partial_line"]}
+              value={[design.section_titles?.type || defaults.section_titles.type]}
               onValueChange={(next) => {
                 if (next[0]) onPatch(["section_titles"], { type: next[0] });
               }}
@@ -57,17 +57,19 @@ export const AdvancedSection: React.FC<DesignSectionProps> = ({ design, onPatch 
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <StackedDimension
               label="Line Thickness"
-              value={design.section_titles?.line_thickness || "0.5pt"}
+              value={
+                design.section_titles?.line_thickness || defaults.section_titles.line_thickness
+              }
               onChange={(v) => onPatch(["section_titles"], { line_thickness: v })}
             />
             <StackedDimension
               label="Space Above"
-              value={design.section_titles?.space_above || "0.5cm"}
+              value={design.section_titles?.space_above || defaults.section_titles.space_above}
               onChange={(v) => onPatch(["section_titles"], { space_above: v })}
             />
             <StackedDimension
               label="Space Below"
-              value={design.section_titles?.space_below || "0.2cm"}
+              value={design.section_titles?.space_below || defaults.section_titles.space_below}
               onChange={(v) => onPatch(["section_titles"], { space_below: v })}
             />
           </div>
@@ -80,7 +82,9 @@ export const AdvancedSection: React.FC<DesignSectionProps> = ({ design, onPatch 
           <SettingRow label="Allow Page Break" htmlFor="design-allow-page-break">
             <Switch
               id="design-allow-page-break"
-              checked={Boolean(design.entries?.allow_page_break ?? true)}
+              checked={Boolean(
+                design.entries?.allow_page_break ?? defaults.entries.allow_page_break,
+              )}
               onCheckedChange={(v) => onPatch(["entries"], { allow_page_break: v })}
               className="cursor-pointer"
             />
@@ -88,7 +92,9 @@ export const AdvancedSection: React.FC<DesignSectionProps> = ({ design, onPatch 
           <SettingRow label="Space Between Columns">
             <DimensionInput
               label="Space Between Columns"
-              value={design.entries?.space_between_columns || "0.1cm"}
+              value={
+                design.entries?.space_between_columns || defaults.entries.space_between_columns
+              }
               onChange={(v) => onPatch(["entries"], { space_between_columns: v })}
             />
           </SettingRow>
@@ -98,7 +104,7 @@ export const AdvancedSection: React.FC<DesignSectionProps> = ({ design, onPatch 
               size="sm"
               spacing={0}
               aria-label="Bullet glyph"
-              value={[design.entries?.highlights?.bullet || "•"]}
+              value={[design.entries?.highlights?.bullet || defaults.entries.highlights.bullet]}
               onValueChange={(next) => {
                 if (next[0]) onPatch(["entries", "highlights"], { bullet: next[0] });
               }}
@@ -124,7 +130,10 @@ export const AdvancedSection: React.FC<DesignSectionProps> = ({ design, onPatch 
           <SettingRow label="Space Between Bullet & Text">
             <DimensionInput
               label="Space Between Bullet & Text"
-              value={design.entries?.highlights?.space_between_bullet_and_text || "0.3em"}
+              value={
+                design.entries?.highlights?.space_between_bullet_and_text ||
+                defaults.entries.highlights.space_between_bullet_and_text
+              }
               onChange={(v) =>
                 onPatch(["entries", "highlights"], { space_between_bullet_and_text: v })
               }
@@ -146,7 +155,7 @@ export const AdvancedSection: React.FC<DesignSectionProps> = ({ design, onPatch 
               </FieldLabel>
               <Input
                 id="design-tpl-footer"
-                value={design.templates?.footer || "*NAME -- PAGE_NUMBER/TOTAL_PAGES*"}
+                value={design.templates?.footer || defaults.templates.footer}
                 onChange={(e) => onPatch(["templates"], { footer: e.target.value })}
                 className="font-mono text-xs"
               />
@@ -163,7 +172,7 @@ export const AdvancedSection: React.FC<DesignSectionProps> = ({ design, onPatch 
               </FieldLabel>
               <Input
                 id="design-tpl-top-note"
-                value={design.templates?.top_note || "*LAST_UPDATED CURRENT_DATE*"}
+                value={design.templates?.top_note || defaults.templates.top_note}
                 onChange={(e) => onPatch(["templates"], { top_note: e.target.value })}
                 className="font-mono text-xs"
               />
@@ -181,7 +190,7 @@ export const AdvancedSection: React.FC<DesignSectionProps> = ({ design, onPatch 
                 </FieldLabel>
                 <Input
                   id="design-tpl-single-date"
-                  value={design.templates?.single_date || "MONTH_ABBREVIATION YEAR"}
+                  value={design.templates?.single_date || defaults.templates.single_date}
                   onChange={(e) => onPatch(["templates"], { single_date: e.target.value })}
                   className="font-mono text-xs"
                 />
@@ -198,7 +207,7 @@ export const AdvancedSection: React.FC<DesignSectionProps> = ({ design, onPatch 
                 </FieldLabel>
                 <Input
                   id="design-tpl-date-range"
-                  value={design.templates?.date_range || "START_DATE – END_DATE"}
+                  value={design.templates?.date_range || defaults.templates.date_range}
                   onChange={(e) => onPatch(["templates"], { date_range: e.target.value })}
                   className="font-mono text-xs"
                 />

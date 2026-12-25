@@ -5,7 +5,7 @@ import { Switch } from "@/components/ui/switch";
 import { SettingRow } from "@/features/design/components/DesignPrimitives";
 import type { DesignSectionProps } from "@/features/design/designPatch";
 
-export const LinksSection: React.FC<DesignSectionProps> = ({ design, onPatch }) => (
+export const LinksSection: React.FC<DesignSectionProps> = ({ design, defaults, onPatch }) => (
   <AccordionItem value="links" className="border-b-0 px-4">
     <AccordionTrigger className="py-3 text-xs font-semibold uppercase tracking-wider text-foreground hover:no-underline">
       <span className="flex items-center gap-2">
@@ -17,7 +17,7 @@ export const LinksSection: React.FC<DesignSectionProps> = ({ design, onPatch }) 
       <SettingRow label="Underline" htmlFor="design-links-underline">
         <Switch
           id="design-links-underline"
-          checked={Boolean(design.links?.underline ?? true)}
+          checked={Boolean(design.links?.underline ?? defaults.links.underline)}
           onCheckedChange={(v) => onPatch(["links"], { underline: v })}
           className="cursor-pointer"
         />
@@ -25,7 +25,9 @@ export const LinksSection: React.FC<DesignSectionProps> = ({ design, onPatch }) 
       <SettingRow label="Show External Link Icon" htmlFor="design-links-ext-icon">
         <Switch
           id="design-links-ext-icon"
-          checked={Boolean(design.links?.show_external_link_icon ?? false)}
+          checked={Boolean(
+            design.links?.show_external_link_icon ?? defaults.links.show_external_link_icon,
+          )}
           onCheckedChange={(v) => onPatch(["links"], { show_external_link_icon: v })}
           className="cursor-pointer"
         />
