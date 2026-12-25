@@ -174,7 +174,7 @@ export function AppHeader({
                   size="icon-xs"
                   aria-label="Zoom Out"
                   onClick={onZoomOut}
-                  className="text-muted-foreground hover:text-foreground"
+                  className="text-muted-foreground hover:text-foreground pointer-coarse:size-9"
                 />
               }
             >
@@ -194,7 +194,7 @@ export function AppHeader({
                   size="xs"
                   aria-label="Fit width"
                   onClick={onResetZoom}
-                  className="min-w-11 px-1.5 text-center text-xs font-semibold tabular-nums"
+                  className="min-w-11 px-1.5 text-center text-xs font-semibold tabular-nums pointer-coarse:h-9 pointer-coarse:min-w-12"
                 />
               }
             >
@@ -214,7 +214,7 @@ export function AppHeader({
                   size="icon-xs"
                   aria-label="Zoom In"
                   onClick={onZoomIn}
-                  className="text-muted-foreground hover:text-foreground"
+                  className="text-muted-foreground hover:text-foreground pointer-coarse:size-9"
                 />
               }
             >

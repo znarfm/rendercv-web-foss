@@ -554,7 +554,10 @@ function AppShell() {
             <ResizablePanel defaultSize="50%" minSize="25%">
               {editorPane}
             </ResizablePanel>
-            <ResizableHandle withHandle className="w-1.5 bg-border hover:bg-primary/60" />
+            <ResizableHandle
+              withHandle
+              className="relative w-1.5 touch-none bg-border after:absolute after:inset-y-0 after:-inset-x-2 hover:bg-primary/60"
+            />
             <ResizablePanel defaultSize="50%" minSize="25%">
               {previewPane}
             </ResizablePanel>

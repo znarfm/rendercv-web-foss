@@ -105,7 +105,7 @@ export const MultiValueField: React.FC<MultiValueFieldProps> = ({
           type="button"
           variant="ghost"
           size="sm"
-          className="h-6 gap-1 px-2 text-xs text-primary hover:text-primary"
+          className="h-6 gap-1 px-2 text-xs text-primary hover:text-primary pointer-coarse:h-9 pointer-coarse:px-3"
           disabled={!canAdd}
           onClick={() => setRows([...rows, ""])}
           aria-label={`Add ${singularLabel}`}

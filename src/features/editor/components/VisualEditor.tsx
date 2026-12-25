@@ -271,10 +271,16 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
               }}
               className="shrink-0"
             >
-              <ToggleGroupItem value="section" className="h-6 px-2.5 text-xs">
+              <ToggleGroupItem
+                value="section"
+                className="h-6 px-2.5 text-xs pointer-coarse:h-8 pointer-coarse:px-3"
+              >
                 Section
               </ToggleGroupItem>
-              <ToggleGroupItem value="full" className="h-6 px-2.5 text-xs">
+              <ToggleGroupItem
+                value="full"
+                className="h-6 px-2.5 text-xs pointer-coarse:h-8 pointer-coarse:px-3"
+              >
                 Full
               </ToggleGroupItem>
             </ToggleGroup>

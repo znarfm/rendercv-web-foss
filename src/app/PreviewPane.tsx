@@ -167,6 +167,7 @@ export function PreviewPane({
             aria-label="Print PDF"
             title="Print PDF"
             onClick={handlePrint}
+            className="pointer-coarse:size-9"
           >
             <Printer className="size-3.5" />
           </Button>
