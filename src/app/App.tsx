@@ -5,12 +5,11 @@ import { Sidebar } from "@/features/resumes/components/Sidebar";
 import { VisualEditor } from "@/features/editor/components/VisualEditor";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
-import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { SidebarInset, SidebarProvider, useSidebar } from "@/components/ui/sidebar";
 import { Toaster } from "@/components/ui/sonner";
 import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { useIsMobile } from "@/hooks/use-mobile";
 import { useCvRenderer } from "@/features/preview/hooks/useCvRenderer";
 import { useResumePhoto } from "@/features/resumes/hooks/useResumePhoto";
 import { useResumes } from "@/features/resumes/hooks/useResumes";
@@ -43,11 +42,31 @@ const CommandPalette = lazy(() =>
 );
 
 export default function App() {
-  const isMobile = useIsMobile();
-  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
-    return localStorage.getItem("rendercv_sidebar_collapsed") === "true";
+  const [sidebarOpen, setSidebarOpen] = useState<boolean>(() => {
+    return localStorage.getItem("rendercv_sidebar_collapsed") !== "true";
   });
-  const [mobileSidebarOpen, setMobileSidebarOpen] = useState<boolean>(false);
+
+  const handleSidebarOpenChange = (open: boolean) => {
+    setSidebarOpen(open);
+    localStorage.setItem("rendercv_sidebar_collapsed", String(!open));
+  };
+
+  return (
+    <TooltipProvider>
+      <SidebarProvider
+        open={sidebarOpen}
+        onOpenChange={handleSidebarOpenChange}
+        style={{ "--sidebar-width": "250px" } as React.CSSProperties}
+        className="h-dvh min-h-0 w-full overflow-hidden bg-background text-foreground"
+      >
+        <AppShell />
+      </SidebarProvider>
+    </TooltipProvider>
+  );
+}
+
+function AppShell() {
+  const { isMobile, open: sidebarOpen, openMobile, setOpenMobile, toggleSidebar } = useSidebar();
   const [mobileTab, setMobileTab] = useState<"editor" | "preview">("editor");
   const [commandOpen, setCommandOpen] = useState<boolean>(false);
   const [activeTab, setActiveTab] = useState<EditorTab>("CV");
@@ -102,26 +121,14 @@ export default function App() {
     );
   };
 
-  const toggleSidebar = () => {
-    if (isMobile) {
-      setMobileSidebarOpen((prev) => !prev);
-      return;
-    }
-    setSidebarCollapsed((prev) => {
-      const next = !prev;
-      localStorage.setItem("rendercv_sidebar_collapsed", String(next));
-      return next;
-    });
-  };
-
   const handleSelectResume = (id: string) => {
     selectResume(id);
-    if (isMobile) setMobileSidebarOpen(false);
+    if (isMobile) setOpenMobile(false);
   };
 
   const handleCreateResume = () => {
     createResume();
-    if (isMobile) setMobileSidebarOpen(false);
+    if (isMobile) setOpenMobile(false);
   };
 
   const handlePhotoLoaded = useCallback(
@@ -164,19 +171,19 @@ export default function App() {
       if (result.kind === "split") {
         handleFormChange(result.model);
         toast.success(`Merged "${title}.yaml" into current resume`);
-        if (isMobile) setMobileSidebarOpen(false);
+        if (isMobile) setOpenMobile(false);
         return;
       }
       if (result.kind === "error") {
         setSyncWarning(result.error);
         toast.error(`Failed to import "${title}.yaml"`, { description: result.error });
-        if (isMobile) setMobileSidebarOpen(false);
+        if (isMobile) setOpenMobile(false);
         return;
       }
     }
     importResume(title, yaml);
     toast.success(`Imported "${title}"`);
-    if (isMobile) setMobileSidebarOpen(false);
+    if (isMobile) setOpenMobile(false);
   };
 
   const handleUploadPhoto = (file: File) => {
@@ -266,12 +273,12 @@ export default function App() {
   });
 
   const sidebarToggleLabel = isMobile
-    ? mobileSidebarOpen
+    ? openMobile
       ? "Close Sidebar"
       : "Open Sidebar"
-    : sidebarCollapsed
-      ? "Open Sidebar"
-      : "Close Sidebar";
+    : sidebarOpen
+      ? "Close Sidebar"
+      : "Open Sidebar";
 
   const editorPane = (
     <div className="flex h-full min-h-0 flex-col overflow-hidden bg-background">
@@ -317,135 +324,104 @@ export default function App() {
   );
 
   return (
-    <TooltipProvider>
-      <div className="flex h-dvh w-full overflow-hidden bg-background text-foreground">
-        {/* Desktop Left Sidebar */}
-        {!isMobile && (
-          <Sidebar
-            collapsed={sidebarCollapsed}
-            resumes={resumes}
-            activeId={activeResumeId}
-            onSelect={handleSelectResume}
-            onCreateNew={createResume}
-            onImportYaml={handleImportResume}
-            onRename={renameResume}
-            onDuplicate={duplicateResume}
-            onDelete={handleDeleteResume}
-            onDownloadAll={handleDownloadAll}
-          />
+    <>
+      <Sidebar
+        resumes={resumes}
+        activeId={activeResumeId}
+        onSelect={handleSelectResume}
+        onCreateNew={handleCreateResume}
+        onImportYaml={handleImportResume}
+        onRename={renameResume}
+        onDuplicate={duplicateResume}
+        onDelete={handleDeleteResume}
+        onDownloadAll={handleDownloadAll}
+      />
+
+      {/* Center + Right Pane */}
+      <SidebarInset className="h-dvh min-h-0 min-w-0 overflow-hidden">
+        <AppHeader
+          sidebarToggleLabel={sidebarToggleLabel}
+          onToggleSidebar={toggleSidebar}
+          canUndo={canUndo}
+          canRedo={canRedo}
+          onUndo={handleUndo}
+          onRedo={handleRedo}
+          onOpenCommandPalette={() => setCommandOpen(true)}
+          viewMode={viewMode}
+          onChangeViewMode={setViewMode}
+          zoom={zoom}
+          fitWidth={fitWidth}
+          onZoomIn={zoomIn}
+          onZoomOut={zoomOut}
+          onResetZoom={resetZoom}
+          themeMode={themeMode}
+          onSetThemeMode={setThemeMode}
+          canExportPdf={Boolean(pdfUrl)}
+          canExportYaml={Boolean(activeResume)}
+          canExportTypst={Boolean(typstSource)}
+          canExportHtml={Boolean(htmlSource)}
+          canExportMarkdown={Boolean(markdownSource)}
+          exportingPng={exportingPng}
+          onExportPdf={handleDownloadPdf}
+          onExportYaml={handleDownloadYaml}
+          onExportTypst={handleDownloadTypst}
+          onExportHtml={handleDownloadHtml}
+          onExportMarkdown={handleDownloadMarkdown}
+          onExportPng={() => void handleDownloadPng()}
+        />
+
+        {/* Sync Warning Banner */}
+        {syncWarning && (
+          <Alert className="rounded-none border-x-0 border-t-0 border-amber-200 bg-amber-50 px-4 py-1.5 text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/50 dark:text-amber-200">
+            <AlertCircle className="size-3.5" />
+            <AlertDescription className="text-xs text-current">
+              {syncWarning} (Visual form preserves last valid state)
+            </AlertDescription>
+          </Alert>
         )}
 
-        {/* Mobile Slide-Over Sidebar */}
-        {isMobile && (
-          <Sheet open={mobileSidebarOpen} onOpenChange={setMobileSidebarOpen}>
-            <SheetContent
-              side="left"
-              showCloseButton={false}
-              className="h-dvh w-[270px] max-w-[85vw] gap-0 border-r border-sidebar-border bg-sidebar p-0"
-            >
-              <SheetTitle className="sr-only">Resumes</SheetTitle>
-              <Sidebar
-                collapsed={false}
-                resumes={resumes}
-                activeId={activeResumeId}
-                onSelect={handleSelectResume}
-                onCreateNew={handleCreateResume}
-                onImportYaml={handleImportResume}
-                onRename={renameResume}
-                onDuplicate={duplicateResume}
-                onDelete={handleDeleteResume}
-                onDownloadAll={handleDownloadAll}
-              />
-            </SheetContent>
-          </Sheet>
+        {/* Main Workspace: Mobile Tabs or Desktop Resizable Split */}
+        {isMobile ? (
+          <Tabs
+            value={mobileTab}
+            onValueChange={(value) => {
+              if (value === "editor" || value === "preview") {
+                setMobileTab(value);
+              }
+            }}
+            className="min-h-0 flex-1 gap-0"
+          >
+            <div className="shrink-0 border-b border-border bg-[var(--bg-header)] px-3 py-1.5">
+              <TabsList className="w-full">
+                <TabsTrigger value="editor">
+                  <FileEdit className="size-3.5" />
+                  Editor
+                </TabsTrigger>
+                <TabsTrigger value="preview">
+                  <Eye className="size-3.5" />
+                  Preview
+                </TabsTrigger>
+              </TabsList>
+            </div>
+            <TabsContent value="editor" className="min-h-0 overflow-hidden">
+              {editorPane}
+            </TabsContent>
+            <TabsContent value="preview" className="min-h-0 overflow-hidden">
+              {previewPane}
+            </TabsContent>
+          </Tabs>
+        ) : (
+          <ResizablePanelGroup orientation="horizontal" className="min-h-0 flex-1">
+            <ResizablePanel defaultSize="50%" minSize="25%">
+              {editorPane}
+            </ResizablePanel>
+            <ResizableHandle withHandle className="w-1.5 bg-border hover:bg-primary/60" />
+            <ResizablePanel defaultSize="50%" minSize="25%">
+              {previewPane}
+            </ResizablePanel>
+          </ResizablePanelGroup>
         )}
-
-        {/* Center + Right Pane */}
-        <div className="flex h-full min-w-0 flex-1 flex-col overflow-hidden">
-          <AppHeader
-            sidebarToggleLabel={sidebarToggleLabel}
-            onToggleSidebar={toggleSidebar}
-            canUndo={canUndo}
-            canRedo={canRedo}
-            onUndo={handleUndo}
-            onRedo={handleRedo}
-            onOpenCommandPalette={() => setCommandOpen(true)}
-            viewMode={viewMode}
-            onChangeViewMode={setViewMode}
-            zoom={zoom}
-            fitWidth={fitWidth}
-            onZoomIn={zoomIn}
-            onZoomOut={zoomOut}
-            onResetZoom={resetZoom}
-            themeMode={themeMode}
-            onSetThemeMode={setThemeMode}
-            canExportPdf={Boolean(pdfUrl)}
-            canExportYaml={Boolean(activeResume)}
-            canExportTypst={Boolean(typstSource)}
-            canExportHtml={Boolean(htmlSource)}
-            canExportMarkdown={Boolean(markdownSource)}
-            exportingPng={exportingPng}
-            onExportPdf={handleDownloadPdf}
-            onExportYaml={handleDownloadYaml}
-            onExportTypst={handleDownloadTypst}
-            onExportHtml={handleDownloadHtml}
-            onExportMarkdown={handleDownloadMarkdown}
-            onExportPng={() => void handleDownloadPng()}
-          />
-
-          {/* Sync Warning Banner */}
-          {syncWarning && (
-            <Alert className="rounded-none border-x-0 border-t-0 border-amber-200 bg-amber-50 px-4 py-1.5 text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/50 dark:text-amber-200">
-              <AlertCircle className="size-3.5" />
-              <AlertDescription className="text-xs text-current">
-                {syncWarning} (Visual form preserves last valid state)
-              </AlertDescription>
-            </Alert>
-          )}
-
-          {/* Main Workspace: Mobile Tabs or Desktop Resizable Split */}
-          {isMobile ? (
-            <Tabs
-              value={mobileTab}
-              onValueChange={(value) => {
-                if (value === "editor" || value === "preview") {
-                  setMobileTab(value);
-                }
-              }}
-              className="min-h-0 flex-1 gap-0"
-            >
-              <div className="shrink-0 border-b border-border bg-[var(--bg-header)] px-3 py-1.5">
-                <TabsList className="w-full">
-                  <TabsTrigger value="editor">
-                    <FileEdit className="size-3.5" />
-                    Editor
-                  </TabsTrigger>
-                  <TabsTrigger value="preview">
-                    <Eye className="size-3.5" />
-                    Preview
-                  </TabsTrigger>
-                </TabsList>
-              </div>
-              <TabsContent value="editor" className="min-h-0 overflow-hidden">
-                {editorPane}
-              </TabsContent>
-              <TabsContent value="preview" className="min-h-0 overflow-hidden">
-                {previewPane}
-              </TabsContent>
-            </Tabs>
-          ) : (
-            <ResizablePanelGroup orientation="horizontal" className="min-h-0 flex-1">
-              <ResizablePanel defaultSize="50%" minSize="25%">
-                {editorPane}
-              </ResizablePanel>
-              <ResizableHandle withHandle className="w-1.5 bg-border hover:bg-primary/60" />
-              <ResizablePanel defaultSize="50%" minSize="25%">
-                {previewPane}
-              </ResizablePanel>
-            </ResizablePanelGroup>
-          )}
-        </div>
-      </div>
+      </SidebarInset>
       {commandOpen && (
         <Suspense fallback={null}>
           <CommandPalette
@@ -492,6 +468,6 @@ export default function App() {
         </Suspense>
       )}
       <Toaster theme={themeMode} position="bottom-right" />
-    </TooltipProvider>
+    </>
   );
 }

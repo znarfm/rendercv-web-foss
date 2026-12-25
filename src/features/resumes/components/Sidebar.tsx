@@ -19,9 +19,21 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import { Input } from "@/components/ui/input";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
+import {
+  Sidebar as ShadcnSidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuAction,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarSeparator,
+} from "@/components/ui/sidebar";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -49,7 +61,6 @@ import {
 } from "@/components/ui/empty";
 
 interface SidebarProps {
-  collapsed: boolean;
   resumes: ResumeRecord[];
   activeId: string;
   onSelect: (id: string) => void;
@@ -62,7 +73,6 @@ interface SidebarProps {
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
-  collapsed,
   resumes,
   activeId,
   onSelect,
@@ -87,10 +97,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
     }
   }, [renamingId]);
 
-  if (collapsed) {
-    return null;
-  }
-
   const startRename = (cv: ResumeRecord) => {
     setRenamingId(cv.id);
     setRenameValue(cv.title);
@@ -111,250 +117,249 @@ export const Sidebar: React.FC<SidebarProps> = ({
   };
 
   return (
-    <aside className="flex h-full min-h-0 w-full shrink-0 flex-col bg-sidebar px-3 py-4 text-sidebar-foreground select-none md:w-[250px] md:border-r md:border-sidebar-border">
-      {/* Brand Header */}
-      <div className="mb-5 flex items-center gap-2 px-1">
-        <Logo className="size-6 shrink-0 text-foreground" />
-        <span className="text-base font-bold tracking-tight text-foreground">RenderCV</span>
-        <Badge variant="secondary" className="px-1.5 text-[10px]">
-          OSS
-        </Badge>
-      </div>
-
-      {/* Action: Create New CV */}
-      <Button
-        variant="outline"
-        onClick={onCreateNew}
-        className="mb-2.5 w-full justify-start bg-card"
-      >
-        <Plus className="size-4" />
-        Create new CV
-      </Button>
-
-      {/* Action: Import YAML */}
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept=".yaml,.yml"
-        className="hidden"
-        onChange={(e) => {
-          const file = e.target.files?.[0];
-          if (!file) return;
-          const title = file.name.replace(/\.(ya?ml)$/i, "");
-          void file.text().then((content) => {
-            onImportYaml(title, content);
-          });
-          e.target.value = "";
-        }}
-      />
-      <Button
-        variant="ghost"
-        size="sm"
-        onClick={() => fileInputRef.current?.click()}
-        className="mb-5 w-full justify-start border border-dashed border-border text-xs text-muted-foreground hover:text-foreground"
-      >
-        <Upload className="size-3.5" />
-        Import YAML
-      </Button>
-
-      {/* CV List */}
-      <ScrollArea className="-mx-1 min-h-0 flex-1 px-1">
-        <div className="mb-2 px-1.5 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
-          CVs
-        </div>
-
-        {resumes.length === 0 ? (
-          <Empty className="gap-2 border border-dashed border-border px-3 py-6">
-            <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <FileText className="size-4" />
-              </EmptyMedia>
-              <EmptyTitle className="text-xs">No resumes yet</EmptyTitle>
-              <EmptyDescription className="text-xs">
-                Create a new CV or import a YAML file.
-              </EmptyDescription>
-            </EmptyHeader>
-          </Empty>
-        ) : (
-          <div className="flex flex-col gap-0.5 pb-2">
-            {resumes.map((cv) => {
-              const isActive = cv.id === activeId;
-              const isRenaming = renamingId === cv.id;
-
-              return (
-                <div
-                  key={cv.id}
-                  className={cn(
-                    "group/row flex items-center rounded-md border transition-colors",
-                    isActive
-                      ? "border-border bg-secondary text-foreground"
-                      : "border-transparent text-muted-foreground hover:bg-accent hover:text-accent-foreground",
-                  )}
-                >
-                  {isRenaming ? (
-                    <div className="flex w-full items-center gap-1 p-1">
-                      <Input
-                        ref={renameInputRef}
-                        aria-label="Rename resume"
-                        value={renameValue}
-                        onChange={(e) => setRenameValue(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter") commitRename(cv.id);
-                          if (e.key === "Escape") setRenamingId(null);
-                        }}
-                        className="h-7 bg-card px-2 text-xs"
-                      />
-                      <ButtonGroup aria-label="Rename actions">
-                        <Tooltip>
-                          <TooltipTrigger
-                            render={
-                              <Button
-                                variant="ghost"
-                                size="icon-xs"
-                                aria-label="Save rename"
-                                onMouseDown={(e) => e.preventDefault()}
-                                onClick={() => commitRename(cv.id)}
-                                className="size-8 text-primary hover:text-primary sm:size-6"
-                              />
-                            }
-                          >
-                            <Check className="size-3.5" />
-                          </TooltipTrigger>
-                          <TooltipContent side="top">Save</TooltipContent>
-                        </Tooltip>
-                        <Tooltip>
-                          <TooltipTrigger
-                            render={
-                              <Button
-                                variant="ghost"
-                                size="icon-xs"
-                                aria-label="Cancel rename"
-                                onMouseDown={(e) => e.preventDefault()}
-                                onClick={() => setRenamingId(null)}
-                                className="size-8 text-muted-foreground sm:size-6"
-                              />
-                            }
-                          >
-                            <X className="size-3.5" />
-                          </TooltipTrigger>
-                          <TooltipContent side="top">Cancel</TooltipContent>
-                        </Tooltip>
-                      </ButtonGroup>
-                    </div>
-                  ) : (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => onSelect(cv.id)}
-                        className={cn(
-                          "min-w-0 flex-1 truncate rounded-md px-2.5 py-2.5 text-left text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-ring/50 sm:py-1.5",
-                          isActive ? "font-semibold text-foreground" : "font-normal",
-                        )}
-                      >
-                        {cv.title || "Untitled Resume"}
-                      </button>
-
-                      <DropdownMenu>
-                        <Tooltip>
-                          <TooltipTrigger
-                            render={
-                              <DropdownMenuTrigger
-                                render={
-                                  <Button
-                                    variant="ghost"
-                                    size="icon-xs"
-                                    aria-label={`Options for ${cv.title || "Untitled Resume"}`}
-                                    className={cn(
-                                      "mr-0.5 size-9 text-muted-foreground hover:text-foreground sm:size-6",
-                                      isActive
-                                        ? "opacity-100"
-                                        : "opacity-100 sm:opacity-60 sm:group-hover/row:opacity-100 sm:focus-visible:opacity-100",
-                                    )}
-                                  />
-                                }
-                              />
-                            }
-                          >
-                            <MoreVertical className="size-3.5" />
-                          </TooltipTrigger>
-                          <TooltipContent side="right">Resume options</TooltipContent>
-                        </Tooltip>
-                        <DropdownMenuContent align="end" className="w-auto min-w-36">
-                          <DropdownMenuItem onClick={() => startRename(cv)}>
-                            <Pencil className="size-3.5" />
-                            Rename
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => onDuplicate(cv.id)}>
-                            <Copy className="size-3.5" />
-                            Duplicate
-                          </DropdownMenuItem>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem
-                            variant="destructive"
-                            onClick={() => setPendingDelete(cv)}
-                          >
-                            <Trash2 className="size-3.5" />
-                            Delete
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </>
-                  )}
-                </div>
-              );
-            })}
+    <>
+      <ShadcnSidebar collapsible="offcanvas" className="select-none">
+        <SidebarHeader className="gap-2.5 px-3 pt-4 pb-2">
+          {/* Brand Header */}
+          <div className="mb-2 flex items-center gap-2 px-1">
+            <Logo className="size-6 shrink-0 text-foreground" />
+            <span className="text-base font-bold tracking-tight text-foreground">RenderCV</span>
+            <Badge variant="secondary" className="px-1.5 text-[10px]">
+              OSS
+            </Badge>
           </div>
-        )}
-      </ScrollArea>
 
-      <Separator className="my-3" />
+          {/* Action: Create New CV */}
+          <Button variant="outline" onClick={onCreateNew} className="w-full justify-start bg-card">
+            <Plus className="size-4" />
+            Create new CV
+          </Button>
 
-      {/* Bottom links */}
-      <div className="flex flex-col gap-1">
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={onDownloadAll}
-          className="h-9 w-full justify-start px-2 text-xs text-muted-foreground hover:text-foreground sm:h-7"
-        >
-          <Download className="size-3.5" />
-          Download all data
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          nativeButton={false}
-          className="h-9 w-full justify-start px-2 text-xs text-muted-foreground hover:text-foreground sm:h-7"
-          render={
-            <a
-              href="https://github.com/rendercv/rendercv"
-              target="_blank"
-              rel="noreferrer"
-              aria-label="RenderCV Core (MIT) on GitHub"
-            />
-          }
-        >
-          <Code2 className="size-3.5" />
-          RenderCV Core (MIT)
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          nativeButton={false}
-          className="h-9 w-full justify-start px-2 text-xs text-muted-foreground hover:text-foreground sm:h-7"
-          render={
-            <a
-              href="https://meinard.dev"
-              target="_blank"
-              rel="noreferrer"
-              aria-label="Made by Meinard (meinard.dev)"
-            />
-          }
-        >
-          <ExternalLink className="size-3.5" />
-          Made by Meinard
-        </Button>
-      </div>
+          {/* Action: Import YAML */}
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".yaml,.yml"
+            className="hidden"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (!file) return;
+              const title = file.name.replace(/\.(ya?ml)$/i, "");
+              void file.text().then((content) => {
+                onImportYaml(title, content);
+              });
+              e.target.value = "";
+            }}
+          />
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => fileInputRef.current?.click()}
+            className="w-full justify-start border border-dashed border-border text-xs text-muted-foreground hover:text-foreground"
+          >
+            <Upload className="size-3.5" />
+            Import YAML
+          </Button>
+        </SidebarHeader>
+
+        <SidebarContent>
+          <SidebarGroup className="px-3">
+            <SidebarGroupLabel className="px-1.5 text-[11px] font-semibold tracking-wide uppercase">
+              CVs
+            </SidebarGroupLabel>
+            <SidebarGroupContent>
+              {resumes.length === 0 ? (
+                <Empty className="gap-2 border border-dashed border-border px-3 py-6">
+                  <EmptyHeader>
+                    <EmptyMedia variant="icon">
+                      <FileText className="size-4" />
+                    </EmptyMedia>
+                    <EmptyTitle className="text-xs">No resumes yet</EmptyTitle>
+                    <EmptyDescription className="text-xs">
+                      Create a new CV or import a YAML file.
+                    </EmptyDescription>
+                  </EmptyHeader>
+                </Empty>
+              ) : (
+                <SidebarMenu className="gap-0.5">
+                  {resumes.map((cv) => {
+                    const isActive = cv.id === activeId;
+                    const isRenaming = renamingId === cv.id;
+
+                    if (isRenaming) {
+                      return (
+                        <SidebarMenuItem key={cv.id}>
+                          <div className="flex w-full items-center gap-1 rounded-md border border-border bg-secondary p-1">
+                            <Input
+                              ref={renameInputRef}
+                              aria-label="Rename resume"
+                              value={renameValue}
+                              onChange={(e) => setRenameValue(e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter") commitRename(cv.id);
+                                if (e.key === "Escape") setRenamingId(null);
+                              }}
+                              className="h-7 bg-card px-2 text-xs"
+                            />
+                            <ButtonGroup aria-label="Rename actions">
+                              <Tooltip>
+                                <TooltipTrigger
+                                  render={
+                                    <Button
+                                      variant="ghost"
+                                      size="icon-xs"
+                                      aria-label="Save rename"
+                                      onMouseDown={(e) => e.preventDefault()}
+                                      onClick={() => commitRename(cv.id)}
+                                      className="size-8 text-primary hover:text-primary sm:size-6"
+                                    />
+                                  }
+                                >
+                                  <Check className="size-3.5" />
+                                </TooltipTrigger>
+                                <TooltipContent side="top">Save</TooltipContent>
+                              </Tooltip>
+                              <Tooltip>
+                                <TooltipTrigger
+                                  render={
+                                    <Button
+                                      variant="ghost"
+                                      size="icon-xs"
+                                      aria-label="Cancel rename"
+                                      onMouseDown={(e) => e.preventDefault()}
+                                      onClick={() => setRenamingId(null)}
+                                      className="size-8 text-muted-foreground sm:size-6"
+                                    />
+                                  }
+                                >
+                                  <X className="size-3.5" />
+                                </TooltipTrigger>
+                                <TooltipContent side="top">Cancel</TooltipContent>
+                              </Tooltip>
+                            </ButtonGroup>
+                          </div>
+                        </SidebarMenuItem>
+                      );
+                    }
+
+                    return (
+                      <SidebarMenuItem key={cv.id}>
+                        <SidebarMenuButton
+                          isActive={isActive}
+                          onClick={() => onSelect(cv.id)}
+                          className={cn(
+                            "h-10 border px-2.5 pr-9 text-[13px] sm:h-8 sm:pr-7",
+                            isActive
+                              ? "border-border bg-secondary font-semibold text-foreground hover:bg-secondary data-active:bg-secondary data-active:font-semibold"
+                              : "border-transparent font-normal text-muted-foreground",
+                          )}
+                        >
+                          <span className="truncate">{cv.title || "Untitled Resume"}</span>
+                        </SidebarMenuButton>
+
+                        <DropdownMenu>
+                          <Tooltip>
+                            <TooltipTrigger
+                              render={
+                                <DropdownMenuTrigger
+                                  render={
+                                    <SidebarMenuAction
+                                      showOnHover={!isActive}
+                                      aria-label={`Options for ${cv.title || "Untitled Resume"}`}
+                                      className={cn(
+                                        "top-1/2 right-1 size-8 -translate-y-1/2 sm:size-6",
+                                        isActive
+                                          ? "opacity-100"
+                                          : "opacity-100 sm:opacity-60 sm:group-hover/menu-item:opacity-100 sm:focus-visible:opacity-100",
+                                      )}
+                                    />
+                                  }
+                                />
+                              }
+                            >
+                              <MoreVertical className="size-3.5" />
+                            </TooltipTrigger>
+                            <TooltipContent side="right">Resume options</TooltipContent>
+                          </Tooltip>
+                          <DropdownMenuContent align="end" className="w-auto min-w-36">
+                            <DropdownMenuItem onClick={() => startRename(cv)}>
+                              <Pencil className="size-3.5" />
+                              Rename
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => onDuplicate(cv.id)}>
+                              <Copy className="size-3.5" />
+                              Duplicate
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem
+                              variant="destructive"
+                              onClick={() => setPendingDelete(cv)}
+                            >
+                              <Trash2 className="size-3.5" />
+                              Delete
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </SidebarMenuItem>
+                    );
+                  })}
+                </SidebarMenu>
+              )}
+            </SidebarGroupContent>
+          </SidebarGroup>
+        </SidebarContent>
+
+        <SidebarSeparator className="mx-3" />
+
+        <SidebarFooter className="px-3 pb-4">
+          <SidebarMenu className="gap-1">
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                size="sm"
+                onClick={onDownloadAll}
+                className="h-9 px-2 text-xs text-muted-foreground hover:text-foreground sm:h-7"
+              >
+                <Download className="size-3.5" />
+                <span>Download all data</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                size="sm"
+                className="h-9 px-2 text-xs text-muted-foreground hover:text-foreground sm:h-7"
+                render={
+                  <a
+                    href="https://github.com/rendercv/rendercv"
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label="RenderCV Core (MIT) on GitHub"
+                  />
+                }
+              >
+                <Code2 className="size-3.5" />
+                <span>RenderCV Core (MIT)</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                size="sm"
+                className="h-9 px-2 text-xs text-muted-foreground hover:text-foreground sm:h-7"
+                render={
+                  <a
+                    href="https://meinard.dev"
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label="Made by Meinard (meinard.dev)"
+                  />
+                }
+              >
+                <ExternalLink className="size-3.5" />
+                <span>Made by Meinard</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        </SidebarFooter>
+      </ShadcnSidebar>
 
       {/* Delete Confirmation Dialog */}
       <AlertDialog
@@ -379,6 +384,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </aside>
+    </>
   );
 };
