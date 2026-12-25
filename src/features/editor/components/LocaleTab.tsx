@@ -39,16 +39,29 @@ const DEFAULT_MONTH_ABBRS = [
 interface LocaleTabProps {
   locale: Record<string, unknown>;
   onUpdate: (fields: Record<string, unknown>) => void;
+  openSections?: string[];
+  onOpenSectionsChange?: (next: string[]) => void;
 }
 
-export const LocaleTab: React.FC<LocaleTabProps> = ({ locale, onUpdate }) => {
+export const LocaleTab: React.FC<LocaleTabProps> = ({
+  locale,
+  onUpdate,
+  openSections,
+  onOpenSectionsChange,
+}) => {
   const phrasesRecord = (locale.phrases ?? {}) as Record<string, unknown>;
   const monthAbbrs = Array.isArray(locale.month_abbreviations)
     ? (locale.month_abbreviations as string[])
     : DEFAULT_MONTH_ABBRS;
 
   return (
-    <Accordion multiple defaultValue={["language", "terms", "phrases", "months"]} className="gap-3">
+    <Accordion
+      multiple
+      {...(openSections !== undefined && onOpenSectionsChange
+        ? { value: openSections, onValueChange: onOpenSectionsChange }
+        : { defaultValue: ["language", "terms", "phrases", "months"] })}
+      className="gap-3"
+    >
       <Card size="sm" className="gap-0 py-0 ring-border">
         <AccordionItem value="language" className="not-last:border-b-0">
           <AccordionTrigger className="px-4 py-3 text-sm font-semibold hover:no-underline">

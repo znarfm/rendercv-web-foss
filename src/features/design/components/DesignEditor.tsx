@@ -30,9 +30,16 @@ import { AdvancedSection } from "@/features/design/components/sections/AdvancedS
 interface DesignEditorProps {
   model: RenderCVFormModel;
   onChange: (updated: RenderCVFormModel) => void;
+  openSections?: string[];
+  onOpenSectionsChange?: (next: string[]) => void;
 }
 
-export const DesignEditor: React.FC<DesignEditorProps> = ({ model, onChange }) => {
+export const DesignEditor: React.FC<DesignEditorProps> = ({
+  model,
+  onChange,
+  openSections,
+  onOpenSectionsChange,
+}) => {
   React.useEffect(() => {
     loadPreviewFonts();
   }, []);
@@ -162,7 +169,9 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({ model, onChange }) =
         <Card size="sm" className="py-0">
           <Accordion
             multiple
-            defaultValue={["page", "colors", "typography"]}
+            {...(openSections !== undefined && onOpenSectionsChange
+              ? { value: openSections, onValueChange: onOpenSectionsChange }
+              : { defaultValue: ["page", "colors", "typography"] })}
             className="divide-y divide-border"
           >
             <PageSection design={design} defaults={themeDefaults} onPatch={patchDesign} />

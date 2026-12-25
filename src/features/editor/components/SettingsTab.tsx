@@ -19,9 +19,16 @@ import { TextField } from "./ContactFields";
 interface SettingsTabProps {
   settings: Record<string, unknown>;
   onUpdate: (fields: Record<string, unknown>) => void;
+  openSections?: string[];
+  onOpenSectionsChange?: (next: string[]) => void;
 }
 
-export const SettingsTab: React.FC<SettingsTabProps> = ({ settings, onUpdate }) => {
+export const SettingsTab: React.FC<SettingsTabProps> = ({
+  settings,
+  onUpdate,
+  openSections,
+  onOpenSectionsChange,
+}) => {
   const [newKeyword, setNewKeyword] = useState("");
   const boldKeywords = Array.isArray(settings.bold_keywords)
     ? (settings.bold_keywords as string[])
@@ -37,7 +44,13 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({ settings, onUpdate }) 
   };
 
   return (
-    <Accordion multiple defaultValue={["general", "keywords"]} className="gap-3">
+    <Accordion
+      multiple
+      {...(openSections !== undefined && onOpenSectionsChange
+        ? { value: openSections, onValueChange: onOpenSectionsChange }
+        : { defaultValue: ["general", "keywords"] })}
+      className="gap-3"
+    >
       <Card size="sm" className="gap-0 py-0 ring-border">
         <AccordionItem value="general" className="not-last:border-b-0">
           <AccordionTrigger className="px-4 py-3 text-sm font-semibold hover:no-underline">
