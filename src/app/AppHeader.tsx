@@ -135,7 +135,7 @@ export function AppHeader({
                 size="xs"
                 aria-label="Open command palette"
                 onClick={onOpenCommandPalette}
-                className="hidden h-7 gap-1.5 bg-secondary/40 px-2 text-xs font-normal text-muted-foreground hover:text-foreground md:inline-flex"
+                className="hidden h-7 gap-1.5 bg-secondary/40 px-2 text-xs font-normal text-muted-foreground hover:text-foreground lg:inline-flex"
               />
             }
           >
@@ -152,7 +152,7 @@ export function AppHeader({
         {/* Form / YAML Toggle */}
         <label
           htmlFor="yaml-view-toggle"
-          className="flex cursor-pointer items-center gap-1.5 text-[13px] font-medium text-muted-foreground select-none hover:text-foreground sm:gap-2"
+          className="flex cursor-pointer items-center gap-1.5 text-[13px] font-medium text-muted-foreground select-none hover:text-foreground pointer-coarse:min-h-9 sm:gap-2"
         >
           <Switch
             id="yaml-view-toggle"

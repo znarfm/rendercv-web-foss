@@ -237,7 +237,7 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
     >
       {/* Sub Tabs Navigation (CV | Design | Locale | Settings) */}
       <div className="shrink-0 border-b border-border bg-background px-3 py-2 sm:px-6 sm:py-2.5">
-        <TabsList className="h-9 w-full sm:w-fit">
+        <TabsList className="h-9 w-full pointer-coarse:h-11! sm:w-fit">
           {EDITOR_TABS.map((tab) => (
             <TabsTrigger
               key={tab}

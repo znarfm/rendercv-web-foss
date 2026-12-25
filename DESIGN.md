@@ -196,7 +196,7 @@ A crisp, cool utility palette built around neutral slate/zinc surfaces and a sin
 - **Viewport shell:** Full-height locked workspace (`100dvh`, `overflow: hidden`) so scrolling happens strictly inside independent panes (sidebar list, form/YAML editor, PDF preview).
 - **Primary desktop structure (`>= 768px`):** Collapsible left sidebar (`250px` default via `--sidebar-width`), top global header (`48px` height), and horizontal resizable split-pane (`50% / 50%` default, `25%` minimum each) separated by a `6px` draggable handle (`w-1.5 bg-border hover:bg-primary/60`).
 - **Pane headers:** `36px` tall (`h-9`) hairline-bordered bars inside editor and preview panes for status badges, page counts, and pane-local actions (Print PDF).
-- **Mobile layout (`< 768px`, `MOBILE_BREAKPOINT = 768`):** Split-pane switches to a top `Editor | Preview` tab bar. Touch targets enlarge to `36px–40px` (`size-9` in header, `size-10` in floating mobile zoom pill). Desktop zoom controls hide behind `sm:` (`640px`) and command palette search trigger hides behind `md:` (`768px`).
+- **Mobile layout (`< 768px`, `MOBILE_BREAKPOINT = 768`):** Split-pane switches to a top `Editor | Preview` tab bar. Touch targets enlarge to `36px–40px` (`size-9` in header, `size-10` in floating mobile zoom pill). Desktop zoom controls hide behind `sm:` (`640px`) and command palette search trigger hides behind `lg:` (`1024px`).
 - **Spacing rhythm:** Tight 4px / 8px / 12px / 16px increments suited for dense data-entry forms and toolbars.
 - **Scrollbars:** Thin `8px` custom scrollbars styled with `--scrollbar-thumb` and `--scrollbar-thumb-hover` over transparent tracks.
 
@@ -271,7 +271,7 @@ Flat bordered containers (`12px` radius, `16px` padding, `ring-1 ring-foreground
 A dense `48px` single-row workbench bar grouping:
 
 - Left cluster: Sidebar toggle (`Mod+\`) and Undo/Redo `ButtonGroup` (`Mod+Z` / `Mod+Shift+Z`).
-- Right cluster: Command Palette search trigger (`Mod+K`, `md+`), Form/YAML `Switch`, Zoom `ButtonGroup` (`-` / `Fit` / `+`, `sm+`), split `ExportMenu` (`PDF` `Mod+S` + dropdown for YAML/Typst/HTML/Markdown/PNG), and `Theme` selector (`System` / `Light` / `Dark`).
+- Right cluster: Command Palette search trigger (`Mod+K`, `lg+`), Form/YAML `Switch`, Zoom `ButtonGroup` (`-` / `Fit` / `+`, `sm+`), split `ExportMenu` (`PDF` `Mod+S` + dropdown for YAML/Typst/HTML/Markdown/PNG), and `Theme` selector (`System` / `Light` / `Dark`).
 
 ## Do's and Don'ts
 

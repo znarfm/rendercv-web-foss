@@ -531,7 +531,7 @@ function AppShell() {
             className="min-h-0 flex-1 gap-0"
           >
             <div className="shrink-0 border-b border-border bg-[var(--bg-header)] px-3 py-1.5">
-              <TabsList className="w-full">
+              <TabsList className="w-full pointer-coarse:h-11!">
                 <TabsTrigger value="editor">
                   <FileEdit className="size-3.5" />
                   Editor
@@ -556,7 +556,7 @@ function AppShell() {
             </ResizablePanel>
             <ResizableHandle
               withHandle
-              className="relative w-1.5 touch-none bg-border after:absolute after:inset-y-0 after:-inset-x-2 hover:bg-primary/60"
+              className="relative z-10 w-1.5 touch-none bg-border after:absolute after:inset-y-0 after:-inset-x-2.5 after:w-auto after:translate-x-0 hover:bg-primary/60"
             />
             <ResizablePanel defaultSize="50%" minSize="25%">
               {previewPane}
