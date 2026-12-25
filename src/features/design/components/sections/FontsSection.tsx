@@ -11,8 +11,9 @@ import {
 } from "@/features/design/components/DesignPrimitives";
 import { TYPOGRAPHY_TOGGLE_FIELDS, formatFieldLabel } from "@/features/design/constants";
 import type { DesignSectionProps } from "@/features/design/designPatch";
+import { getFontFamilyValue } from "@/features/design/themeDefaults";
 
-export const FontsSection: React.FC<DesignSectionProps> = ({ design, onPatch }) => {
+export const FontsSection: React.FC<DesignSectionProps> = ({ design, defaults, onPatch }) => {
   const typo = design.typography || {};
 
   return (
@@ -29,27 +30,27 @@ export const FontsSection: React.FC<DesignSectionProps> = ({ design, onPatch }) 
             <SubSectionHeading>Font Family</SubSectionHeading>
             <FontSelectRow
               label="Body"
-              value={typo.font_family?.body || "Roboto"}
+              value={getFontFamilyValue(design, defaults, "body")}
               onChange={(v) => onPatch(["typography", "font_family"], { body: v })}
             />
             <FontSelectRow
               label="Name"
-              value={typo.font_family?.name || "Roboto"}
+              value={getFontFamilyValue(design, defaults, "name")}
               onChange={(v) => onPatch(["typography", "font_family"], { name: v })}
             />
             <FontSelectRow
               label="Headline"
-              value={typo.font_family?.headline || "Roboto"}
+              value={getFontFamilyValue(design, defaults, "headline")}
               onChange={(v) => onPatch(["typography", "font_family"], { headline: v })}
             />
             <FontSelectRow
               label="Connections"
-              value={typo.font_family?.connections || "Roboto"}
+              value={getFontFamilyValue(design, defaults, "connections")}
               onChange={(v) => onPatch(["typography", "font_family"], { connections: v })}
             />
             <FontSelectRow
               label="Section Titles"
-              value={typo.font_family?.section_titles || "Roboto"}
+              value={getFontFamilyValue(design, defaults, "section_titles")}
               onChange={(v) => onPatch(["typography", "font_family"], { section_titles: v })}
             />
           </div>
@@ -61,27 +62,29 @@ export const FontsSection: React.FC<DesignSectionProps> = ({ design, onPatch }) 
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <StackedDimension
                 label="Body"
-                value={typo.font_size?.body || "10pt"}
+                value={typo.font_size?.body || defaults.typography.font_size.body}
                 onChange={(v) => onPatch(["typography", "font_size"], { body: v })}
               />
               <StackedDimension
                 label="Name"
-                value={typo.font_size?.name || "14pt"}
+                value={typo.font_size?.name || defaults.typography.font_size.name}
                 onChange={(v) => onPatch(["typography", "font_size"], { name: v })}
               />
               <StackedDimension
                 label="Headline"
-                value={typo.font_size?.headline || "10pt"}
+                value={typo.font_size?.headline || defaults.typography.font_size.headline}
                 onChange={(v) => onPatch(["typography", "font_size"], { headline: v })}
               />
               <StackedDimension
                 label="Connections"
-                value={typo.font_size?.connections || "10pt"}
+                value={typo.font_size?.connections || defaults.typography.font_size.connections}
                 onChange={(v) => onPatch(["typography", "font_size"], { connections: v })}
               />
               <StackedDimension
                 label="Section Titles"
-                value={typo.font_size?.section_titles || "1.2em"}
+                value={
+                  typo.font_size?.section_titles || defaults.typography.font_size.section_titles
+                }
                 onChange={(v) => onPatch(["typography", "font_size"], { section_titles: v })}
               />
             </div>
@@ -98,7 +101,9 @@ export const FontsSection: React.FC<DesignSectionProps> = ({ design, onPatch }) 
                   <SettingRow key={field} label={formatFieldLabel(field)} htmlFor={toggleId}>
                     <Switch
                       id={toggleId}
-                      checked={Boolean(typo.small_caps?.[field] ?? false)}
+                      checked={Boolean(
+                        typo.small_caps?.[field] ?? defaults.typography.small_caps[field],
+                      )}
                       onCheckedChange={(v) => onPatch(["typography", "small_caps"], { [field]: v })}
                       className="cursor-pointer"
                     />
@@ -114,9 +119,7 @@ export const FontsSection: React.FC<DesignSectionProps> = ({ design, onPatch }) 
                   <SettingRow key={field} label={formatFieldLabel(field)} htmlFor={toggleId}>
                     <Switch
                       id={toggleId}
-                      checked={Boolean(
-                        typo.bold?.[field] ?? (field === "name" || field === "section_titles"),
-                      )}
+                      checked={Boolean(typo.bold?.[field] ?? defaults.typography.bold[field])}
                       onCheckedChange={(v) => onPatch(["typography", "bold"], { [field]: v })}
                       className="cursor-pointer"
                     />

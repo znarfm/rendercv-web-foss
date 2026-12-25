@@ -14,7 +14,7 @@ import {
 } from "@/features/design/components/DesignPrimitives";
 import type { DesignSectionProps } from "@/features/design/designPatch";
 
-export const HeaderSection: React.FC<DesignSectionProps> = ({ design, onPatch }) => (
+export const HeaderSection: React.FC<DesignSectionProps> = ({ design, defaults, onPatch }) => (
   <AccordionItem value="header" className="border-b-0 px-4">
     <AccordionTrigger className="py-3 text-xs font-semibold uppercase tracking-wider text-foreground hover:no-underline">
       <span className="flex items-center gap-2">
@@ -31,7 +31,7 @@ export const HeaderSection: React.FC<DesignSectionProps> = ({ design, onPatch })
               size="sm"
               spacing={0}
               aria-label="Header alignment"
-              value={[design.header?.alignment || "center"]}
+              value={[design.header?.alignment || defaults.header.alignment]}
               onValueChange={(next) => {
                 if (next[0]) onPatch(["header"], { alignment: next[0] });
               }}
@@ -63,7 +63,7 @@ export const HeaderSection: React.FC<DesignSectionProps> = ({ design, onPatch })
               size="sm"
               spacing={0}
               aria-label="Photo position"
-              value={[design.header?.photo_position || "left"]}
+              value={[design.header?.photo_position || defaults.header.photo_position]}
               onValueChange={(next) => {
                 if (next[0]) onPatch(["header"], { photo_position: next[0] });
               }}
@@ -80,32 +80,34 @@ export const HeaderSection: React.FC<DesignSectionProps> = ({ design, onPatch })
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <StackedDimension
               label="Photo Width"
-              value={design.header?.photo_width || "3.5cm"}
+              value={design.header?.photo_width || defaults.header.photo_width}
               onChange={(v) => onPatch(["header"], { photo_width: v })}
             />
             <StackedDimension
               label="Photo Space Left"
-              value={design.header?.photo_space_left || "0.4cm"}
+              value={design.header?.photo_space_left || defaults.header.photo_space_left}
               onChange={(v) => onPatch(["header"], { photo_space_left: v })}
             />
             <StackedDimension
               label="Photo Space Right"
-              value={design.header?.photo_space_right || "0.4cm"}
+              value={design.header?.photo_space_right || defaults.header.photo_space_right}
               onChange={(v) => onPatch(["header"], { photo_space_right: v })}
             />
             <StackedDimension
               label="Below Name"
-              value={design.header?.space_below_name || "0.25cm"}
+              value={design.header?.space_below_name || defaults.header.space_below_name}
               onChange={(v) => onPatch(["header"], { space_below_name: v })}
             />
             <StackedDimension
               label="Below Headline"
-              value={design.header?.space_below_headline || "0.3cm"}
+              value={design.header?.space_below_headline || defaults.header.space_below_headline}
               onChange={(v) => onPatch(["header"], { space_below_headline: v })}
             />
             <StackedDimension
               label="Below Connections"
-              value={design.header?.space_below_connections || "0.5cm"}
+              value={
+                design.header?.space_below_connections || defaults.header.space_below_connections
+              }
               onChange={(v) => onPatch(["header"], { space_below_connections: v })}
             />
           </div>
@@ -121,7 +123,10 @@ export const HeaderSection: React.FC<DesignSectionProps> = ({ design, onPatch })
               size="sm"
               spacing={0}
               aria-label="Phone format"
-              value={[design.header?.connections?.phone_number_format || "national"]}
+              value={[
+                design.header?.connections?.phone_number_format ||
+                  defaults.header.connections.phone_number_format,
+              ]}
               onValueChange={(next) => {
                 if (next[0]) onPatch(["header", "connections"], { phone_number_format: next[0] });
               }}
@@ -140,7 +145,9 @@ export const HeaderSection: React.FC<DesignSectionProps> = ({ design, onPatch })
           <SettingRow label="Hyperlink" htmlFor="design-conn-hyperlink">
             <Switch
               id="design-conn-hyperlink"
-              checked={Boolean(design.header?.connections?.hyperlink ?? true)}
+              checked={Boolean(
+                design.header?.connections?.hyperlink ?? defaults.header.connections.hyperlink,
+              )}
               onCheckedChange={(v) => onPatch(["header", "connections"], { hyperlink: v })}
               className="cursor-pointer"
             />
@@ -148,7 +155,9 @@ export const HeaderSection: React.FC<DesignSectionProps> = ({ design, onPatch })
           <SettingRow label="Show Icons" htmlFor="design-conn-icons">
             <Switch
               id="design-conn-icons"
-              checked={Boolean(design.header?.connections?.show_icons ?? true)}
+              checked={Boolean(
+                design.header?.connections?.show_icons ?? defaults.header.connections.show_icons,
+              )}
               onCheckedChange={(v) => onPatch(["header", "connections"], { show_icons: v })}
               className="cursor-pointer"
             />
@@ -157,7 +166,8 @@ export const HeaderSection: React.FC<DesignSectionProps> = ({ design, onPatch })
             <Switch
               id="design-conn-urls"
               checked={Boolean(
-                design.header?.connections?.display_urls_instead_of_usernames ?? false,
+                design.header?.connections?.display_urls_instead_of_usernames ??
+                defaults.header.connections.display_urls_instead_of_usernames,
               )}
               onCheckedChange={(v) =>
                 onPatch(["header", "connections"], { display_urls_instead_of_usernames: v })
@@ -168,7 +178,7 @@ export const HeaderSection: React.FC<DesignSectionProps> = ({ design, onPatch })
           <SettingRow label="Separator" htmlFor="design-conn-separator">
             <Input
               id="design-conn-separator"
-              value={design.header?.connections?.separator ?? "|"}
+              value={design.header?.connections?.separator ?? defaults.header.connections.separator}
               onChange={(e) => onPatch(["header", "connections"], { separator: e.target.value })}
               className="h-7 w-14 text-center font-mono text-xs"
             />
@@ -176,7 +186,10 @@ export const HeaderSection: React.FC<DesignSectionProps> = ({ design, onPatch })
           <SettingRow label="Space Between Connections">
             <DimensionInput
               label="Space Between Connections"
-              value={design.header?.connections?.space_between_connections || "0.5cm"}
+              value={
+                design.header?.connections?.space_between_connections ||
+                defaults.header.connections.space_between_connections
+              }
               onChange={(v) => onPatch(["header", "connections"], { space_between_connections: v })}
             />
           </SettingRow>

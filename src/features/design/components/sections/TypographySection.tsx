@@ -7,7 +7,7 @@ import { DimensionInput } from "@/features/design/components/DimensionInput";
 import { SettingRow } from "@/features/design/components/DesignPrimitives";
 import type { DesignSectionProps } from "@/features/design/designPatch";
 
-export const TypographySection: React.FC<DesignSectionProps> = ({ design, onPatch }) => {
+export const TypographySection: React.FC<DesignSectionProps> = ({ design, defaults, onPatch }) => {
   const typo = design.typography || {};
 
   return (
@@ -23,7 +23,7 @@ export const TypographySection: React.FC<DesignSectionProps> = ({ design, onPatc
           <SettingRow label="Line Spacing">
             <DimensionInput
               label="Line Spacing"
-              value={typo.line_spacing || "0.6em"}
+              value={typo.line_spacing || defaults.typography.line_spacing}
               onChange={(v) => onPatch(["typography"], { line_spacing: v })}
             />
           </SettingRow>
@@ -33,7 +33,7 @@ export const TypographySection: React.FC<DesignSectionProps> = ({ design, onPatc
               size="sm"
               spacing={0}
               aria-label="Typography alignment"
-              value={[typo.alignment || "justified"]}
+              value={[typo.alignment || defaults.typography.alignment]}
               onValueChange={(next) => {
                 if (next[0]) onPatch(["typography"], { alignment: next[0] });
               }}
@@ -78,7 +78,10 @@ export const TypographySection: React.FC<DesignSectionProps> = ({ design, onPatc
               size="sm"
               spacing={0}
               aria-label="Date and location alignment"
-              value={[typo.date_and_location_column_alignment || "right"]}
+              value={[
+                typo.date_and_location_column_alignment ||
+                  defaults.typography.date_and_location_column_alignment,
+              ]}
               onValueChange={(next) => {
                 if (next[0]) {
                   onPatch(["typography"], { date_and_location_column_alignment: next[0] });

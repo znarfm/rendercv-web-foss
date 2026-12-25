@@ -1,9 +1,12 @@
+import type { ThemeDefaults } from "./themeDefaults";
+
 export type DesignRecord = Record<string, any>;
 
 export type DesignPatchFn = (path: readonly string[], patch: DesignRecord) => void;
 
 export interface DesignSectionProps {
   design: DesignRecord;
+  defaults: ThemeDefaults;
   onPatch: DesignPatchFn;
 }
 

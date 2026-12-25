@@ -10,8 +10,9 @@ import {
 } from "@/features/design/components/DesignPrimitives";
 import type { DesignSectionProps } from "@/features/design/designPatch";
 
-export const PageSection: React.FC<DesignSectionProps> = ({ design, onPatch }) => {
-  const currentPageSize = design.page?.size || (design.page_size === "a4" ? "a4" : "us-letter");
+export const PageSection: React.FC<DesignSectionProps> = ({ design, defaults, onPatch }) => {
+  const currentPageSize =
+    design.page?.size || (design.page_size === "a4" ? "a4" : defaults.page.size);
 
   return (
     <AccordionItem value="page" className="border-b-0 px-4">
@@ -48,22 +49,22 @@ export const PageSection: React.FC<DesignSectionProps> = ({ design, onPatch }) =
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <StackedDimension
                 label="Top"
-                value={design.page?.top_margin || "0.4in"}
+                value={design.page?.top_margin || defaults.page.top_margin}
                 onChange={(val) => onPatch(["page"], { top_margin: val })}
               />
               <StackedDimension
                 label="Bottom"
-                value={design.page?.bottom_margin || "0.4in"}
+                value={design.page?.bottom_margin || defaults.page.bottom_margin}
                 onChange={(val) => onPatch(["page"], { bottom_margin: val })}
               />
               <StackedDimension
                 label="Left"
-                value={design.page?.left_margin || "0.5in"}
+                value={design.page?.left_margin || defaults.page.left_margin}
                 onChange={(val) => onPatch(["page"], { left_margin: val })}
               />
               <StackedDimension
                 label="Right"
-                value={design.page?.right_margin || "0.5in"}
+                value={design.page?.right_margin || defaults.page.right_margin}
                 onChange={(val) => onPatch(["page"], { right_margin: val })}
               />
             </div>
@@ -73,7 +74,7 @@ export const PageSection: React.FC<DesignSectionProps> = ({ design, onPatch }) =
             <SettingRow label="Show Footer" htmlFor="design-show-footer">
               <Switch
                 id="design-show-footer"
-                checked={Boolean(design.page?.show_footer ?? false)}
+                checked={Boolean(design.page?.show_footer ?? defaults.page.show_footer)}
                 onCheckedChange={(v) => onPatch(["page"], { show_footer: v })}
                 className="cursor-pointer"
               />
@@ -81,7 +82,7 @@ export const PageSection: React.FC<DesignSectionProps> = ({ design, onPatch }) =
             <SettingRow label="Show Top Note" htmlFor="design-show-top-note">
               <Switch
                 id="design-show-top-note"
-                checked={Boolean(design.page?.show_top_note ?? false)}
+                checked={Boolean(design.page?.show_top_note ?? defaults.page.show_top_note)}
                 onCheckedChange={(v) => onPatch(["page"], { show_top_note: v })}
                 className="cursor-pointer"
               />

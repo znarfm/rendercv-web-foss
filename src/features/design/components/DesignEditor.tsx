@@ -1,5 +1,6 @@
 import React from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, RotateCcw } from "lucide-react";
+import { toast } from "sonner";
 import type { RenderCVFormModel } from "@/features/editor/utils/yamlAdapter";
 import { THEME_OPTIONS } from "@/config/options";
 import { loadPreviewFonts } from "@/config/fonts";
@@ -15,8 +16,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { TooltipProvider } from "@/components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { patchDesignPath, type DesignRecord } from "@/features/design/designPatch";
+import { getThemeDefaults, hasDesignOverrides } from "@/features/design/themeDefaults";
 import { PageSection } from "@/features/design/components/sections/PageSection";
 import { ColorsSection } from "@/features/design/components/sections/ColorsSection";
 import { TypographySection } from "@/features/design/components/sections/TypographySection";
@@ -45,11 +47,21 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({ model, onChange }) =
   };
 
   const currentTheme = String(design.theme || "classic");
+  const themeDefaults = getThemeDefaults(currentTheme);
+  const hasOverrides = hasDesignOverrides(design);
   const currentThemeIdx = Math.max(
     0,
     THEME_OPTIONS.findIndex((t) => t.value === currentTheme),
   );
   const currentThemeOption = THEME_OPTIONS[currentThemeIdx];
+
+  const handleResetDesign = () => {
+    onChange({
+      ...model,
+      design: { theme: currentTheme },
+    });
+    toast.success(`Reset design to "${currentThemeOption?.label || currentTheme}" defaults`);
+  };
 
   const handlePrevTheme = () => {
     const prevIdx = (currentThemeIdx - 1 + THEME_OPTIONS.length) % THEME_OPTIONS.length;
@@ -74,6 +86,24 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({ model, onChange }) =
                 <Badge variant="secondary" className="text-[11px] font-medium">
                   {currentThemeIdx + 1} / {THEME_OPTIONS.length}
                 </Badge>
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-xs"
+                        aria-label="Reset to theme defaults"
+                        disabled={!hasOverrides}
+                        onClick={handleResetDesign}
+                        className="text-muted-foreground hover:text-foreground"
+                      />
+                    }
+                  >
+                    <RotateCcw className="size-3.5" />
+                  </TooltipTrigger>
+                  <TooltipContent>Reset to theme defaults</TooltipContent>
+                </Tooltip>
               </div>
               <ButtonGroup aria-label="Theme selector">
                 <Button
@@ -135,13 +165,13 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({ model, onChange }) =
             defaultValue={["page", "colors", "typography"]}
             className="divide-y divide-border"
           >
-            <PageSection design={design} onPatch={patchDesign} />
-            <ColorsSection design={design} onPatch={patchDesign} />
-            <TypographySection design={design} onPatch={patchDesign} />
-            <FontsSection design={design} onPatch={patchDesign} />
-            <HeaderSection design={design} onPatch={patchDesign} />
-            <LinksSection design={design} onPatch={patchDesign} />
-            <AdvancedSection design={design} onPatch={patchDesign} />
+            <PageSection design={design} defaults={themeDefaults} onPatch={patchDesign} />
+            <ColorsSection design={design} defaults={themeDefaults} onPatch={patchDesign} />
+            <TypographySection design={design} defaults={themeDefaults} onPatch={patchDesign} />
+            <FontsSection design={design} defaults={themeDefaults} onPatch={patchDesign} />
+            <HeaderSection design={design} defaults={themeDefaults} onPatch={patchDesign} />
+            <LinksSection design={design} defaults={themeDefaults} onPatch={patchDesign} />
+            <AdvancedSection design={design} defaults={themeDefaults} onPatch={patchDesign} />
           </Accordion>
         </Card>
       </div>
