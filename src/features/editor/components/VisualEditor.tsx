@@ -58,25 +58,32 @@ const EDITOR_TAB_ICONS: Record<EditorTab, React.ReactNode> = {
   Settings: <Settings className="size-3.5" />,
 };
 
-const EDITOR_TAB_STYLES: Record<EditorTab, { trigger: string; dot: string }> = {
+const EDITOR_TAB_STYLES: Record<EditorTab, { trigger: string; indicator: string; dot: string }> = {
   CV: {
-    trigger:
-      "hover:[&_svg]:text-tab-cv data-active:border-tab-cv-border data-active:bg-tab-cv-subtle data-active:text-tab-cv dark:data-active:border-tab-cv-border dark:data-active:bg-tab-cv-subtle dark:data-active:text-tab-cv",
+    trigger: "hover:[&_svg]:text-tab-cv data-active:text-tab-cv dark:data-active:text-tab-cv",
+    indicator:
+      "border-tab-cv-border bg-tab-cv-subtle shadow-none dark:border-tab-cv-border dark:bg-tab-cv-subtle",
     dot: "bg-tab-cv",
   },
   Design: {
     trigger:
-      "hover:[&_svg]:text-tab-design data-active:border-tab-design-border data-active:bg-tab-design-subtle data-active:text-tab-design dark:data-active:border-tab-design-border dark:data-active:bg-tab-design-subtle dark:data-active:text-tab-design",
+      "hover:[&_svg]:text-tab-design data-active:text-tab-design dark:data-active:text-tab-design",
+    indicator:
+      "border-tab-design-border bg-tab-design-subtle shadow-none dark:border-tab-design-border dark:bg-tab-design-subtle",
     dot: "bg-tab-design",
   },
   Locale: {
     trigger:
-      "hover:[&_svg]:text-tab-locale data-active:border-tab-locale-border data-active:bg-tab-locale-subtle data-active:text-tab-locale dark:data-active:border-tab-locale-border dark:data-active:bg-tab-locale-subtle dark:data-active:text-tab-locale",
+      "hover:[&_svg]:text-tab-locale data-active:text-tab-locale dark:data-active:text-tab-locale",
+    indicator:
+      "border-tab-locale-border bg-tab-locale-subtle shadow-none dark:border-tab-locale-border dark:bg-tab-locale-subtle",
     dot: "bg-tab-locale",
   },
   Settings: {
     trigger:
-      "hover:[&_svg]:text-tab-settings data-active:border-tab-settings-border data-active:bg-tab-settings-subtle data-active:text-tab-settings dark:data-active:border-tab-settings-border dark:data-active:bg-tab-settings-subtle dark:data-active:text-tab-settings",
+      "hover:[&_svg]:text-tab-settings data-active:text-tab-settings dark:data-active:text-tab-settings",
+    indicator:
+      "border-tab-settings-border bg-tab-settings-subtle shadow-none dark:border-tab-settings-border dark:bg-tab-settings-subtle",
     dot: "bg-tab-settings",
   },
 };
@@ -349,18 +356,22 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
     <Tabs
       value={activeTab}
       onValueChange={(value) => onTabChange(value as EditorTab)}
+      data-tab-accent={activeTab}
       className="flex h-full min-h-0 flex-col gap-0 bg-card"
     >
       <h2 className="sr-only">Resume editor</h2>
       {/* Sub Tabs Navigation (CV | Design | Locale | Settings) */}
       <div className="flex min-w-0 shrink-0 items-center justify-between gap-2 border-b border-border bg-background px-3 py-2 sm:px-4 lg:px-6 lg:py-2.5">
-        <TabsList className="h-11! w-full min-w-0 border border-border/60 bg-muted/60 pointer-coarse:h-11! lg:h-9! lg:w-fit">
+        <TabsList
+          className="h-11! w-full min-w-0 border border-border/60 bg-muted/60 pointer-coarse:h-11! lg:h-9! lg:w-fit"
+          indicatorClassName={EDITOR_TAB_STYLES[activeTab].indicator}
+        >
           {EDITOR_TABS.map((tab) => (
             <TabsTrigger
               key={tab}
               value={tab}
               className={cn(
-                "min-h-9 gap-1 px-1.5 text-xs text-muted-foreground transition-colors group-data-[variant=default]/tabs-list:data-active:shadow-none sm:gap-1.5 sm:px-2 sm:text-sm xl:px-3.5 lg:min-h-8 [&_svg]:transition-colors",
+                "min-h-9 gap-1 px-1.5 text-xs text-muted-foreground transition-colors sm:gap-1.5 sm:px-2 sm:text-sm xl:px-3.5 lg:min-h-8 [&_svg]:transition-colors",
                 EDITOR_TAB_STYLES[tab].trigger,
               )}
             >

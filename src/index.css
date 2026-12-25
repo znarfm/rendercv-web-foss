@@ -155,6 +155,26 @@
   --sidebar-ring: var(--accent);
 }
 
+[data-tab-accent="CV"] {
+  --primary: var(--tab-cv);
+  --ring: var(--tab-cv);
+}
+
+[data-tab-accent="Design"] {
+  --primary: var(--tab-design);
+  --ring: var(--tab-design);
+}
+
+[data-tab-accent="Locale"] {
+  --primary: var(--tab-locale);
+  --ring: var(--tab-locale);
+}
+
+[data-tab-accent="Settings"] {
+  --primary: var(--tab-settings);
+  --ring: var(--tab-settings);
+}
+
 @theme inline {
   --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   --color-background: var(--background);
