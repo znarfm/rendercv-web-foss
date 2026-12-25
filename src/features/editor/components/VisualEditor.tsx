@@ -354,13 +354,13 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
       <h2 className="sr-only">Resume editor</h2>
       {/* Sub Tabs Navigation (CV | Design | Locale | Settings) */}
       <div className="flex min-w-0 shrink-0 items-center justify-between gap-2 border-b border-border bg-background px-3 py-2 sm:px-4 lg:px-6 lg:py-2.5">
-        <TabsList className="h-11! w-full min-w-0 overflow-x-auto border border-border/60 bg-muted/60 pointer-coarse:h-11! lg:h-9! lg:w-fit">
+        <TabsList className="h-11! w-full min-w-0 border border-border/60 bg-muted/60 pointer-coarse:h-11! lg:h-9! lg:w-fit">
           {EDITOR_TABS.map((tab) => (
             <TabsTrigger
               key={tab}
               value={tab}
               className={cn(
-                "min-h-9 gap-1.5 px-2 text-xs text-muted-foreground transition-colors group-data-[variant=default]/tabs-list:data-active:shadow-none sm:text-sm xl:px-3.5 lg:min-h-8 [&_svg]:transition-colors",
+                "min-h-9 gap-1 px-1.5 text-xs text-muted-foreground transition-colors group-data-[variant=default]/tabs-list:data-active:shadow-none sm:gap-1.5 sm:px-2 sm:text-sm xl:px-3.5 lg:min-h-8 [&_svg]:transition-colors",
                 EDITOR_TAB_STYLES[tab].trigger,
               )}
             >
