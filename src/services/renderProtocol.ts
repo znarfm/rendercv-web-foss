@@ -12,6 +12,11 @@ export interface RenderProgress {
   progress?: number;
 }
 
+export interface RenderPhotoAsset {
+  filename: string;
+  bytes: Uint8Array;
+}
+
 export type RenderWorkerRequest =
   | {
       type: "PREWARM";
@@ -20,6 +25,7 @@ export type RenderWorkerRequest =
       type: "RENDER";
       requestId: number;
       yamlContent: string;
+      photo?: RenderPhotoAsset | null;
     };
 
 export type RenderWorkerResponse =

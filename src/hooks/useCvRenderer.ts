@@ -3,6 +3,7 @@ import {
   renderCvToPdf,
   prewarmRenderer,
   onRenderProgress,
+  type RenderPhotoAsset,
   type RenderProgress,
 } from "../services/cvRenderer";
 
@@ -52,56 +53,59 @@ export function useCvRenderer() {
     };
   }, []);
 
-  const executeRender = useCallback(async (yamlContent: string) => {
-    if (!yamlContent.trim()) return;
-    setLoading(true);
-    setError(null);
+  const executeRender = useCallback(
+    async (yamlContent: string, photo?: RenderPhotoAsset | null) => {
+      if (!yamlContent.trim()) return;
+      setLoading(true);
+      setError(null);
 
-    let superseded = false;
-    try {
-      const {
-        blob,
-        typstSource: nextTypst,
-        markdownSource: nextMarkdown,
-        htmlSource: nextHtml,
-      } = await renderCvToPdf(yamlContent);
-      if (!mountedRef.current) return;
+      let superseded = false;
+      try {
+        const {
+          blob,
+          typstSource: nextTypst,
+          markdownSource: nextMarkdown,
+          htmlSource: nextHtml,
+        } = await renderCvToPdf(yamlContent, photo);
+        if (!mountedRef.current) return;
 
-      const nextUrl = URL.createObjectURL(blob);
-      activeUrlsRef.current.add(nextUrl);
-      setPdfUrl(nextUrl);
-      setTypstSource(nextTypst);
-      setMarkdownSource(nextMarkdown);
-      setHtmlSource(nextHtml);
-      setLastRendered(new Date());
-    } catch (err: unknown) {
-      if (err instanceof Error && err.name === "RenderSupersededError") {
-        superseded = true;
-        return;
+        const nextUrl = URL.createObjectURL(blob);
+        activeUrlsRef.current.add(nextUrl);
+        setPdfUrl(nextUrl);
+        setTypstSource(nextTypst);
+        setMarkdownSource(nextMarkdown);
+        setHtmlSource(nextHtml);
+        setLastRendered(new Date());
+      } catch (err: unknown) {
+        if (err instanceof Error && err.name === "RenderSupersededError") {
+          superseded = true;
+          return;
+        }
+        if (mountedRef.current) {
+          setError(err instanceof Error ? err.message : "Rendering failed");
+        }
+      } finally {
+        if (mountedRef.current && !superseded) {
+          setLoading(false);
+        }
       }
-      if (mountedRef.current) {
-        setError(err instanceof Error ? err.message : "Rendering failed");
-      }
-    } finally {
-      if (mountedRef.current && !superseded) {
-        setLoading(false);
-      }
-    }
-  }, []);
+    },
+    [],
+  );
 
   const scheduleRender = useCallback(
-    (yaml: string, immediate = false) => {
+    (yaml: string, immediate = false, photo?: RenderPhotoAsset | null) => {
       if (debounceRef.current !== null) {
         window.clearTimeout(debounceRef.current);
         debounceRef.current = null;
       }
 
       if (immediate) {
-        void executeRender(yaml);
+        void executeRender(yaml, photo);
       } else {
         debounceRef.current = window.setTimeout(() => {
           debounceRef.current = null;
-          void executeRender(yaml);
+          void executeRender(yaml, photo);
         }, RENDER_DEBOUNCE_MS);
       }
     },

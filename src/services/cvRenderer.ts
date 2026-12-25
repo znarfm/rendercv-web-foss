@@ -1,12 +1,13 @@
 import { STARTER_TEMPLATE_YAML } from "../config/options";
 import type {
+  RenderPhotoAsset,
   RenderProgress,
   RenderStage,
   RenderWorkerRequest,
   RenderWorkerResponse,
 } from "./renderProtocol";
 
-export type { RenderProgress, RenderStage };
+export type { RenderPhotoAsset, RenderProgress, RenderStage };
 
 interface RenderResult {
   blob: Blob;
@@ -114,7 +115,10 @@ export function prewarmRenderer(): void {
   instance.postMessage(message);
 }
 
-export function renderCvToPdf(yamlContent: string): Promise<RenderResult> {
+export function renderCvToPdf(
+  yamlContent: string,
+  photo?: RenderPhotoAsset | null,
+): Promise<RenderResult> {
   const instance = getOrCreateWorker();
 
   if (pendingRender) {
@@ -131,6 +135,7 @@ export function renderCvToPdf(yamlContent: string): Promise<RenderResult> {
       type: "RENDER",
       requestId,
       yamlContent,
+      photo: photo ?? null,
     };
     instance.postMessage(message);
   });

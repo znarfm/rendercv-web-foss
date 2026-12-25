@@ -344,23 +344,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
           className="h-9 w-full justify-start px-2 text-xs text-muted-foreground hover:text-foreground sm:h-7"
           render={
             <a
-              href="https://rendercv.com"
-              target="_blank"
-              rel="noreferrer"
-              aria-label="Official RenderCV website (rendercv.com)"
-            />
-          }
-        >
-          <ExternalLink className="size-3.5" />
-          Built for rendercv.com
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          nativeButton={false}
-          className="h-9 w-full justify-start px-2 text-xs text-muted-foreground hover:text-foreground sm:h-7"
-          render={
-            <a
               href="https://meinard.dev"
               target="_blank"
               rel="noreferrer"
