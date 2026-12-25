@@ -55,9 +55,9 @@ export function AppHeader({
   ...exportProps
 }: AppHeaderProps) {
   return (
-    <header className="flex h-12 shrink-0 items-center justify-between gap-1 border-b border-border bg-[var(--bg-header)] px-2 sm:gap-2 sm:px-4">
-      {/* Left tools: Sidebar Toggle + Undo / Redo */}
-      <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
+    <header className="flex h-12 shrink-0 items-center justify-between gap-1.5 border-b border-border bg-[var(--bg-header)] px-2.5 sm:gap-2 sm:px-3.5">
+      {/* Left group: Sidebar Toggle + History (Undo / Redo) */}
+      <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
         <Tooltip>
           <TooltipTrigger
             render={
@@ -78,7 +78,7 @@ export function AppHeader({
           </TooltipContent>
         </Tooltip>
 
-        <Separator orientation="vertical" className="mx-0.5 h-4 sm:mx-1" />
+        <Separator orientation="vertical" className="mx-0.5 h-4" />
 
         <ButtonGroup aria-label="History">
           <Tooltip>
@@ -125,17 +125,37 @@ export function AppHeader({
         </ButtonGroup>
       </div>
 
-      {/* Right tools: Command Palette, YAML toggle, Zoom, Exports, Theme Toggle */}
-      <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
+      {/* Right group: Search, YAML Toggle, Zoom, Export, Theme */}
+      <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
         <Tooltip>
           <TooltipTrigger
             render={
               <Button
                 variant="outline"
-                size="xs"
+                size="icon-sm"
                 aria-label="Open command palette"
                 onClick={onOpenCommandPalette}
-                className="hidden h-7 gap-1.5 bg-secondary/40 px-2 text-xs font-normal text-muted-foreground hover:text-foreground lg:inline-flex"
+                className="hidden size-7 bg-secondary/40 text-muted-foreground hover:text-foreground sm:inline-flex lg:hidden"
+              />
+            }
+          >
+            <Search className="size-3.5" />
+          </TooltipTrigger>
+          <TooltipContent side="bottom" className="gap-2">
+            <span>Command palette</span>
+            <Kbd>{formatForDisplay("Mod+K")}</Kbd>
+          </TooltipContent>
+        </Tooltip>
+
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                variant="outline"
+                size="sm"
+                aria-label="Open command palette"
+                onClick={onOpenCommandPalette}
+                className="hidden h-7 gap-1.5 bg-secondary/40 px-2.5 text-xs font-normal text-muted-foreground hover:text-foreground lg:inline-flex"
               />
             }
           >
@@ -152,7 +172,11 @@ export function AppHeader({
         {/* Form / YAML Toggle */}
         <label
           htmlFor="yaml-view-toggle"
-          className="flex cursor-pointer items-center gap-1.5 text-[13px] font-medium text-muted-foreground select-none hover:text-foreground pointer-coarse:min-h-9 sm:gap-2"
+          className={`flex h-9 cursor-pointer items-center gap-1.5 rounded-md border px-2 text-xs font-medium transition-colors select-none sm:h-7 sm:gap-2 ${
+            viewMode === "yaml"
+              ? "border-primary/40 bg-primary/10 text-primary"
+              : "border-border bg-secondary/40 text-muted-foreground hover:text-foreground"
+          }`}
         >
           <Switch
             id="yaml-view-toggle"
@@ -171,10 +195,10 @@ export function AppHeader({
               render={
                 <Button
                   variant="outline"
-                  size="icon-xs"
+                  size="icon-sm"
                   aria-label="Zoom Out"
                   onClick={onZoomOut}
-                  className="text-muted-foreground hover:text-foreground pointer-coarse:size-9"
+                  className="size-7 bg-secondary/40 text-muted-foreground hover:text-foreground pointer-coarse:size-9"
                 />
               }
             >
@@ -191,10 +215,10 @@ export function AppHeader({
               render={
                 <Button
                   variant="outline"
-                  size="xs"
+                  size="sm"
                   aria-label="Fit width"
                   onClick={onResetZoom}
-                  className="min-w-11 px-1.5 text-center text-xs font-semibold tabular-nums pointer-coarse:h-9 pointer-coarse:min-w-12"
+                  className="h-7 min-w-11 bg-secondary/40 px-2 text-center text-xs font-semibold tabular-nums pointer-coarse:h-9 pointer-coarse:min-w-12"
                 />
               }
             >
@@ -211,10 +235,10 @@ export function AppHeader({
               render={
                 <Button
                   variant="outline"
-                  size="icon-xs"
+                  size="icon-sm"
                   aria-label="Zoom In"
                   onClick={onZoomIn}
-                  className="text-muted-foreground hover:text-foreground pointer-coarse:size-9"
+                  className="size-7 bg-secondary/40 text-muted-foreground hover:text-foreground pointer-coarse:size-9"
                 />
               }
             >
@@ -230,7 +254,7 @@ export function AppHeader({
         <Separator orientation="vertical" className="hidden h-4 sm:block" />
 
         {/* Export Controls + Theme Toggle */}
-        <div className="flex items-center gap-1 sm:gap-1.5">
+        <div className="flex items-center gap-1.5">
           <ExportMenu {...exportProps} />
 
           <DropdownMenu>
@@ -243,7 +267,7 @@ export function AppHeader({
                         variant="outline"
                         size="icon-sm"
                         aria-label={`Theme: ${themeMode}`}
-                        className="size-9 bg-secondary/60 sm:size-7"
+                        className="size-9 bg-secondary/40 text-muted-foreground hover:text-foreground sm:size-7"
                       />
                     }
                   />

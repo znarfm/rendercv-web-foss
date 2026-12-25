@@ -1,15 +1,5 @@
 import { formatForDisplay } from "@tanstack/react-hotkeys";
-import {
-  ChevronDown,
-  Code2,
-  Download,
-  FileCode,
-  FileCode2,
-  FileText,
-  FileType,
-  Image,
-  MoreVertical,
-} from "lucide-react";
+import { ChevronDown, Code2, Download, FileCode, FileCode2, FileType, Image } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import {
@@ -36,18 +26,7 @@ export interface ExportMenuProps {
   onExportPng: () => void;
 }
 
-interface ExportDropdownProps extends ExportMenuProps {
-  includePdf: boolean;
-  ariaLabel: string;
-  triggerClassName: string;
-  icon: React.ReactNode;
-}
-
-function ExportDropdown({
-  includePdf,
-  ariaLabel,
-  triggerClassName,
-  icon,
+export function ExportMenu({
   canExportPdf,
   canExportYaml,
   canExportTypst,
@@ -60,66 +39,19 @@ function ExportDropdown({
   onExportHtml,
   onExportMarkdown,
   onExportPng,
-}: ExportDropdownProps) {
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <Button
-            variant="outline"
-            size="icon-sm"
-            aria-label={ariaLabel}
-            className={triggerClassName}
-          />
-        }
-      >
-        {icon}
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-auto min-w-44">
-        {includePdf && (
-          <DropdownMenuItem onClick={onExportPdf} disabled={!canExportPdf}>
-            <FileText className="size-3.5" />
-            Download PDF
-          </DropdownMenuItem>
-        )}
-        <DropdownMenuItem onClick={onExportYaml} disabled={!canExportYaml}>
-          <FileCode className="size-3.5" />
-          Download YAML
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={onExportTypst} disabled={!canExportTypst}>
-          <FileType className="size-3.5" />
-          Download Typst (.typ)
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={onExportHtml} disabled={!canExportHtml}>
-          <Code2 className="size-3.5" />
-          Download HTML (.html)
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={onExportMarkdown} disabled={!canExportMarkdown}>
-          <FileCode2 className="size-3.5" />
-          Download Markdown (.md)
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={onExportPng} disabled={!canExportPdf || exportingPng}>
-          <Image className="size-3.5" />
-          {exportingPng ? "Exporting PNG..." : "Download PNG"}
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-}
-
-export function ExportMenu(props: ExportMenuProps) {
+}: ExportMenuProps) {
   return (
     <ButtonGroup aria-label="Export">
       <Tooltip>
         <TooltipTrigger
           render={
             <Button
-              variant="outline"
+              variant="default"
               size="icon-sm"
               aria-label="Download PDF"
-              onClick={props.onExportPdf}
-              disabled={!props.canExportPdf}
-              className="size-9 bg-secondary/60 sm:h-7 sm:w-auto sm:gap-1 sm:px-2.5 sm:text-xs sm:font-semibold"
+              onClick={onExportPdf}
+              disabled={!canExportPdf}
+              className="size-9 sm:h-7 sm:w-auto sm:gap-1.5 sm:px-2.5 sm:text-xs sm:font-semibold"
             />
           }
         >
@@ -132,21 +64,42 @@ export function ExportMenu(props: ExportMenuProps) {
         </TooltipContent>
       </Tooltip>
 
-      <ExportDropdown
-        {...props}
-        includePdf
-        ariaLabel="More export options"
-        triggerClassName="hidden size-7 bg-secondary/60 sm:inline-flex"
-        icon={<ChevronDown className="size-3.5" />}
-      />
-
-      <ExportDropdown
-        {...props}
-        includePdf={false}
-        ariaLabel="More exports"
-        triggerClassName="size-9 bg-secondary/60 sm:hidden"
-        icon={<MoreVertical className="size-4" />}
-      />
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          render={
+            <Button
+              variant="default"
+              size="icon-sm"
+              aria-label="More export options"
+              className="size-9 border-l border-primary-foreground/20 sm:size-7"
+            />
+          }
+        >
+          <ChevronDown className="size-4 sm:size-3.5" />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-auto min-w-44">
+          <DropdownMenuItem onClick={onExportYaml} disabled={!canExportYaml}>
+            <FileCode className="size-3.5" />
+            Download YAML
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={onExportTypst} disabled={!canExportTypst}>
+            <FileType className="size-3.5" />
+            Download Typst (.typ)
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={onExportHtml} disabled={!canExportHtml}>
+            <Code2 className="size-3.5" />
+            Download HTML (.html)
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={onExportMarkdown} disabled={!canExportMarkdown}>
+            <FileCode2 className="size-3.5" />
+            Download Markdown (.md)
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={onExportPng} disabled={!canExportPdf || exportingPng}>
+            <Image className="size-3.5" />
+            {exportingPng ? "Exporting PNG..." : "Download PNG"}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
     </ButtonGroup>
   );
 }
