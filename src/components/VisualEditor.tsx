@@ -853,30 +853,35 @@ const MultiValueField: React.FC<MultiValueFieldProps> = ({
   placeholder,
   type = "text",
 }) => {
-  const [draft, setDraft] = useState<string | null>(null);
-  const committed = toStringList(value);
-  const showSingleEmptyRow = committed.length === 0 && draft === null;
-  const rows = showSingleEmptyRow ? [""] : committed;
+  const externalList = toStringList(value);
+  const externalKey = JSON.stringify(externalList);
+  const [rows, setRows] = useState<string[]>(() => (externalList.length > 0 ? externalList : [""]));
+  const [lastExternalKey, setLastExternalKey] = useState<string>(externalKey);
 
-  const commitAt = (index: number, nextValue: string) => {
+  if (externalKey !== lastExternalKey) {
+    setLastExternalKey(externalKey);
+    const localNormalizedKey = JSON.stringify(
+      rows.map((item) => item.trim()).filter((item) => item.length > 0),
+    );
+    if (externalKey !== localNormalizedKey) {
+      setRows(externalList.length > 0 ? externalList : [""]);
+    }
+  }
+
+  const updateAt = (index: number, nextValue: string) => {
     const next = [...rows];
     next[index] = nextValue;
+    setRows(next);
     onChange(packStringList(next));
   };
 
   const removeAt = (index: number) => {
-    const next = committed.filter((_, i) => i !== index);
+    const next = rows.filter((_, i) => i !== index);
+    setRows(next.length > 0 ? next : [""]);
     onChange(packStringList(next));
   };
 
-  const handleDraftChange = (nextValue: string) => {
-    if (nextValue.trim().length > 0) {
-      onChange(packStringList([...committed, nextValue]));
-      setDraft(null);
-    } else {
-      setDraft(nextValue);
-    }
-  };
+  const canAdd = rows[rows.length - 1]?.trim().length > 0;
 
   return (
     <Field>
@@ -887,8 +892,8 @@ const MultiValueField: React.FC<MultiValueFieldProps> = ({
           variant="ghost"
           size="sm"
           className="h-6 gap-1 px-2 text-xs text-primary hover:text-primary"
-          disabled={draft !== null || committed.length === 0}
-          onClick={() => setDraft("")}
+          disabled={!canAdd}
+          onClick={() => setRows([...rows, ""])}
           aria-label={`Add ${singularLabel}`}
         >
           <Plus className="size-3" />
@@ -905,9 +910,9 @@ const MultiValueField: React.FC<MultiValueFieldProps> = ({
               value={item}
               placeholder={placeholder}
               aria-label={idx === 0 ? label : `${label} ${idx + 1}`}
-              onChange={(e) => commitAt(idx, e.target.value)}
+              onChange={(e) => updateAt(idx, e.target.value)}
             />
-            {committed.length > 1 && (
+            {rows.length > 1 && (
               <Tooltip>
                 <TooltipTrigger
                   render={
@@ -928,36 +933,6 @@ const MultiValueField: React.FC<MultiValueFieldProps> = ({
             )}
           </div>
         ))}
-        {draft !== null && (
-          <div className="flex items-center gap-2">
-            <Input
-              id={`${idPrefix}-${rows.length}`}
-              type={type}
-              className="h-9 flex-1"
-              value={draft}
-              placeholder={placeholder}
-              aria-label={`${label} ${rows.length + 1}`}
-              onChange={(e) => handleDraftChange(e.target.value)}
-            />
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    className="size-9 shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive sm:size-7"
-                    onClick={() => setDraft(null)}
-                    aria-label={`Remove new ${singularLabel}`}
-                  >
-                    <Trash2 className="size-3.5" />
-                  </Button>
-                }
-              />
-              <TooltipContent>Remove {singularLabel}</TooltipContent>
-            </Tooltip>
-          </div>
-        )}
       </div>
     </Field>
   );
