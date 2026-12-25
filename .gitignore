@@ -37,3 +37,6 @@ dist-ssr
 skills-lock.json
 .vitest/
 .cloudflare/
+
+# Impeccable local config (keep shared config/design/surfaces tracked)
+.impeccable/config.local.json

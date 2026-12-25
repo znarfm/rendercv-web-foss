@@ -1,0 +1,289 @@
+---
+name: RenderCV Web
+description: Quiet, flat drafting workbench for authoring RenderCV YAML and previewing Typst PDFs in the browser.
+colors:
+  cobalt-blue: "#2563eb"
+  sky-cyan: "#38bdf8"
+  paper-white: "#ffffff"
+  slate-wash: "#f8fafc"
+  slate-mist: "#f1f5f9"
+  slate-canvas: "#e2e8f0"
+  slate-ink: "#0f172a"
+  slate-muted: "#64748b"
+  crimson-alert: "#dc2626"
+  obsidian-page: "#121214"
+  graphite-sidebar: "#18181b"
+  graphite-header: "#1c1c1f"
+  graphite-card: "#202024"
+  graphite-input: "#27272a"
+  graphite-border: "#2e2e33"
+  zinc-ink: "#f4f4f5"
+  zinc-muted: "#a1a1aa"
+  coral-alert: "#ef4444"
+typography:
+  title:
+    fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif'
+    fontSize: "1rem"
+    fontWeight: 500
+    lineHeight: 1.375
+  body:
+    fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif'
+    fontSize: "0.875rem"
+    fontWeight: 400
+    lineHeight: 1.5
+  label:
+    fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif'
+    fontSize: "0.8125rem"
+    fontWeight: 500
+    lineHeight: 1.25
+  caption:
+    fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif'
+    fontSize: "0.75rem"
+    fontWeight: 500
+    lineHeight: 1.25
+  micro:
+    fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif'
+    fontSize: "0.6875rem"
+    fontWeight: 500
+    lineHeight: 1.2
+  mono:
+    fontFamily: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"
+    fontSize: "0.75rem"
+    fontWeight: 400
+    lineHeight: 1.5
+rounded:
+  sm: "4.8px"
+  md: "6.4px"
+  lg: "8px"
+  xl: "11.2px"
+  pill: "9999px"
+spacing:
+  xs: "4px"
+  sm: "8px"
+  md: "12px"
+  lg: "16px"
+  header-height: "48px"
+  pane-header-height: "36px"
+  sidebar-width: "250px"
+components:
+  button-primary:
+    backgroundColor: "{colors.cobalt-blue}"
+    textColor: "{colors.paper-white}"
+    rounded: "{rounded.lg}"
+    height: "32px"
+    padding: "0 10px"
+  button-outline:
+    backgroundColor: "{colors.paper-white}"
+    textColor: "{colors.slate-ink}"
+    rounded: "{rounded.lg}"
+    height: "32px"
+    padding: "0 10px"
+  button-ghost:
+    backgroundColor: "transparent"
+    textColor: "{colors.slate-muted}"
+    rounded: "{rounded.lg}"
+    height: "28px"
+    padding: "0 8px"
+  button-destructive:
+    backgroundColor: "rgba(220, 38, 38, 0.1)"
+    textColor: "{colors.crimson-alert}"
+    rounded: "{rounded.lg}"
+    height: "32px"
+    padding: "0 10px"
+  input-default:
+    backgroundColor: "transparent"
+    textColor: "{colors.slate-ink}"
+    rounded: "{rounded.lg}"
+    height: "32px"
+    padding: "4px 10px"
+  badge-default:
+    backgroundColor: "{colors.cobalt-blue}"
+    textColor: "{colors.paper-white}"
+    rounded: "{rounded.pill}"
+    height: "20px"
+    padding: "2px 8px"
+  badge-outline:
+    backgroundColor: "transparent"
+    textColor: "{colors.slate-ink}"
+    rounded: "{rounded.pill}"
+    height: "20px"
+    padding: "2px 8px"
+  card-default:
+    backgroundColor: "{colors.paper-white}"
+    textColor: "{colors.slate-ink}"
+    rounded: "{rounded.xl}"
+    padding: "16px"
+---
+
+# Design System: RenderCV Web
+
+## Overview
+
+**Creative North Star: "The Drafting Workbench"**
+
+RenderCV Web is a quiet, flat engineering tool built so the live compiled PDF resume always commands visual focus. The application chrome recedes behind crisp neutral surfaces, hairline 1px structural borders, and compact controls tailored for long editing sessions in both light and dark modes.
+
+Visual craft comes from precision, alignment, and restraint rather than ornamentation. There are no marketing gradients, glassmorphic cards, or decorative chrome inside the workspace. Every control earns its footprint in a desktop-first split-pane layout that collapses cleanly into tabbed editor and preview views on narrow screens.
+
+**Key Characteristics:**
+
+- Quiet neutral chrome (slate in light mode, graphite/zinc in dark mode) framing the high-contrast PDF paper.
+- Single cool accent shifting across themes: Cobalt Blue (`#2563eb`) in light mode, Sky Cyan (`#38bdf8`) in dark mode.
+- Flat tonal layering divided by 1px hairline borders; shadows reserved strictly for floating overlays.
+- Native system sans-serif for instant load and OS familiarity, paired with monospace strictly for YAML and error traces.
+- Compact, keyboard-first controls with `tabular-nums` for zoom percentages, page counts, and timestamps.
+
+## Colors
+
+A crisp, cool utility palette built around neutral slate/zinc surfaces and a single high-contrast blue/sky accent that swaps per theme.
+
+### Primary
+
+- **Cobalt Blue** (`#2563eb`): Light-mode `--accent`, `--primary`, `--ring`, and active sidebar/focus states. Subtle tint uses `rgba(37, 99, 235, 0.12)`.
+- **Sky Cyan** (`#38bdf8`): Dark-mode `--accent`, `--primary`, and `--ring`, paired with `#09090b` foreground text for contrast. Subtle tint uses `rgba(56, 189, 248, 0.15)`.
+
+### Neutral
+
+- **Paper White** (`#ffffff`): Light-mode page, header, and card background (`--bg-page`, `--bg-header`, `--bg-card`).
+- **Slate Wash** (`#f8fafc`): Light-mode sidebar surface (`--bg-sidebar`).
+- **Slate Mist** (`#f1f5f9`): Light-mode input wells, secondary surfaces, and hover accents (`--bg-input`, `--ui-accent`).
+- **Slate Canvas** (`#e2e8f0`): Light-mode preview backdrop (`--preview-bg`) and structural border (`--border-color`).
+- **Slate Ink** (`#0f172a`): Light-mode primary text (`--text-primary`).
+- **Slate Muted** (`#64748b`): Light-mode secondary text, toolbar icons, and muted labels (`--text-secondary`).
+- **Obsidian Page** (`#121214`): Dark-mode main page background (`--bg-page`).
+- **Graphite Sidebar** (`#18181b`): Dark-mode sidebar surface (`--bg-sidebar`).
+- **Graphite Header** (`#1c1c1f`): Dark-mode top bar and pane header (`--bg-header`).
+- **Graphite Card** (`#202024`): Dark-mode elevated cards and popovers (`--bg-card`).
+- **Graphite Input** (`#27272a`): Dark-mode input wells, preview backdrop, and hover surfaces (`--bg-input`, `--preview-bg`, `--ui-accent`).
+- **Graphite Border** (`#2e2e33`): Dark-mode hairline dividers (`--border-color`). Input borders step up to `#3f3f46`.
+- **Zinc Ink** (`#f4f4f5`): Dark-mode primary text (`--text-primary`).
+- **Zinc Muted** (`#a1a1aa`): Dark-mode secondary text and toolbar icons (`--text-secondary`).
+
+### Semantic
+
+- **Crimson Alert** (`#dc2626`) / **Coral Alert** (`#ef4444`): Destructive actions and render error states in light and dark modes respectively.
+- **Sync Warning Banner**: Amber utility bar (`border-amber-200 bg-amber-50 text-amber-900` in light; `border-amber-900/50 bg-amber-950/50 text-amber-200` in dark) when YAML diverges from valid form state.
+- **Render Success Indicator**: Emerald text (`text-emerald-600` in light; `text-emerald-400` in dark) on the preview timestamp badge.
+
+### Named Rules
+
+**The Paper Leads Rule.** Keep surrounding preview chrome strictly in neutral slate/zinc (`#e2e8f0` light, `#27272a` dark) so the white PDF document always carries the strongest contrast.
+
+**The Single Accent Rule.** Reserve Cobalt Blue (`#2563eb`) / Sky Cyan (`#38bdf8`) for primary actions, active selections, focus rings, progress bars, and links. Never mix decorative secondary brand colors into workspace chrome.
+
+**The Surface Separation Rule.** Keep hover surface tint (`--ui-accent`: `#f1f5f9` light, `#27272a` dark) distinct from the brand accent (`--accent`) so interactive menus and ghost buttons stay quiet.
+
+## Typography
+
+**UI / Body Font:** System sans-serif (`-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif`). Zero webfont download keeps cold loads fast and matches native OS rendering.
+**Mono Font:** System monospace (`ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace`). Reserved exclusively for Monaco YAML editing, error traces, and code output.
+
+### Hierarchy
+
+- **Title** (500, `1rem` / 16px, line-height 1.375): Card titles and dialog headings.
+- **Body** (400, `0.875rem` / 14px, line-height 1.5): Form inputs (desktop), buttons, tabs, and primary interface copy. Mobile inputs bump to `1rem` (16px) to prevent iOS auto-zoom.
+- **Label** (500, `0.8125rem` / 13px, line-height 1.25): Header toggles (such as the YAML switch) and compact control labels.
+- **Caption** (500, `0.75rem` / 12px, line-height 1.25): Pane headers, zoom readout (`tabular-nums`), tooltips, helper text, and compact action buttons.
+- **Micro** (500, `0.6875rem` / 11px, line-height 1.2): Status badges, page counts (`tabular-nums`), and inline error action buttons.
+- **Mono** (400, `0.75rem` / 12px, line-height 1.5): Render error diagnostics (`whitespace-pre-wrap`) and YAML editor content.
+
+## Layout
+
+- **Viewport shell:** Full-height locked workspace (`100dvh`, `overflow: hidden`) so scrolling happens strictly inside independent panes (sidebar list, form/YAML editor, PDF preview).
+- **Primary desktop structure (`>= 768px`):** Collapsible left sidebar (`250px` default via `--sidebar-width`), top global header (`48px` height), and horizontal resizable split-pane (`50% / 50%` default, `25%` minimum each) separated by a `6px` draggable handle (`w-1.5 bg-border hover:bg-primary/60`).
+- **Pane headers:** `36px` tall (`h-9`) hairline-bordered bars inside editor and preview panes for status badges, page counts, and pane-local actions (Print PDF).
+- **Mobile layout (`< 768px`, `MOBILE_BREAKPOINT = 768`):** Split-pane switches to a top `Editor | Preview` tab bar. Touch targets enlarge to `36px–40px` (`size-9` in header, `size-10` in floating mobile zoom pill). Desktop zoom controls hide behind `sm:` (`640px`) and command palette search trigger hides behind `md:` (`768px`).
+- **Spacing rhythm:** Tight 4px / 8px / 12px / 16px increments suited for dense data-entry forms and toolbars.
+- **Scrollbars:** Thin `8px` custom scrollbars styled with `--scrollbar-thumb` and `--scrollbar-thumb-hover` over transparent tracks.
+
+## Elevation & Depth
+
+Flat tonal layering with 1px structural borders. Surfaces differentiate via subtle luminance steps (sidebar `#f8fafc` vs page `#ffffff` vs preview canvas `#e2e8f0` in light; `#121214` / `#18181b` / `#1c1c1f` / `#202024` / `#27272a` in dark). Shadows are omitted from standard panes and cards.
+
+**Shadow Vocabulary:**
+
+- **Floating Alert (`shadow-md`):** Render error alert overlaid at the top of the preview pane (`top-2.5 inset-x-2.5 z-20`).
+- **Floating Overlay (`shadow-lg`):** Drag-and-drop YAML/ZIP import overlay card and the mobile floating zoom pill (`bg-card/90 backdrop-blur`).
+- **Active Tab Pill (`shadow-sm`):** Subtle lift on the active segment inside default `TabsList` (removed in `line` variant).
+
+### Named Rules
+
+**The Flat Workspace Rule.** Never apply drop shadows to sidebar items, form cards, headers, or toolbars. Use 1px `border-border` hairlines and surface color steps instead; reserve shadows exclusively for floating overlays and modals.
+
+## Shapes
+
+- **Base radius:** `8px` (`--radius: 0.5rem`), scaling proportionally via CSS calculations:
+  - Small (`4.8px`): Micro controls and inner radii.
+  - Medium (`6.4px`): Tab triggers, inner button segments, inline rename rows.
+  - Large (`8px`): Standard buttons, inputs, selects, and grouped controls.
+  - Extra-large (`11.2px` / `rounded-xl` `12px` in Tailwind): Cards and drag-and-drop import modal.
+  - Pill (`9999px`): Badges and the floating mobile zoom bar.
+- **Borders:** Consistent `1px` hairlines using `--border` (`#e2e8f0` light, `#2e2e33` dark); dark-mode form inputs use `--input` (`#3f3f46`) for clear field affordance.
+- **Focus rings:** `3px` semi-transparent ring (`focus-visible:ring-3 focus-visible:ring-ring/50`) paired with `focus-visible:border-ring`.
+
+## Components
+
+Built on shadcn/ui (`base-nova` style) over `@base-ui/react` primitives with Lucide icons (`14px–16px` crisp stroke icons).
+
+### Buttons
+
+Compact, hairline-aligned actions with `rounded-lg` (`8px`) corners, `1px` border slot, and `translate-y-px` active press feedback.
+
+- **Primary (`default`):** Cobalt Blue / Sky Cyan fill, contrasting foreground text, `80%` opacity on hover.
+- **Outline:** Transparent/background fill with `1px` `--border`, shifting to `--muted` on hover. Used for header toolbar actions (Theme, Export, Zoom, Command Palette).
+- **Secondary:** `--secondary` fill (`#f1f5f9` / `#27272a`) with subtle color-mix darkening on hover.
+- **Ghost:** Transparent resting state, `--muted` fill on hover. Used for icon-only toolbar actions (Sidebar toggle, Undo/Redo, Print).
+- **Destructive:** `10%` destructive tint fill with `--destructive` text, `20%` fill on hover.
+- **Sizes:** `xs` (`24px`), `sm` (`28px`), `default` (`32px`), `lg` (`36px`), plus matching square `icon-*` variants. Touch header icons expand to `36px` (`size-9`) below `640px`.
+
+### Inputs
+
+Crisp, low-profile form fields designed for dense CV sections.
+
+- `32px` height (`h-8`), `8px` radius, `1px` `--input` border, transparent light background (`bg-input/30` dark).
+- Focus switches border to `--ring` with `3px` `ring-ring/50` halo.
+- Invalid state (`aria-invalid`) uses `--destructive` border and ring tint.
+- Disabled state dims to `50%` opacity with `cursor-not-allowed`.
+
+### Tabs
+
+Dual-purpose switcher for mobile `Editor | Preview` views and editor sections (`CV`, `Design`, `Locale`, `Settings`).
+
+- **Default variant:** `3px` padded muted track (`h-8`, `8px` radius) with elevated white/dark active tab pill (`shadow-sm`).
+- **Line variant:** Transparent track with a `2px` bottom/side foreground indicator bar and no shadow.
+
+### Badges
+
+Compact pill metadata chips (`20px` height, `9999px` radius, `2px 8px` padding, `12px` or `11px` medium text).
+
+- Used for page counts (`tabular-nums`), build progress spinners, and last-rendered emerald timestamps inside the preview header.
+
+### Cards
+
+Flat bordered containers (`12px` radius, `16px` padding, `ring-1 ring-foreground/10`, zero drop shadow) used to group settings and overlay messages.
+
+### Signature Component: AppHeader & ExportMenu
+
+A dense `48px` single-row workbench bar grouping:
+
+- Left cluster: Sidebar toggle (`Mod+\`) and Undo/Redo `ButtonGroup` (`Mod+Z` / `Mod+Shift+Z`).
+- Right cluster: Command Palette search trigger (`Mod+K`, `md+`), Form/YAML `Switch`, Zoom `ButtonGroup` (`-` / `Fit` / `+`, `sm+`), split `ExportMenu` (`PDF` `Mod+S` + dropdown for YAML/Typst/HTML/Markdown/PNG), and `Theme` selector (`System` / `Light` / `Dark`).
+
+## Do's and Don'ts
+
+### Do:
+
+- **Do** preserve `100dvh` locked viewport scrolling with independent scroll containers for sidebar, editor, and preview.
+- **Do** use `tabular-nums` on every numeric readout that updates live (zoom percentage, page count, render timestamp).
+- **Do** pair icon-only buttons with descriptive `aria-label` attributes, tooltips, and `<Kbd>` shortcut hints.
+- **Do** respect `prefers-reduced-motion: reduce` (global rule in `src/index.css` collapses animation/transition durations to `0.01ms`).
+- **Do** keep dark-mode input borders at `#3f3f46` (`--input`) and foreground on Sky Cyan primary buttons at `#09090b` for WCAG AA contrast.
+- **Do** keep touch targets at least `36px–40px` on mobile (`< 640px`).
+
+### Don't:
+
+- **Don't** add marketing gradients, glassmorphic cards, or decorative shadows to panes, headers, or form cards.
+- **Don't** replace `--ui-accent` with `--accent` for hover surfaces; hover states must stay neutral and quiet.
+- **Don't** introduce custom web fonts into the app chrome; keep the zero-network system sans/mono stack.
+- **Don't** put unstyled raw colors inside components when a semantic CSS custom property (`--bg-header`, `--preview-bg`, `--border`, `--primary`) exists.
+- **Don't** override the PDF canvas background with dark tints inside the document itself; `.pdf-text-layer` intentionally uses `color-scheme: only light`.

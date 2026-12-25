@@ -1,0 +1,463 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-25T13:30:00Z",
+  "title": "Design System: RenderCV Web",
+  "extensions": {
+    "colorMeta": {
+      "cobalt-blue": {
+        "role": "primary",
+        "displayName": "Cobalt Blue",
+        "canonical": "#2563eb",
+        "tonalRamp": [
+          "#0a1b47",
+          "#112f7a",
+          "#1742a8",
+          "#1d52d4",
+          "#2563eb",
+          "#5b89f0",
+          "#93b4f5",
+          "#dbeafe"
+        ]
+      },
+      "sky-cyan": {
+        "role": "primary",
+        "displayName": "Sky Cyan",
+        "canonical": "#38bdf8",
+        "tonalRamp": [
+          "#082f49",
+          "#0c4a6e",
+          "#0369a1",
+          "#0284c7",
+          "#38bdf8",
+          "#7dd3fc",
+          "#bae6fd",
+          "#f0f9ff"
+        ]
+      },
+      "paper-white": {
+        "role": "neutral",
+        "displayName": "Paper White",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#1e293b",
+          "#334155",
+          "#64748b",
+          "#94a3b8",
+          "#cbd5e1",
+          "#e2e8f0",
+          "#f8fafc",
+          "#ffffff"
+        ]
+      },
+      "slate-wash": {
+        "role": "neutral",
+        "displayName": "Slate Wash",
+        "canonical": "#f8fafc",
+        "tonalRamp": [
+          "#1e293b",
+          "#334155",
+          "#64748b",
+          "#94a3b8",
+          "#cbd5e1",
+          "#e2e8f0",
+          "#f1f5f9",
+          "#f8fafc"
+        ]
+      },
+      "slate-mist": {
+        "role": "neutral",
+        "displayName": "Slate Mist",
+        "canonical": "#f1f5f9",
+        "tonalRamp": [
+          "#1e293b",
+          "#334155",
+          "#64748b",
+          "#94a3b8",
+          "#cbd5e1",
+          "#e2e8f0",
+          "#f1f5f9",
+          "#f8fafc"
+        ]
+      },
+      "slate-canvas": {
+        "role": "neutral",
+        "displayName": "Slate Canvas",
+        "canonical": "#e2e8f0",
+        "tonalRamp": [
+          "#0f172a",
+          "#334155",
+          "#475569",
+          "#64748b",
+          "#94a3b8",
+          "#cbd5e1",
+          "#e2e8f0",
+          "#f8fafc"
+        ]
+      },
+      "slate-ink": {
+        "role": "neutral",
+        "displayName": "Slate Ink",
+        "canonical": "#0f172a",
+        "tonalRamp": [
+          "#020617",
+          "#0f172a",
+          "#1e293b",
+          "#334155",
+          "#64748b",
+          "#94a3b8",
+          "#cbd5e1",
+          "#f1f5f9"
+        ]
+      },
+      "slate-muted": {
+        "role": "neutral",
+        "displayName": "Slate Muted",
+        "canonical": "#64748b",
+        "tonalRamp": [
+          "#0f172a",
+          "#1e293b",
+          "#334155",
+          "#475569",
+          "#64748b",
+          "#94a3b8",
+          "#cbd5e1",
+          "#f1f5f9"
+        ]
+      },
+      "crimson-alert": {
+        "role": "semantic",
+        "displayName": "Crimson Alert",
+        "canonical": "#dc2626",
+        "tonalRamp": [
+          "#450a0a",
+          "#7f1d1d",
+          "#991b1b",
+          "#b91c1c",
+          "#dc2626",
+          "#f87171",
+          "#fecaca",
+          "#fef2f2"
+        ]
+      },
+      "obsidian-page": {
+        "role": "neutral",
+        "displayName": "Obsidian Page",
+        "canonical": "#121214",
+        "tonalRamp": [
+          "#09090b",
+          "#121214",
+          "#18181b",
+          "#27272a",
+          "#3f3f46",
+          "#52525b",
+          "#a1a1aa",
+          "#f4f4f5"
+        ]
+      },
+      "graphite-sidebar": {
+        "role": "neutral",
+        "displayName": "Graphite Sidebar",
+        "canonical": "#18181b",
+        "tonalRamp": [
+          "#09090b",
+          "#18181b",
+          "#202024",
+          "#27272a",
+          "#3f3f46",
+          "#71717a",
+          "#a1a1aa",
+          "#f4f4f5"
+        ]
+      },
+      "graphite-header": {
+        "role": "neutral",
+        "displayName": "Graphite Header",
+        "canonical": "#1c1c1f",
+        "tonalRamp": [
+          "#09090b",
+          "#1c1c1f",
+          "#27272a",
+          "#3f3f46",
+          "#52525b",
+          "#71717a",
+          "#a1a1aa",
+          "#f4f4f5"
+        ]
+      },
+      "graphite-card": {
+        "role": "neutral",
+        "displayName": "Graphite Card",
+        "canonical": "#202024",
+        "tonalRamp": [
+          "#09090b",
+          "#202024",
+          "#27272a",
+          "#3f3f46",
+          "#52525b",
+          "#71717a",
+          "#a1a1aa",
+          "#f4f4f5"
+        ]
+      },
+      "graphite-input": {
+        "role": "neutral",
+        "displayName": "Graphite Input",
+        "canonical": "#27272a",
+        "tonalRamp": [
+          "#09090b",
+          "#18181b",
+          "#27272a",
+          "#3f3f46",
+          "#52525b",
+          "#71717a",
+          "#a1a1aa",
+          "#f4f4f5"
+        ]
+      },
+      "graphite-border": {
+        "role": "neutral",
+        "displayName": "Graphite Border",
+        "canonical": "#2e2e33",
+        "tonalRamp": [
+          "#09090b",
+          "#1c1c1f",
+          "#2e2e33",
+          "#3f3f46",
+          "#52525b",
+          "#71717a",
+          "#a1a1aa",
+          "#f4f4f5"
+        ]
+      },
+      "zinc-ink": {
+        "role": "neutral",
+        "displayName": "Zinc Ink",
+        "canonical": "#f4f4f5",
+        "tonalRamp": [
+          "#18181b",
+          "#27272a",
+          "#3f3f46",
+          "#52525b",
+          "#71717a",
+          "#a1a1aa",
+          "#e4e4e7",
+          "#f4f4f5"
+        ]
+      },
+      "zinc-muted": {
+        "role": "neutral",
+        "displayName": "Zinc Muted",
+        "canonical": "#a1a1aa",
+        "tonalRamp": [
+          "#18181b",
+          "#27272a",
+          "#3f3f46",
+          "#52525b",
+          "#71717a",
+          "#a1a1aa",
+          "#d4d4d8",
+          "#f4f4f5"
+        ]
+      },
+      "coral-alert": {
+        "role": "semantic",
+        "displayName": "Coral Alert",
+        "canonical": "#ef4444",
+        "tonalRamp": [
+          "#450a0a",
+          "#7f1d1d",
+          "#b91c1c",
+          "#dc2626",
+          "#ef4444",
+          "#f87171",
+          "#fecaca",
+          "#fef2f2"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "title": {
+        "displayName": "Title",
+        "purpose": "Card titles and dialog headings."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Form inputs, buttons, tabs, and primary UI copy."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Header toggles and compact control labels."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Pane headers, zoom readout, tooltips, and helper text."
+      },
+      "micro": {
+        "displayName": "Micro",
+        "purpose": "Status badges, page counts, and inline error actions."
+      },
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "YAML editing and render error traces."
+      }
+    },
+    "shadows": [
+      {
+        "name": "floating-alert",
+        "value": "0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)",
+        "purpose": "Render error alert floating over the preview pane."
+      },
+      {
+        "name": "floating-overlay",
+        "value": "0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)",
+        "purpose": "Drag-and-drop import modal and mobile floating zoom pill."
+      },
+      {
+        "name": "active-tab-pill",
+        "value": "0 1px 2px 0 rgb(0 0 0 / 0.05)",
+        "purpose": "Subtle lift on active default tab trigger."
+      }
+    ],
+    "motion": [
+      {
+        "name": "transition-colors",
+        "value": "150ms cubic-bezier(0.4, 0, 0.2, 1)",
+        "purpose": "Hover and focus state transitions on buttons, inputs, and borders."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "0.01ms",
+        "purpose": "Global override when prefers-reduced-motion: reduce is active."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "High-emphasis action using theme accent fill.",
+      "html": "<button class=\"ds-btn-primary\">Save Changes</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; height: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid transparent; background: var(--primary, #2563eb); color: var(--primary-foreground, #ffffff); font-size: 14px; font-weight: 500; cursor: pointer; transition: opacity 150ms, transform 100ms; } .ds-btn-primary:hover { opacity: 0.85; } .ds-btn-primary:focus-visible { outline: 3px solid color-mix(in srgb, var(--ring, #2563eb) 50%, transparent); } .ds-btn-primary:active { transform: translateY(1px); }"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Hairline-bordered button for toolbar and secondary actions.",
+      "html": "<button class=\"ds-btn-outline\">Export PDF</button>",
+      "css": ".ds-btn-outline { display: inline-flex; align-items: center; justify-content: center; height: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--border, #e2e8f0); background: var(--background, #ffffff); color: var(--foreground, #0f172a); font-size: 14px; font-weight: 500; cursor: pointer; transition: background 150ms, transform 100ms; } .ds-btn-outline:hover { background: var(--muted, #f1f5f9); } .ds-btn-outline:focus-visible { outline: 3px solid color-mix(in srgb, var(--ring, #2563eb) 50%, transparent); border-color: var(--ring, #2563eb); } .ds-btn-outline:active { transform: translateY(1px); }"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Quiet icon/text action inside header and pane toolbars.",
+      "html": "<button class=\"ds-btn-ghost\" aria-label=\"Print\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2\"/><path d=\"M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6\"/><rect x=\"6\" y=\"14\" width=\"12\" height=\"8\" rx=\"1\"/></svg></button>",
+      "css": ".ds-btn-ghost { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 8px; border: 1px solid transparent; background: transparent; color: var(--muted-foreground, #64748b); cursor: pointer; transition: background 150ms, color 150ms; } .ds-btn-ghost:hover { background: var(--muted, #f1f5f9); color: var(--foreground, #0f172a); } .ds-btn-ghost:focus-visible { outline: 3px solid color-mix(in srgb, var(--ring, #2563eb) 50%, transparent); } .ds-btn-ghost:active { transform: translateY(1px); }"
+    },
+    {
+      "name": "Destructive Button",
+      "kind": "button",
+      "refersTo": "button-destructive",
+      "description": "Tinted danger action for deleting resumes or sections.",
+      "html": "<button class=\"ds-btn-destructive\">Delete</button>",
+      "css": ".ds-btn-destructive { display: inline-flex; align-items: center; justify-content: center; height: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid transparent; background: rgba(220, 38, 38, 0.1); color: var(--destructive, #dc2626); font-size: 14px; font-weight: 500; cursor: pointer; transition: background 150ms; } .ds-btn-destructive:hover { background: rgba(220, 38, 38, 0.2); } .ds-btn-destructive:focus-visible { outline: 3px solid rgba(220, 38, 38, 0.2); border-color: rgba(220, 38, 38, 0.4); } .ds-btn-destructive:active { transform: translateY(1px); }"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input-default",
+      "description": "Compact form field used across CV, Design, Locale, and Settings tabs.",
+      "html": "<input class=\"ds-input\" type=\"text\" placeholder=\"Full name\" value=\"Jane Doe\" />",
+      "css": ".ds-input { width: 220px; height: 32px; padding: 4px 10px; border-radius: 8px; border: 1px solid var(--input, #e2e8f0); background: transparent; color: var(--foreground, #0f172a); font-size: 14px; outline: none; transition: border-color 150ms, box-shadow 150ms; } .ds-input::placeholder { color: var(--muted-foreground, #64748b); } .ds-input:focus-visible { border-color: var(--ring, #2563eb); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring, #2563eb) 50%, transparent); }"
+    },
+    {
+      "name": "Status Badge",
+      "kind": "chip",
+      "refersTo": "badge-outline",
+      "description": "Pill chip showing page counts and render timestamps.",
+      "html": "<span class=\"ds-badge-outline\">2 pages</span>",
+      "css": ".ds-badge-outline { display: inline-flex; align-items: center; height: 20px; padding: 2px 8px; border-radius: 9999px; border: 1px solid var(--border, #e2e8f0); color: var(--foreground, #0f172a); font-size: 11px; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }"
+    },
+    {
+      "name": "Flat Card",
+      "kind": "card",
+      "refersTo": "card-default",
+      "description": "Bordered flat container with zero ambient shadow.",
+      "html": "<div class=\"ds-card\"><div class=\"ds-card-title\">Personal Info</div><p class=\"ds-card-desc\">Name, contact details, and social profiles.</p></div>",
+      "css": ".ds-card { width: 260px; padding: 16px; border-radius: 12px; background: var(--card, #ffffff); color: var(--card-foreground, #0f172a); box-shadow: 0 0 0 1px color-mix(in srgb, var(--foreground, #0f172a) 10%, transparent); display: flex; flex-direction: column; gap: 4px; } .ds-card-title { font-size: 16px; font-weight: 500; line-height: 1.375; } .ds-card-desc { margin: 0; font-size: 14px; color: var(--muted-foreground, #64748b); }"
+    },
+    {
+      "name": "Segmented Tabs",
+      "kind": "nav",
+      "refersTo": "tabs-default",
+      "description": "Mobile Editor/Preview switcher and section tab bar.",
+      "html": "<div class=\"ds-tabs\"><button class=\"ds-tab ds-tab-active\">Editor</button><button class=\"ds-tab\">Preview</button></div>",
+      "css": ".ds-tabs { display: inline-flex; align-items: center; height: 32px; padding: 3px; border-radius: 8px; background: var(--muted, #f1f5f9); gap: 2px; } .ds-tab { display: inline-flex; align-items: center; justify-content: center; height: 100%; padding: 2px 10px; border-radius: 6.4px; border: 1px solid transparent; background: transparent; color: var(--muted-foreground, #64748b); font-size: 14px; font-weight: 500; cursor: pointer; } .ds-tab:hover { color: var(--foreground, #0f172a); } .ds-tab-active { background: var(--background, #ffffff); color: var(--foreground, #0f172a); box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Drafting Workbench",
+    "overview": "RenderCV Web is a quiet, flat engineering tool built so the live compiled PDF resume always commands visual focus. The application chrome recedes behind crisp neutral surfaces, hairline 1px structural borders, and compact controls tailored for long editing sessions in both light and dark modes.\n\nVisual craft comes from precision, alignment, and restraint rather than ornamentation. There are no marketing gradients, glassmorphic cards, or decorative chrome inside the workspace. Every control earns its footprint in a desktop-first split-pane layout that collapses cleanly into tabbed editor and preview views on narrow screens.",
+    "keyCharacteristics": [
+      "Quiet neutral chrome (slate in light mode, graphite/zinc in dark mode) framing the high-contrast PDF paper.",
+      "Single cool accent shifting across themes: Cobalt Blue (`#2563eb`) in light mode, Sky Cyan (`#38bdf8`) in dark mode.",
+      "Flat tonal layering divided by 1px hairline borders; shadows reserved strictly for floating overlays.",
+      "Native system sans-serif for instant load and OS familiarity, paired with monospace strictly for YAML and error traces.",
+      "Compact, keyboard-first controls with `tabular-nums` for zoom percentages, page counts, and timestamps."
+    ],
+    "rules": [
+      {
+        "name": "The Paper Leads Rule",
+        "body": "Keep surrounding preview chrome strictly in neutral slate/zinc (`#e2e8f0` light, `#27272a` dark) so the white PDF document always carries the strongest contrast.",
+        "section": "colors"
+      },
+      {
+        "name": "The Single Accent Rule",
+        "body": "Reserve Cobalt Blue (`#2563eb`) / Sky Cyan (`#38bdf8`) for primary actions, active selections, focus rings, progress bars, and links. Never mix decorative secondary brand colors into workspace chrome.",
+        "section": "colors"
+      },
+      {
+        "name": "The Surface Separation Rule",
+        "body": "Keep hover surface tint (`--ui-accent`: `#f1f5f9` light, `#27272a` dark) distinct from the brand accent (`--accent`) so interactive menus and ghost buttons stay quiet.",
+        "section": "colors"
+      },
+      {
+        "name": "The Flat Workspace Rule",
+        "body": "Never apply drop shadows to sidebar items, form cards, headers, or toolbars. Use 1px `border-border` hairlines and surface color steps instead; reserve shadows exclusively for floating overlays and modals.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do preserve `100dvh` locked viewport scrolling with independent scroll containers for sidebar, editor, and preview.",
+      "Do use `tabular-nums` on every numeric readout that updates live (zoom percentage, page count, render timestamp).",
+      "Do pair icon-only buttons with descriptive `aria-label` attributes, tooltips, and `<Kbd>` shortcut hints.",
+      "Do respect `prefers-reduced-motion: reduce` (global rule in `src/index.css` collapses animation/transition durations to `0.01ms`).",
+      "Do keep dark-mode input borders at `#3f3f46` (`--input`) and foreground on Sky Cyan primary buttons at `#09090b` for WCAG AA contrast.",
+      "Do keep touch targets at least `36px–40px` on mobile (`< 640px`)."
+    ],
+    "donts": [
+      "Don't add marketing gradients, glassmorphic cards, or decorative shadows to panes, headers, or form cards.",
+      "Don't replace `--ui-accent` with `--accent` for hover surfaces; hover states must stay neutral and quiet.",
+      "Don't introduce custom web fonts into the app chrome; keep the zero-network system sans/mono stack.",
+      "Don't put unstyled raw colors inside components when a semantic CSS custom property (`--bg-header`, `--preview-bg`, `--border`, `--primary`) exists.",
+      "Don't override the PDF canvas background with dark tints inside the document itself; `.pdf-text-layer` intentionally uses `color-scheme: only light`."
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "3a432b28ef45b3d3f6df341eaa79bb2dc110c67399c7ba3cb48d464f58213ee9"
+  }
+}
