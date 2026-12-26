@@ -9,7 +9,7 @@ import {
   FileText,
   Download,
   Code2,
-  ExternalLink,
+  ArrowUpRight,
   MoreVertical,
   Pencil,
   Copy,
@@ -86,6 +86,31 @@ interface SidebarProps {
   onDownloadAll: () => void;
   onOpenCommandPalette?: () => void;
 }
+
+const MeinardLogo: React.FC<{ className?: string }> = ({ className }) => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="36 128 440 256"
+    fill="currentColor"
+    aria-hidden="true"
+    className={className}
+  >
+    <rect x="36" y="128" width="28" height="256" />
+    <rect x="64" y="128" width="28" height="28" />
+    <rect x="64" y="356" width="28" height="28" />
+    <rect x="108" y="164" width="28" height="184" />
+    <rect x="204" y="164" width="28" height="184" />
+    <rect x="136" y="164" width="68" height="28" />
+    <rect x="156" y="192" width="28" height="88" />
+    <rect x="256" y="164" width="28" height="184" />
+    <rect x="284" y="164" width="58" height="28" />
+    <rect x="284" y="240" width="48" height="28" />
+    <rect x="356" y="320" width="48" height="28" />
+    <rect x="448" y="128" width="28" height="256" />
+    <rect x="420" y="128" width="28" height="28" />
+    <rect x="420" y="356" width="28" height="28" />
+  </svg>
+);
 
 export const Sidebar: React.FC<SidebarProps> = ({
   resumes,
@@ -407,6 +432,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               >
                 <Code2 className="size-3.5" />
                 <span>RenderCV Core (MIT)</span>
+                <ArrowUpRight className="ml-auto size-3.5 opacity-60" />
               </SidebarMenuButton>
             </SidebarMenuItem>
             <SidebarMenuItem>
@@ -422,8 +448,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   />
                 }
               >
-                <ExternalLink className="size-3.5" />
+                <MeinardLogo className="size-3.5" />
                 <span>Made by Meinard</span>
+                <ArrowUpRight className="ml-auto size-3.5 opacity-60" />
               </SidebarMenuButton>
             </SidebarMenuItem>
           </SidebarMenu>
@@ -510,7 +537,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   className={cn(buttonVariants({ variant: "outline", size: "sm" }), "gap-1.5")}
                 >
                   RenderCV docs
-                  <ExternalLink className="size-3.5" />
+                  <ArrowUpRight className="size-3.5" />
                 </a>
                 <a
                   href="https://github.com/rendercv/rendercv"
@@ -520,7 +547,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   className={cn(buttonVariants({ variant: "outline", size: "sm" }), "gap-1.5")}
                 >
                   GitHub repo
-                  <ExternalLink className="size-3.5" />
+                  <ArrowUpRight className="size-3.5" />
                 </a>
               </div>
             </section>
