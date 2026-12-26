@@ -17,9 +17,12 @@ RenderCV Web FOSS requires zero backend: all resume data stays in browser local 
 
 ## Built-In Themes
 
-- `classic`: Timeless clean two-column layout
+- `classic`: Timeless clean single-column layout
 - `harvard`: Formal academic and executive styling
 - `engineeringresumes`: Standard r/EngineeringResumes layout
 - `engineeringclassic`: Dense traditional technical resume
 - `sb2nov`: Compact single-page tech resume format
 - `moderncv`: Popular LaTeX-inspired layout
+- `ember`: Warm editorial layout with accent highlights
+- `ink`: Crisp monochrome typographic design
+- `opal`: Refined modern layout with subtle styling
