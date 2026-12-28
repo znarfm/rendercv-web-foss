@@ -357,13 +357,13 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
       value={activeTab}
       onValueChange={(value) => onTabChange(value as EditorTab)}
       data-tab-accent={activeTab}
-      className="flex h-full min-h-0 flex-col gap-0 bg-card"
+      className="@container flex h-full min-h-0 min-w-0 flex-col gap-0 bg-card"
     >
       <h2 className="sr-only">Resume editor</h2>
       {/* Sub Tabs Navigation (CV | Design | Locale | Settings) */}
-      <div className="flex min-w-0 shrink-0 items-center justify-between gap-2 border-b border-border bg-background px-3 py-2 sm:px-4 lg:px-6 lg:py-2.5">
+      <div className="flex min-w-0 shrink-0 items-center justify-between gap-2 border-b border-border bg-background px-3 py-2 @md:px-6 @md:py-2.5">
         <TabsList
-          className="h-11! w-full min-w-0 border border-border/60 bg-muted/60 pointer-coarse:h-11! lg:h-9! lg:w-fit"
+          className="h-11! w-full max-w-full min-w-0 border border-border/60 bg-muted/60 pointer-coarse:h-11! lg:h-9!"
           indicatorClassName={EDITOR_TAB_STYLES[activeTab].indicator}
         >
           {EDITOR_TABS.map((tab) => (
@@ -371,7 +371,7 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
               key={tab}
               value={tab}
               className={cn(
-                "min-h-9 gap-1 px-1.5 text-xs text-muted-foreground transition-colors sm:gap-1.5 sm:px-2 sm:text-sm xl:px-3.5 lg:min-h-8 [&_svg]:transition-colors",
+                "min-w-0 gap-1 px-1.5 text-xs text-muted-foreground transition-colors @sm:gap-1.5 @sm:px-2.5 @sm:text-sm @lg:px-3.5 [&_svg]:transition-colors",
                 EDITOR_TAB_STYLES[tab].trigger,
               )}
             >
@@ -384,7 +384,7 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
 
       {viewMode === "yaml" ? (
         <div className="flex min-h-0 flex-1 flex-col">
-          <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border bg-muted/40 px-3 py-1.5 sm:px-6">
+          <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border bg-muted/40 px-3 py-1.5 @md:px-6">
             <span className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
               <span
                 aria-hidden="true"
@@ -449,9 +449,9 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
           viewportRef={scrollViewportRef}
           onViewportScroll={handleViewportScroll}
         >
-          <div className="mx-auto w-full max-w-2xl px-3 py-4 sm:px-6 sm:py-6">
+          <div className="@container mx-auto w-full max-w-2xl px-3 py-4 @md:px-6 @md:py-6">
             {accordionState && updateAccordionState && (
-              <div className="-mt-1 mb-3 flex justify-end sm:-mt-2 sm:mb-4">
+              <div className="-mt-1 mb-3 flex justify-end @md:-mt-2 @md:mb-4">
                 <Button
                   type="button"
                   variant="ghost"

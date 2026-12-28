@@ -433,7 +433,7 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
                   data-drag-preview="section"
                   className="flex flex-col rounded-xl bg-card px-3 py-2"
                 >
-                  <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
+                  <div className="flex min-w-0 items-center gap-1.5 @sm:gap-2">
                     <span
                       data-drag-handle="section"
                       aria-hidden="true"
@@ -496,7 +496,7 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
                           </span>
                           <Badge
                             variant="secondary"
-                            className="hidden shrink-0 font-normal sm:inline-flex"
+                            className="hidden shrink-0 font-normal @md:inline-flex"
                           >
                             {entryType}
                           </Badge>
@@ -521,7 +521,7 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
                                   aria-label={`Add entry to ${title}`}
                                 >
                                   <Plus className="size-3.5" />
-                                  <span className="hidden sm:inline">Add</span>
+                                  <span className="hidden @sm:inline">Add</span>
                                 </Button>
                               }
                             />
@@ -695,7 +695,7 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
                           >
                             <div
                               data-drag-preview="entry"
-                              className="flex min-w-0 items-center gap-1 px-2 py-1.5 transition-colors hover:bg-muted/40 sm:gap-1.5"
+                              className="flex min-w-0 items-center gap-1 px-2 py-1.5 transition-colors hover:bg-muted/40 @sm:gap-1.5"
                             >
                               <span
                                 data-drag-handle="entry"
@@ -824,9 +824,9 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
 
       {/* Add new section */}
       <Card size="sm" className="ring-border">
-        <CardContent className="flex flex-col gap-2 sm:flex-row sm:items-center">
+        <CardContent className="flex flex-col gap-2 @lg:flex-row @lg:items-center">
           <Input
-            className="h-9 flex-1"
+            className="h-9 min-w-0 flex-1"
             aria-label="New section title"
             placeholder="New section title (e.g. projects, skills)"
             value={newTitle}
@@ -845,7 +845,7 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
               if (value) setNewType(value as EntryType);
             }}
           >
-            <SelectTrigger className="h-9 w-full sm:w-48" aria-label="New section entry type">
+            <SelectTrigger className="h-9 w-full @lg:w-48" aria-label="New section entry type">
               <SelectValue />
             </SelectTrigger>
             <SelectContent alignItemWithTrigger={false}>

@@ -107,7 +107,7 @@ export const LocaleTab: React.FC<LocaleTabProps> = ({
           </AccordionTrigger>
           <AccordionContent className="px-4 pt-0 pb-4">
             <Separator className="mb-4" />
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 @sm:grid-cols-2">
               <TextField
                 id="locale-last-updated"
                 label="Last Updated"
@@ -192,7 +192,7 @@ export const LocaleTab: React.FC<LocaleTabProps> = ({
           </AccordionTrigger>
           <AccordionContent className="px-4 pt-0 pb-4">
             <Separator className="mb-4" />
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <div className="grid grid-cols-2 gap-3 @md:grid-cols-3">
               {MONTH_NAMES.map((month, idx) => (
                 <TextField
                   key={month}

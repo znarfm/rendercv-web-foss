@@ -84,7 +84,7 @@ export const HeaderSection: React.FC<DesignSectionProps & { hasPhoto?: boolean }
                 </ToggleGroup>
               </SettingRow>
 
-              <div className="mt-2 grid grid-cols-1 gap-2 xl:grid-cols-2">
+              <div className="mt-2 grid grid-cols-1 gap-2 @md:grid-cols-2">
                 <StackedDimension
                   label="Photo Width"
                   value={design.header?.photo_width || defaults.header.photo_width}

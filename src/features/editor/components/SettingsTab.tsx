@@ -66,7 +66,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
           </AccordionTrigger>
           <AccordionContent className="px-4 pt-0 pb-4">
             <Separator className="mb-4" />
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 @sm:grid-cols-2">
               <TextField
                 id="settings-current-date"
                 label="Current Date"

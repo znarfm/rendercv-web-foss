@@ -116,7 +116,7 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({
                   <TooltipContent>Reset to theme defaults</TooltipContent>
                 </Tooltip>
               </div>
-              <ButtonGroup aria-label="Theme selector">
+              <ButtonGroup aria-label="Theme selector" className="w-full @sm:w-auto">
                 <Button
                   type="button"
                   variant="outline"
@@ -136,7 +136,7 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({
                   <SelectTrigger
                     size="sm"
                     aria-label="Select theme"
-                    className="min-w-[170px] bg-secondary/40 text-xs font-semibold"
+                    className="min-w-0 flex-1 bg-secondary/40 text-xs font-semibold @sm:min-w-[170px] @sm:flex-none"
                   >
                     <SelectValue>{currentThemeOption?.label || currentTheme}</SelectValue>
                   </SelectTrigger>

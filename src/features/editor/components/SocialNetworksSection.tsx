@@ -59,7 +59,7 @@ export const SocialNetworksSection: React.FC<SocialNetworksSectionProps> = ({
         ) : (
           <div className="flex flex-col gap-2.5">
             {socialNetworks.map((sn, idx) => (
-              <div key={idx} className="flex flex-col gap-2 sm:flex-row sm:items-center">
+              <div key={idx} className="flex flex-col gap-2 @md:flex-row @md:items-center">
                 <Select
                   value={sn.network}
                   items={SOCIAL_PLATFORM_OPTIONS}
@@ -68,7 +68,7 @@ export const SocialNetworksSection: React.FC<SocialNetworksSectionProps> = ({
                   }}
                 >
                   <SelectTrigger
-                    className="h-9 w-full shrink-0 sm:w-40"
+                    className="h-9 w-full shrink-0 @md:w-40"
                     aria-label={`Social network platform ${idx + 1}`}
                   >
                     <SelectValue />

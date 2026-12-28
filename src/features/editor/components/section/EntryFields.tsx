@@ -71,7 +71,7 @@ export const EntryFields: React.FC<EntryFieldsProps> = ({
 
   if (type === "one_line") {
     return (
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_2fr]">
+      <div className="grid grid-cols-1 gap-3 @sm:grid-cols-[1fr_2fr]">
         <Field>
           <FieldLabel htmlFor={`${idPrefix}-label`}>Label</FieldLabel>
           <Input
@@ -126,7 +126,7 @@ export const EntryFields: React.FC<EntryFieldsProps> = ({
             }
           />
         </Field>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 @sm:grid-cols-2">
           <Field>
             <FieldLabel htmlFor={`${idPrefix}-journal`}>Journal / Venue</FieldLabel>
             <Input
@@ -151,7 +151,7 @@ export const EntryFields: React.FC<EntryFieldsProps> = ({
             </FieldDescription>
           </Field>
         </div>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 @sm:grid-cols-2">
           <Field>
             <FieldLabel htmlFor={`${idPrefix}-doi`}>DOI (optional)</FieldLabel>
             <Input
@@ -191,7 +191,7 @@ export const EntryFields: React.FC<EntryFieldsProps> = ({
   return (
     <div className="flex flex-col gap-3">
       {type === "experience" && (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 @sm:grid-cols-2">
           <Field>
             <FieldLabel htmlFor={`${idPrefix}-company`}>Company</FieldLabel>
             <Input
@@ -215,7 +215,7 @@ export const EntryFields: React.FC<EntryFieldsProps> = ({
         </div>
       )}
       {type === "education" && (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1.7fr_1.15fr_0.6fr]">
+        <div className="grid grid-cols-1 gap-3 @md:grid-cols-[1.7fr_1.15fr_0.6fr]">
           <Field>
             <FieldLabel htmlFor={`${idPrefix}-institution`}>Institution</FieldLabel>
             <Input
@@ -260,7 +260,7 @@ export const EntryFields: React.FC<EntryFieldsProps> = ({
           />
         </Field>
       )}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 @sm:grid-cols-2">
         <Field>
           <FieldLabel htmlFor={`${idPrefix}-date`}>Date</FieldLabel>
           <Input
@@ -285,7 +285,7 @@ export const EntryFields: React.FC<EntryFieldsProps> = ({
           />
         </Field>
       </div>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 @sm:grid-cols-2">
         <Field>
           <FieldLabel htmlFor={`${idPrefix}-start-date`}>Start Date (optional)</FieldLabel>
           <Input

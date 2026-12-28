@@ -42,7 +42,7 @@ export const AdvancedSection: React.FC<DesignSectionProps> = ({ design, defaults
           <div className="flex flex-col">
             <SubSectionHeading>Section Titles</SubSectionHeading>
             <SettingRow label="Style">
-              <div className="flex w-full min-w-0 flex-col items-end gap-1 sm:w-[220px]">
+              <div className="flex w-full min-w-0 flex-col items-end gap-1 @sm:w-[220px]">
                 <Select
                   value={currentTitleStyle.id}
                   items={SECTION_TITLE_STYLES.map((style) => ({
@@ -88,7 +88,7 @@ export const AdvancedSection: React.FC<DesignSectionProps> = ({ design, defaults
                 <p className="text-[11px] text-muted-foreground">{currentTitleStyle.description}</p>
               </div>
             </SettingRow>
-            <div className="mt-2 grid grid-cols-1 gap-2 xl:grid-cols-2">
+            <div className="mt-2 grid grid-cols-1 gap-2 @md:grid-cols-2">
               <StackedDimension
                 label="Line Thickness"
                 value={
@@ -238,7 +238,7 @@ export const AdvancedSection: React.FC<DesignSectionProps> = ({ design, defaults
                   Text printed above page 1. Placeholders: LAST_UPDATED, CURRENT_DATE
                 </FieldDescription>
               </Field>
-              <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 @md:grid-cols-2">
                 <Field>
                   <FieldLabel
                     htmlFor="design-tpl-single-date"

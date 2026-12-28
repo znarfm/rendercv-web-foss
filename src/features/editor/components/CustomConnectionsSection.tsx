@@ -58,7 +58,7 @@ export const CustomConnectionsSection: React.FC<CustomConnectionsSectionProps> =
             {connections.map((conn, idx) => (
               <div
                 key={idx}
-                className="grid grid-cols-1 gap-2 sm:grid-cols-[7rem_8.5rem_1fr_auto] sm:items-center"
+                className="grid grid-cols-1 gap-2 @lg:grid-cols-[7rem_8.5rem_1fr_auto] @lg:items-center"
               >
                 <Input
                   className="h-9"

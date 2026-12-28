@@ -51,7 +51,7 @@ export const FontSelectRow: React.FC<FontSelectRowProps> = ({ label, value, onCh
           <SelectTrigger
             size="sm"
             aria-label={`${label} font family`}
-            className="w-[140px] bg-secondary/40 text-xs sm:w-[155px]"
+            className="w-[140px] bg-secondary/40 text-xs @sm:w-[155px]"
           >
             <SelectValue>
               <span style={{ fontFamily: getPreviewFontFamily(activeFont) }}>{activeFont}</span>
