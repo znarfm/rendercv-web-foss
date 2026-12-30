@@ -390,10 +390,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
         <SidebarFooter className="p-3">
           <div
-            className="mb-2 flex items-center gap-1.5 px-2 text-[11px] text-muted-foreground"
+            className="mb-2 flex items-center gap-2 px-2 text-[11px] text-muted-foreground"
             title="Changes autosave to this browser only. Nothing is uploaded."
           >
-            <HardDrive className="size-3 shrink-0" />
+            <HardDrive className="size-4 shrink-0" />
             <span>Saved in this browser only</span>
           </div>
           <SidebarMenu className="gap-0.5">

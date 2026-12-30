@@ -167,7 +167,7 @@ const PdfPageView: React.FC<PdfPageViewProps> = ({
   useEffect(() => {
     if (!visible) return;
     let cancelled = false;
-    const viewport = pageInfo.page.getViewport({ scale });
+    const baseViewport = pageInfo.page.getViewport({ scale: 1 });
 
     void pageInfo.page
       .getAnnotations()
@@ -178,8 +178,14 @@ const PdfPageView: React.FC<PdfPageViewProps> = ({
           if (annotation.subtype !== "Link" || !annotation.url) continue;
           const href = sanitizePdfLink(annotation.url);
           if (!href) continue;
-          const [x1, y1] = viewport.convertToViewportPoint(annotation.rect[0], annotation.rect[1]);
-          const [x2, y2] = viewport.convertToViewportPoint(annotation.rect[2], annotation.rect[3]);
+          const [x1, y1] = baseViewport.convertToViewportPoint(
+            annotation.rect[0],
+            annotation.rect[1],
+          );
+          const [x2, y2] = baseViewport.convertToViewportPoint(
+            annotation.rect[2],
+            annotation.rect[3],
+          );
           const left = Math.min(x1, x2);
           const top = Math.min(y1, y2);
           const width = Math.abs(x2 - x1);
@@ -194,14 +200,14 @@ const PdfPageView: React.FC<PdfPageViewProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [pageInfo, scale, visible]);
+  }, [pageInfo, visible]);
 
   return (
     <article
       ref={wrapperRef}
       aria-label={`PDF page ${pageNumber} of ${totalPages}`}
       aria-busy={!rendered}
-      className="relative shrink-0 overflow-hidden rounded-sm bg-white shadow-(--paper-shadow) ring-1 ring-black/5 dark:ring-white/10"
+      className="relative shrink-0 overflow-hidden rounded-sm bg-white shadow-(--paper-shadow) ring-1 ring-black/5 [contain:layout_style_paint] dark:ring-white/10"
       style={
         {
           width: pageInfo.width * scale,
@@ -238,10 +244,10 @@ const PdfPageView: React.FC<PdfPageViewProps> = ({
             aria-label={`Open link ${link.href}`}
             className="absolute z-[2] rounded-sm transition-colors hover:bg-primary/10 focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:outline-none"
             style={{
-              left: link.left,
-              top: link.top,
-              width: link.width,
-              height: link.height,
+              left: link.left * scale,
+              top: link.top * scale,
+              width: link.width * scale,
+              height: link.height * scale,
             }}
           />
         );
@@ -277,16 +283,29 @@ const PdfPreviewComponent: React.FC<PdfPreviewProps> = ({
     const element = scrollRef.current;
     if (!element) return;
 
+    let rafId: number | null = null;
     const measure = () => {
       const styles = getComputedStyle(element);
       const horizontalPadding = parseFloat(styles.paddingLeft) + parseFloat(styles.paddingRight);
-      setAvailableWidth(Math.max(0, element.clientWidth - horizontalPadding));
+      const nextWidth = Math.max(0, Math.round(element.clientWidth - horizontalPadding));
+      setAvailableWidth((prev) => (prev === nextWidth ? prev : nextWidth));
+    };
+
+    const scheduleMeasure = () => {
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = null;
+        measure();
+      });
     };
 
     measure();
-    const observer = new ResizeObserver(measure);
+    const observer = new ResizeObserver(scheduleMeasure);
     observer.observe(element);
-    return () => observer.disconnect();
+    return () => {
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+      observer.disconnect();
+    };
   }, []);
 
   useEffect(() => {
