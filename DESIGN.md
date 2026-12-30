@@ -190,7 +190,7 @@ The editor sub-tabs (`CV`, `Design`, `Locale`, `Settings`) intentionally use fou
 
 ## Typography
 
-**UI / Body Font:** System sans-serif (`-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif`). Zero webfont download keeps cold loads fast and matches native OS rendering.
+**UI / Body Font:** System sans-serif (`-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif`). Zero webfont download keeps cold loads fast and matches native OS rendering. On-demand font selector preview faces are registered under a prefixed family (`"RenderCV Preview <family>"`) so CDN fonts like `Roboto` never override `--font-sans`.
 **Mono Font:** System monospace (`ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace`). Reserved exclusively for Monaco YAML editing, error traces, and code output.
 
 ### Hierarchy
@@ -208,6 +208,7 @@ The editor sub-tabs (`CV`, `Design`, `Locale`, `Settings`) intentionally use fou
 - **Primary desktop structure (`>= 1024px`):** Collapsible left sidebar (`250px` default via `--sidebar-width`), top global header (`48px` height), and horizontal resizable split-pane (`50% / 50%` default, `25%` minimum each) separated by a `6px` draggable handle (`w-1.5 bg-border hover:bg-primary/60`).
 - **Pane headers:** `36px` tall (`h-9`) hairline-bordered bars inside editor and preview panes for status badges, page counts, and pane-local actions (Print PDF).
 - **Compact layout (`< 1024px`, `COMPACT_BREAKPOINT = 1024`):** Split-pane switches to a top `Editor | Preview` tab bar; sidebar opens as an offcanvas sheet with an explicit close button and a Search commands entry. Touch targets are at least `36px` across the full compact range (`< lg`), with `40px` floating mobile zoom controls. Desktop header zoom controls, the zoom separators, and the floating zoom pill swap at `lg` (`1024px`), not `sm`. Header icon controls are `36px` below `lg` and `28px` at `lg+`.
+- **Container queries inside panes:** The editor `<Tabs>` and inner form containers use `@container` (`@sm`, `@md`, `@lg`) so controls, padding, and tab labels respond to the actual resizable pane width rather than only the viewport width.
 - **Progressive disclosure:** Every editor tab opens only its primary group by default (`Personal Information`, `Page`, `Language`, `General Settings`); only the first CV section and its first entry open initially. Each tab provides an `Expand all` / `Collapse all` control, and the CV sections show a compact `Jump to` outline.
 - **Spacing rhythm:** Tight 4px / 8px / 12px / 16px increments suited for dense data-entry forms and toolbars.
 - **Scrollbars:** Thin `8px` custom scrollbars styled with `--scrollbar-thumb` and `--scrollbar-thumb-hover` over transparent tracks.
@@ -270,7 +271,7 @@ Dual-purpose switcher for mobile `Editor | Preview` views and editor sections (`
 - **Default variant:** `3px` padded muted track (`h-8`, `8px` radius, `relative`) with a sliding `TabsIndicator` pill (`shadow-sm` by default; tinted border/background with `shadow-none` on the 4 editor tabs via `indicatorClassName`).
 - **Line variant:** Transparent track where `TabsIndicator` renders as a `2px` sliding bottom foreground bar with no shadow (replacing per-trigger `after:` pseudo-elements).
 - **Motion:** Indicator slides via `translate-x-(--active-tab-left)` and transitions `translate`, `width`, `height`, `background-color`, and `border-color` over `200ms cubic-bezier(0.22, 1, 0.36, 1)`. Under `prefers-reduced-motion: reduce`, spatial movement drops and color/border transitions run at `120ms`. Panel content enters with `tab-panel-in` (`180ms cubic-bezier(0.22, 1, 0.36, 1)`, opacity + `4px` Y-shift; fade-only under reduced motion).
-- **Mobile 4-tab layout:** `VisualEditor` removes `overflow-x-auto` and uses compact mobile trigger spacing (`gap-1 px-1.5 sm:gap-1.5 sm:px-2`) so `CV`, `Design`, `Locale`, and `Settings` fit without horizontal scrolling or scrollbars.
+- **Mobile & narrow-pane 4-tab layout:** `VisualEditor` removes `overflow-x-auto` and uses container-query trigger spacing (`gap-1 px-1.5 text-xs @sm:gap-1.5 @sm:px-2.5 @sm:text-sm @lg:px-3.5`) so `CV`, `Design`, `Locale`, and `Settings` fit narrow panes and mobile viewports without horizontal scrolling or scrollbars.
 
 ### Badges
 
@@ -289,7 +290,7 @@ A dense `48px` single-row workbench bar grouping:
 - Left cluster: Sidebar toggle (`Mod+\`) and Undo/Redo `ButtonGroup` (`Mod+Z` / `Mod+Shift+Z`).
 - Right cluster: Command Palette search trigger (`Mod+K`, `sm–lg` icon, `lg+` full), Form/YAML `Switch`, Zoom `ButtonGroup` (`-` / `Fit` / `+`, `lg+`; floating preview pill below `lg`), split `ExportMenu` (`PDF` `Mod+S` + dropdown for YAML/Typst/HTML/Markdown/PNG), and `Theme` selector (`System` / `Light` / `Dark`, closes on selection).
 - Vertical separators are `16px` tall and optically centered against the `28px`/`36px` controls; they never use `self-stretch`.
-- Status: sidebar footer shows `Saved in this browser only`; preview header shows a labelled `Rendered HH:MM` badge with full timestamp tooltip.
+- **Status:** Sidebar footer shows `Saved in this browser only` aligned to the `SidebarMenuButton` label column (`gap-2`, `size-4` icon); preview header shows a labelled `Rendered HH:MM` badge with full timestamp tooltip. PDF page articles isolate repaints via `contain: layout style paint`.
 - Theme card selector and FontSelectRow use one joined `ButtonGroup` (28px desktop / 36px compact) with shared background and seam-free 8px outer radius.
 - Advanced Section Title Style uses a compact descriptive `Select` instead of raw glyph toggles; Links switches live under Advanced Styling rather than a separate card.
 
@@ -310,6 +311,6 @@ A dense `48px` single-row workbench bar grouping:
 
 - **Don't** add marketing gradients, glassmorphic cards, or decorative shadows to panes, headers, or form cards.
 - **Don't** replace `--ui-accent` with `--accent` for hover surfaces; hover states must stay neutral and quiet.
-- **Don't** introduce custom web fonts into the app chrome; keep the zero-network system sans/mono stack.
+- **Don't** introduce custom web fonts into the app chrome; keep the zero-network system sans/mono stack, and namespace any on-demand preview `FontFace` entries (`"RenderCV Preview <family>"`) so they cannot shadow system fonts.
 - **Don't** put unstyled raw colors inside components when a semantic CSS custom property (`--bg-header`, `--preview-bg`, `--border`, `--primary`) exists.
 - **Don't** override the PDF canvas background with dark tints inside the document itself; `.pdf-text-layer` intentionally uses `color-scheme: only light`.

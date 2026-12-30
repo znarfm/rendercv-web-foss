@@ -197,7 +197,7 @@ export function AppHeader({
                 <Button
                   variant="outline"
                   size="icon-sm"
-                  aria-label="Zoom Out"
+                  aria-label="Zoom out"
                   onClick={onZoomOut}
                   className="bg-secondary/40 text-muted-foreground hover:text-foreground pointer-coarse:size-9"
                 />
@@ -237,7 +237,7 @@ export function AppHeader({
                 <Button
                   variant="outline"
                   size="icon-sm"
-                  aria-label="Zoom In"
+                  aria-label="Zoom in"
                   onClick={onZoomIn}
                   className="bg-secondary/40 text-muted-foreground hover:text-foreground pointer-coarse:size-9"
                 />

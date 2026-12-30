@@ -112,10 +112,20 @@ function AppShell() {
     releasePdfUrl,
   } = useCvRenderer();
 
-  const parsedForm = useMemo(
-    () => (activeResume ? yamlToModel(activeResume.yaml) : { model: null, error: null }),
-    [activeResume],
-  );
+  const [lastApplied, setLastApplied] = useState<{
+    resumeId: string;
+    yaml: string;
+    model: RenderCVFormModel;
+  } | null>(null);
+
+  const activeYaml = activeResume?.yaml;
+  const parsedForm = useMemo(() => {
+    if (!activeYaml) return { model: null, error: null };
+    if (lastApplied && lastApplied.resumeId === activeResumeId && lastApplied.yaml === activeYaml) {
+      return { model: lastApplied.model, error: null };
+    }
+    return yamlToModel(activeYaml);
+  }, [activeResumeId, activeYaml, lastApplied]);
   const formModel = parsedForm.model;
 
   const [tabWarning, setTabWarning] = useState<{
@@ -170,6 +180,11 @@ function AppShell() {
   ) => {
     setSyncWarning(null);
     const newYaml = modelToYaml(updatedModel);
+    setLastApplied({
+      resumeId: activeResumeId,
+      yaml: newYaml,
+      model: updatedModel,
+    });
     updateActiveYaml(newYaml);
     const photoToRender = photoOverride !== undefined ? photoOverride : activePhotoRef.current;
     scheduleRender(newYaml, false, photoToRender);
