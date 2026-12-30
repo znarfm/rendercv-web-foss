@@ -198,7 +198,7 @@ export function PreviewPane({
         {error && (
           <Alert
             variant="destructive"
-            className="absolute inset-x-2.5 top-2.5 z-20 w-auto border-destructive/40 bg-card shadow-md"
+            className="absolute inset-x-2.5 top-2.5 z-20 w-auto border-destructive/40 bg-card shadow-md motion-safe:animate-in motion-safe:duration-150 motion-safe:ease-out motion-safe:fade-in-0 motion-safe:slide-in-from-top-1 motion-reduce:animate-in motion-reduce:duration-100 motion-reduce:fade-in-0"
           >
             <AlertCircle className="size-4" />
             <AlertTitle className="flex items-center justify-between gap-2 text-xs">

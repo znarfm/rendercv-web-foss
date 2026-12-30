@@ -535,7 +535,7 @@ function AppShell() {
 
         {/* Sync Warning Banner */}
         {syncWarning && (
-          <Alert className="rounded-none border-x-0 border-t-0 border-warning-border bg-warning-bg px-4 py-1.5 text-warning">
+          <Alert className="rounded-none border-x-0 border-t-0 border-warning-border bg-warning-bg px-4 py-1.5 text-warning motion-safe:animate-in motion-safe:duration-150 motion-safe:ease-out motion-safe:fade-in-0 motion-safe:slide-in-from-top-1 motion-reduce:animate-in motion-reduce:duration-100 motion-reduce:fade-in-0">
             <AlertCircle className="size-3.5" />
             <AlertDescription className="flex flex-wrap items-center justify-between gap-2 text-xs text-current">
               <span className="min-w-0">
