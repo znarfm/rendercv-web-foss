@@ -51,7 +51,51 @@ describe("fonts config", () => {
     expect(extractFontFamiliesFromTypst('#set text(font: "New Computer Modern")')).toEqual([]);
   });
 
-  it("formats preview font-family stack with UI fallback", () => {
-    expect(getPreviewFontFamily("EB Garamond")).toBe('"EB Garamond", var(--font-sans)');
+  it("formats preview font-family stack with namespaced family and UI fallback", () => {
+    expect(getPreviewFontFamily("EB Garamond")).toBe(
+      '"RenderCV Preview EB Garamond", var(--font-sans)',
+    );
+  });
+
+  it("registers preview FontFace entries under namespaced families", async () => {
+    const added: Array<{ family: string; source: string }> = [];
+    const origDocument = globalThis.document;
+    const origFontFace = globalThis.FontFace;
+
+    class MockFontFace {
+      family: string;
+      source: string;
+      constructor(family: string, source: string) {
+        this.family = family;
+        this.source = source;
+      }
+      load() {
+        return Promise.resolve(this);
+      }
+    }
+
+    Object.defineProperty(globalThis, "FontFace", {
+      value: MockFontFace,
+      configurable: true,
+    });
+    Object.defineProperty(globalThis, "document", {
+      value: {
+        fonts: {
+          add: (face: MockFontFace) => added.push({ family: face.family, source: face.source }),
+          delete: () => true,
+        },
+      },
+      configurable: true,
+    });
+
+    try {
+      const { loadPreviewFonts } = await import("./fonts");
+      loadPreviewFonts();
+      expect(added.some((f) => f.family === "RenderCV Preview Roboto")).toBe(true);
+      expect(added.some((f) => f.family === "Roboto")).toBe(false);
+    } finally {
+      Object.defineProperty(globalThis, "document", { value: origDocument, configurable: true });
+      Object.defineProperty(globalThis, "FontFace", { value: origFontFace, configurable: true });
+    }
   });
 });

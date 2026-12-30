@@ -119,10 +119,17 @@ export function extractFontFamiliesFromTypst(typstSource: string): string[] {
   return [...found];
 }
 
+const PREVIEW_FONT_PREFIX = "RenderCV Preview ";
+
 const previewLoadStarted = new Set<string>();
+
+function getPreviewFontFaceFamily(fontName: string): string {
+  return `${PREVIEW_FONT_PREFIX}${fontName}`;
+}
 
 /**
  * Registers CSS FontFace entries for all font selector previews once per session.
+ * Uses a prefixed family name so preview faces never override UI font stacks (e.g. Roboto).
  */
 export function loadPreviewFonts(): void {
   if (typeof document === "undefined" || typeof FontFace === "undefined") return;
@@ -131,7 +138,7 @@ export function loadPreviewFonts(): void {
     if (previewLoadStarted.has(family)) continue;
     previewLoadStarted.add(family);
 
-    const face = new FontFace(family, `url("${url}")`);
+    const face = new FontFace(getPreviewFontFaceFamily(family), `url("${url}")`);
     document.fonts.add(face);
     void face.load().catch(() => {
       // Allow retry if offline or transient network error.
@@ -142,5 +149,5 @@ export function loadPreviewFonts(): void {
 }
 
 export function getPreviewFontFamily(fontName: string): string {
-  return `"${fontName}", var(--font-sans)`;
+  return `"${getPreviewFontFaceFamily(fontName)}", var(--font-sans)`;
 }
