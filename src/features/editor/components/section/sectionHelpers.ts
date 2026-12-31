@@ -111,10 +111,12 @@ export function remapOpenEntriesOnReorder(
 }
 
 export function remapOpenEntriesOnRemove(open: string[], removedIdx: number): string[] {
-  return open
-    .map(Number)
-    .filter((n) => n !== removedIdx)
-    .map((n) => String(n > removedIdx ? n - 1 : n));
+  return open.flatMap((value) => {
+    const n = Number(value);
+    if (!Number.isInteger(n) || n < 0) return [value];
+    if (n === removedIdx) return [];
+    return [String(n > removedIdx ? n - 1 : n)];
+  });
 }
 
 export function remapOpenEntriesOnDuplicate(open: string[], sourceIdx: number): string[] {

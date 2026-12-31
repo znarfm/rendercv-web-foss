@@ -57,11 +57,9 @@ export const DesignEditor: React.FC<DesignEditorProps> = ({
   const currentTheme = String(design.theme || "classic");
   const themeDefaults = getThemeDefaults(currentTheme);
   const hasOverrides = hasDesignOverrides(design);
-  const currentThemeIdx = Math.max(
-    0,
-    THEME_OPTIONS.findIndex((t) => t.value === currentTheme),
-  );
-  const currentThemeOption = THEME_OPTIONS[currentThemeIdx];
+  const foundThemeIdx = THEME_OPTIONS.findIndex((t) => t.value === currentTheme);
+  const currentThemeIdx = foundThemeIdx >= 0 ? foundThemeIdx : 0;
+  const currentThemeOption = foundThemeIdx >= 0 ? THEME_OPTIONS[foundThemeIdx] : undefined;
 
   const handleResetDesign = () => {
     onChange({

@@ -42,11 +42,13 @@ export function useZoom() {
     setFitWidth(false);
     setZoom((prev) => {
       const next = typeof valOrFn === "function" ? valOrFn(prev) : valOrFn;
-      const clamped = clampZoom(next);
-      writeZoomStorage(String(clamped));
-      return clamped;
+      return clampZoom(next);
     });
   }, []);
+
+  useEffect(() => {
+    writeZoomStorage(fitWidth ? "fit" : String(zoom));
+  }, [fitWidth, zoom]);
 
   useEffect(() => {
     const handleWheel = (e: WheelEvent) => {

@@ -123,13 +123,18 @@ export function useResumePhoto(
   };
 
   const removePhoto = (onRemoved: () => void) => {
-    void deleteResumePhoto(activeResumeId).catch(() => {});
+    const resumeId = activeResumeIdRef.current;
+    void deleteResumePhoto(resumeId).catch((err: unknown) => {
+      toast.error("Failed to remove stored photo", {
+        description: err instanceof Error ? err.message : String(err),
+      });
+    });
     if (previewUrlRef.current) {
       URL.revokeObjectURL(previewUrlRef.current);
       previewUrlRef.current = null;
     }
     photoRef.current = null;
-    setState({ resumeId: activeResumeId, photo: null, previewUrl: null });
+    setState({ resumeId, photo: null, previewUrl: null });
     onRemoved();
     toast.success("Removed photo");
   };

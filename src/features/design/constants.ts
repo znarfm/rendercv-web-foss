@@ -69,5 +69,5 @@ export const TYPOGRAPHY_TOGGLE_FIELDS = [
 ] as const;
 
 export function formatFieldLabel(field: string): string {
-  return field.replace("_", " ").replace(/\b\w/g, (c) => c.toUpperCase());
+  return field.replaceAll("_", " ").replace(/\b\w/g, (c) => c.toUpperCase());
 }

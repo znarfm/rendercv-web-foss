@@ -32,7 +32,7 @@ export function sanitizePhotoFilename(name: string, mimeType?: string): string {
 
   const extFromMime = mimeType ? MIME_EXTENSIONS[mimeType.toLowerCase()] : undefined;
   const allowedExt = ["png", "jpg", "jpeg", "webp"].includes(rawExt) ? rawExt : undefined;
-  const ext = allowedExt ?? extFromMime ?? "png";
+  const ext = extFromMime ?? allowedExt ?? "png";
 
   return `${cleanStem}.${ext}`;
 }
@@ -62,6 +62,7 @@ function openDb(): Promise<IDBDatabase | null> {
     };
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error ?? new Error("Failed to open photo storage."));
+    request.onblocked = () => reject(new Error("Photo storage upgrade blocked by another tab."));
   });
 }
 

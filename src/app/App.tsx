@@ -329,15 +329,30 @@ function AppShell() {
       }
     };
 
+    const resetDrag = () => {
+      dragDepthRef.current = 0;
+      setIsDraggingFile(false);
+    };
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") resetDrag();
+    };
+
     window.addEventListener("dragenter", onDragEnter);
     window.addEventListener("dragover", onDragOver);
     window.addEventListener("dragleave", onDragLeave);
     window.addEventListener("drop", onDrop);
+    window.addEventListener("dragend", resetDrag);
+    window.addEventListener("blur", resetDrag);
+    window.addEventListener("keydown", onKeyDown);
     return () => {
       window.removeEventListener("dragenter", onDragEnter);
       window.removeEventListener("dragover", onDragOver);
       window.removeEventListener("dragleave", onDragLeave);
       window.removeEventListener("drop", onDrop);
+      window.removeEventListener("dragend", resetDrag);
+      window.removeEventListener("blur", resetDrag);
+      window.removeEventListener("keydown", onKeyDown);
     };
   }, []);
 
@@ -386,11 +401,24 @@ function AppShell() {
     if (next) applyModelUpdate(next);
   };
 
+  const scrollTimerRef = useRef<number | null>(null);
+  useEffect(() => {
+    return () => {
+      if (scrollTimerRef.current !== null) {
+        window.clearTimeout(scrollTimerRef.current);
+      }
+    };
+  }, []);
+
   const handleSelectSection = (sectionKey: string) => {
     setActiveTab("CV");
     setViewMode("form");
     if (isMobile) setMobileTab("editor");
-    window.setTimeout(() => {
+    if (scrollTimerRef.current !== null) {
+      window.clearTimeout(scrollTimerRef.current);
+    }
+    scrollTimerRef.current = window.setTimeout(() => {
+      scrollTimerRef.current = null;
       const target = document.querySelector<HTMLElement>(
         `[data-section-key="${CSS.escape(sectionKey)}"]`,
       );

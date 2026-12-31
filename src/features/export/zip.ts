@@ -121,7 +121,10 @@ export function createZipBlob(entries: ZipEntry[]): Blob {
 function findEocdOffset(bytes: Uint8Array, view: DataView): number {
   const minOffset = Math.max(0, bytes.length - 22 - 0xffff);
   for (let i = bytes.length - 22; i >= minOffset; i -= 1) {
-    if (view.getUint32(i, true) === END_OF_CENTRAL_DIR_SIGNATURE) {
+    if (
+      view.getUint32(i, true) === END_OF_CENTRAL_DIR_SIGNATURE &&
+      i + 22 + view.getUint16(i + 20, true) === bytes.length
+    ) {
       return i;
     }
   }

@@ -482,7 +482,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   ["Redo", "Mod+Shift+Z"],
                   ["Form / YAML view", "Mod+Shift+Y"],
                   ["Download PDF", "Mod+S"],
-                  ["Zoom out / in", "Mod+-"],
+                  ["Zoom out", "Mod+-"],
+                  ["Zoom in", "Mod+="],
                   ["Fit width", "Mod+0"],
                 ].map(([label, shortcut]) => (
                   <div
