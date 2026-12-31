@@ -336,11 +336,24 @@ function AppShell() {
     };
   }, []);
 
+  const formModelRef = useRef(formModel);
+  const pushHistoryRef = useRef(pushHistory);
+  const applyModelUpdateRef = useRef(applyModelUpdate);
+  useEffect(() => {
+    formModelRef.current = formModel;
+    pushHistoryRef.current = pushHistory;
+    applyModelUpdateRef.current = applyModelUpdate;
+  });
+
   const handleUploadPhoto = (file: File) => {
     void uploadPhoto(file, (filename, stored) => {
-      if (!formModel) return;
-      pushHistory(formModel);
-      applyModelUpdate({ ...formModel, cv: { ...formModel.cv, photo: filename } }, stored);
+      const latestModel = formModelRef.current;
+      if (!latestModel) return;
+      pushHistoryRef.current(latestModel);
+      applyModelUpdateRef.current(
+        { ...latestModel, cv: { ...latestModel.cv, photo: filename } },
+        stored,
+      );
     });
   };
 

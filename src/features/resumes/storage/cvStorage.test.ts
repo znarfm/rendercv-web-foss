@@ -93,7 +93,7 @@ describe("cvStorage seam", () => {
 
     try {
       expect(loadStoredResumes()).toEqual([]);
-      expect(() => saveStoredResumes([])).not.toThrow();
+      expect(saveStoredResumes([])).toBe(false);
       expect(getStoredActiveId()).toBeNull();
       expect(() => setStoredActiveId("abc")).not.toThrow();
     } finally {

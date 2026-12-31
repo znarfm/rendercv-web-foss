@@ -31,6 +31,18 @@ export function useResumePhoto(
   const photoRef = useRef<StoredPhoto | null>(null);
   const previewUrlRef = useRef<string | null>(null);
   const activeResumeIdRef = useRef(activeResumeId);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      if (previewUrlRef.current) {
+        URL.revokeObjectURL(previewUrlRef.current);
+        previewUrlRef.current = null;
+      }
+    };
+  }, []);
 
   useEffect(() => {
     activeResumeIdRef.current = activeResumeId;
@@ -66,15 +78,6 @@ export function useResumePhoto(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeResumeId, reloadNonce, onLoaded]);
 
-  useEffect(() => {
-    return () => {
-      if (previewUrlRef.current) {
-        URL.revokeObjectURL(previewUrlRef.current);
-        previewUrlRef.current = null;
-      }
-    };
-  }, []);
-
   const uploadPhoto = async (
     file: File,
     onApplied: (filename: string, stored: StoredPhoto) => void,
@@ -92,11 +95,16 @@ export function useResumePhoto(
       return;
     }
 
+    const resumeId = activeResumeIdRef.current;
     try {
       const bytes = new Uint8Array(await file.arrayBuffer());
       const filename = sanitizePhotoFilename(file.name, file.type);
       const stored: StoredPhoto = { filename, mimeType: file.type, bytes };
-      await saveResumePhoto(activeResumeId, stored);
+      await saveResumePhoto(resumeId, stored);
+
+      if (!mountedRef.current || resumeId !== activeResumeIdRef.current) {
+        return;
+      }
 
       if (previewUrlRef.current) {
         URL.revokeObjectURL(previewUrlRef.current);
@@ -104,7 +112,7 @@ export function useResumePhoto(
       const previewUrl = URL.createObjectURL(new Blob([bytes.slice()], { type: file.type }));
       previewUrlRef.current = previewUrl;
       photoRef.current = stored;
-      setState({ resumeId: activeResumeId, photo: stored, previewUrl });
+      setState({ resumeId, photo: stored, previewUrl });
       onApplied(filename, stored);
       toast.success(`Uploaded "${filename}"`);
     } catch (err) {

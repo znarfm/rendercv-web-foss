@@ -82,11 +82,13 @@ export function loadStoredResumes(): ResumeRecord[] {
   return [];
 }
 
-export function saveStoredResumes(resumes: ResumeRecord[]): void {
+export function saveStoredResumes(resumes: ResumeRecord[]): boolean {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(resumes));
+    return true;
   } catch (e) {
     console.error("Failed to save resumes:", e);
+    return false;
   }
 }
 
