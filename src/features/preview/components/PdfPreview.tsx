@@ -195,7 +195,9 @@ const PdfPageView: React.FC<PdfPageViewProps> = ({
         }
         setLinks(nextLinks);
       })
-      .catch(() => {});
+      .catch(() => {
+        if (!cancelled) setLinks([]);
+      });
 
     return () => {
       cancelled = true;

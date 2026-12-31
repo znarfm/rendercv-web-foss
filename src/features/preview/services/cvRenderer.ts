@@ -77,6 +77,13 @@ function handleWorkerMessage(event: MessageEvent<RenderWorkerResponse>): void {
 }
 
 function handleWorkerError(event: ErrorEvent): void {
+  const deadWorker = worker;
+  worker = null;
+  if (deadWorker) {
+    deadWorker.onmessage = null;
+    deadWorker.onerror = null;
+    deadWorker.terminate?.();
+  }
   if (!pendingRender) return;
   const current = pendingRender;
   pendingRender = null;

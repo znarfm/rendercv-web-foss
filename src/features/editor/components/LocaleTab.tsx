@@ -200,7 +200,10 @@ export const LocaleTab: React.FC<LocaleTabProps> = ({
                   label={month}
                   value={monthAbbrs[idx] || ""}
                   onChange={(val) => {
-                    const copy = [...monthAbbrs];
+                    const copy = Array.from(
+                      { length: MONTH_NAMES.length },
+                      (_, i) => monthAbbrs[i] ?? "",
+                    );
                     copy[idx] = val;
                     onUpdate({ month_abbreviations: copy });
                   }}

@@ -2,7 +2,14 @@ export function slugifyFilename(title: string | undefined, ext: string, fallback
   const trimmed = title?.trim();
   if (!trimmed) return fallback;
   const cleanExt = ext.replace(/^\./, "");
-  return `${trimmed.toLowerCase().replace(/\s+/g, "_")}.${cleanExt}`;
+  const slug = trimmed
+    .toLowerCase()
+    .replace(/[\\/:*?"<>|]+/g, "_")
+    .replace(/\.\.+/g, ".")
+    .replace(/\s+/g, "_")
+    .replace(/^[_.-]+|[_.-]+$/g, "");
+  if (!slug) return fallback;
+  return `${slug}.${cleanExt}`;
 }
 
 export function downloadUrl(url: string, filename: string): void {
@@ -17,7 +24,7 @@ export function downloadUrl(url: string, filename: string): void {
 export function downloadBlob(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob);
   downloadUrl(url, filename);
-  URL.revokeObjectURL(url);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 export function downloadText(content: string, filename: string, mimeType: string): void {

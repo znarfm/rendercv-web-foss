@@ -43,6 +43,7 @@ import { useEditorPanelState } from "@/features/editor/hooks/useEditorPanelState
 const CommandPalette = lazy(() =>
   import("@/app/CommandPalette").then((m) => ({ default: m.CommandPalette })),
 );
+const YamlEditor = lazy(() => import("@/features/editor/components/YamlEditor"));
 
 export default function App() {
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(() => {
@@ -216,6 +217,11 @@ function AppShell() {
     if (isMobile) setOpenMobile(false);
   };
 
+  const activeResumeIdRef = useRef(activeResumeId);
+  useEffect(() => {
+    activeResumeIdRef.current = activeResumeId;
+  }, [activeResumeId]);
+
   const handleImportZip = async (file: File) => {
     try {
       const bytes = new Uint8Array(await file.arrayBuffer());
@@ -243,7 +249,7 @@ function AppShell() {
           }
         }),
       );
-      if (lastHasPhoto) {
+      if (lastHasPhoto && activeResumeIdRef.current === lastId) {
         reloadPhoto();
       }
       const photoSuffix =
@@ -324,30 +330,57 @@ function AppShell() {
       }
     };
 
+    const resetDrag = () => {
+      dragDepthRef.current = 0;
+      setIsDraggingFile(false);
+    };
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") resetDrag();
+    };
+
     window.addEventListener("dragenter", onDragEnter);
     window.addEventListener("dragover", onDragOver);
     window.addEventListener("dragleave", onDragLeave);
     window.addEventListener("drop", onDrop);
+    window.addEventListener("dragend", resetDrag);
+    window.addEventListener("blur", resetDrag);
+    window.addEventListener("keydown", onKeyDown);
     return () => {
       window.removeEventListener("dragenter", onDragEnter);
       window.removeEventListener("dragover", onDragOver);
       window.removeEventListener("dragleave", onDragLeave);
       window.removeEventListener("drop", onDrop);
+      window.removeEventListener("dragend", resetDrag);
+      window.removeEventListener("blur", resetDrag);
+      window.removeEventListener("keydown", onKeyDown);
     };
   }, []);
 
+  const formModelRef = useRef(formModel);
+  const pushHistoryRef = useRef(pushHistory);
+  const applyModelUpdateRef = useRef(applyModelUpdate);
+  useEffect(() => {
+    formModelRef.current = formModel;
+    pushHistoryRef.current = pushHistory;
+    applyModelUpdateRef.current = applyModelUpdate;
+  });
+
   const handleUploadPhoto = (file: File) => {
     void uploadPhoto(file, (filename, stored) => {
-      if (!formModel) return;
-      pushHistory(formModel);
-      applyModelUpdate({ ...formModel, cv: { ...formModel.cv, photo: filename } }, stored);
+      const latestModel = formModelRef.current;
+      if (!latestModel) return;
+      pushHistoryRef.current(latestModel);
+      applyModelUpdateRef.current(
+        { ...latestModel, cv: { ...latestModel.cv, photo: filename } },
+        stored,
+      );
     });
   };
 
   const handleRemovePhoto = () => {
     removePhoto(() => {
       if (!formModel) return;
-      pushHistory(formModel);
       applyModelUpdate({ ...formModel, cv: { ...formModel.cv, photo: undefined } }, null);
     });
   };
@@ -368,11 +401,24 @@ function AppShell() {
     if (next) applyModelUpdate(next);
   };
 
+  const scrollTimerRef = useRef<number | null>(null);
+  useEffect(() => {
+    return () => {
+      if (scrollTimerRef.current !== null) {
+        window.clearTimeout(scrollTimerRef.current);
+      }
+    };
+  }, []);
+
   const handleSelectSection = (sectionKey: string) => {
     setActiveTab("CV");
     setViewMode("form");
     if (isMobile) setMobileTab("editor");
-    window.setTimeout(() => {
+    if (scrollTimerRef.current !== null) {
+      window.clearTimeout(scrollTimerRef.current);
+    }
+    scrollTimerRef.current = window.setTimeout(() => {
+      scrollTimerRef.current = null;
       const target = document.querySelector<HTMLElement>(
         `[data-section-key="${CSS.escape(sectionKey)}"]`,
       );
@@ -451,6 +497,35 @@ function AppShell() {
           onTabYamlError={setSyncWarning}
           panelState={editorPanelState}
         />
+      ) : activeResume ? (
+        <Suspense
+          fallback={
+            <div className="flex flex-1 items-center justify-center gap-2 p-5 text-sm text-muted-foreground">
+              <Spinner />
+              <span>Loading YAML editor...</span>
+            </div>
+          }
+        >
+          <YamlEditor
+            value={activeResume.yaml}
+            theme={effectiveTheme === "dark" ? "vs-dark" : "light"}
+            path={`rendercv/${activeResumeId}/recovery.yaml`}
+            onChange={(value) => {
+              const nextYaml = value ?? "";
+              updateActiveYaml(nextYaml);
+              const { model: recovered } = yamlToModel(nextYaml);
+              if (recovered) {
+                setSyncWarning(null);
+                setLastApplied({
+                  resumeId: activeResumeId,
+                  yaml: nextYaml,
+                  model: recovered,
+                });
+                scheduleRender(nextYaml, false, activePhotoRef.current);
+              }
+            }}
+          />
+        </Suspense>
       ) : (
         <div className="flex flex-1 items-center justify-center gap-2 p-5 text-sm text-muted-foreground">
           <Spinner />

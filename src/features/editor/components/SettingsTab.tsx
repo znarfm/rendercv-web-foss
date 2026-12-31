@@ -23,6 +23,18 @@ interface SettingsTabProps {
   onOpenSectionsChange?: (next: string[]) => void;
 }
 
+function isValidCurrentDate(value: string): boolean {
+  const trimmed = value.trim();
+  if (trimmed === "today") return true;
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
+  if (!match) return false;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const dt = new Date(Date.UTC(year, month - 1, day));
+  return dt.getUTCFullYear() === year && dt.getUTCMonth() === month - 1 && dt.getUTCDate() === day;
+}
+
 export const SettingsTab: React.FC<SettingsTabProps> = ({
   settings,
   onUpdate,
@@ -30,13 +42,19 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
   onOpenSectionsChange,
 }) => {
   const [newKeyword, setNewKeyword] = useState("");
+  const externalDate = str(settings.current_date, "today");
+  const [lastExternalDate, setLastExternalDate] = useState<string>(externalDate);
   const [dateDraft, setDateDraft] = useState<string | null>(null);
-  const currentDate = dateDraft ?? str(settings.current_date, "today");
-  const dateError = /^(today|\d{4}-\d{2}-\d{2})$/.test(currentDate.trim())
+  if (externalDate !== lastExternalDate) {
+    setLastExternalDate(externalDate);
+    setDateDraft(null);
+  }
+  const currentDate = dateDraft ?? externalDate;
+  const dateError = isValidCurrentDate(currentDate)
     ? null
-    : "Enter 'today' or a date like 2026-12-25.";
+    : "Enter 'today' or a valid calendar date like 2026-12-25.";
   const boldKeywords = Array.isArray(settings.bold_keywords)
-    ? (settings.bold_keywords as string[])
+    ? settings.bold_keywords.filter((item): item is string => typeof item === "string")
     : [];
 
   const handleAddKeyword = () => {
@@ -72,9 +90,11 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
                 label="Current Date"
                 value={currentDate}
                 onChange={(v) => {
-                  setDateDraft(v);
-                  if (/^(today|\d{4}-\d{2}-\d{2})$/.test(v.trim())) {
+                  if (isValidCurrentDate(v)) {
+                    setDateDraft(null);
                     onUpdate({ current_date: v });
+                  } else {
+                    setDateDraft(v);
                   }
                 }}
                 placeholder="today or YYYY-MM-DD"

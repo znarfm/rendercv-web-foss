@@ -211,7 +211,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 } else {
                   toast.error("ZIP import is not available");
                 }
-              } else {
+              } else if (/\.(ya?ml)$/i.test(file.name)) {
                 const title = file.name.replace(/\.(ya?ml)$/i, "");
                 void file
                   .text()
@@ -223,6 +223,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       description: err instanceof Error ? err.message : String(err),
                     });
                   });
+              } else {
+                toast.error("Unsupported file type", {
+                  description: "Please select a .yaml, .yml, or .zip file.",
+                });
               }
               e.target.value = "";
             }}
@@ -478,7 +482,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   ["Redo", "Mod+Shift+Z"],
                   ["Form / YAML view", "Mod+Shift+Y"],
                   ["Download PDF", "Mod+S"],
-                  ["Zoom out / in", "Mod+-"],
+                  ["Zoom out", "Mod+-"],
+                  ["Zoom in", "Mod+="],
                   ["Fit width", "Mod+0"],
                 ].map(([label, shortcut]) => (
                   <div

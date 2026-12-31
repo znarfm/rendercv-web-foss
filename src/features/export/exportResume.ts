@@ -1,6 +1,11 @@
 import { toast } from "sonner";
 import type { ResumeRecord } from "@/features/resumes/storage/cvStorage";
-import { loadResumePhoto, type StoredPhoto } from "@/features/resumes/storage/photoStorage";
+import {
+  ACCEPTED_PHOTO_TYPES,
+  loadResumePhoto,
+  sanitizePhotoFilename,
+  type StoredPhoto,
+} from "@/features/resumes/storage/photoStorage";
 import {
   slugifyFilename,
   downloadBlob,
@@ -115,10 +120,11 @@ export async function exportAllResumesZip(
 
     const photo = await photoLoader(resume.id).catch(() => null);
     if (photo && photo.bytes.byteLength > 0) {
-      const photoFile = deduplicateFilename(`photos/${photo.filename}`, usedNames);
+      const safeName = sanitizePhotoFilename(photo.filename, photo.mimeType);
+      const photoFile = deduplicateFilename(`photos/${safeName}`, usedNames);
       entries.push({ name: photoFile, data: photo.bytes });
       manifestEntry.photoFile = photoFile;
-      manifestEntry.photoName = photo.filename;
+      manifestEntry.photoName = safeName;
       manifestEntry.photoMimeType = photo.mimeType;
       photoCount += 1;
     }
@@ -163,21 +169,25 @@ export async function parseBackupZip(bytes: Uint8Array): Promise<ParsedBackupRes
     if (parsed.version === 1 && Array.isArray(parsed.resumes)) {
       const results: ParsedBackupResume[] = [];
       for (const item of parsed.resumes) {
-        if (typeof item.yamlFile !== "string") continue;
+        if (!item || typeof item !== "object" || typeof item.yamlFile !== "string") continue;
         const yamlBytes = byName.get(item.yamlFile);
         if (!yamlBytes) continue;
         let photo: StoredPhoto | null = null;
         if (typeof item.photoFile === "string") {
           const photoBytes = byName.get(item.photoFile);
           if (photoBytes && photoBytes.byteLength > 0) {
-            const filename =
+            const rawFilename =
               typeof item.photoName === "string"
                 ? item.photoName
                 : (item.photoFile.split("/").pop() ?? "profile_photo.png");
             const mimeType =
-              typeof item.photoMimeType === "string"
+              typeof item.photoMimeType === "string" &&
+              ACCEPTED_PHOTO_TYPES.includes(
+                item.photoMimeType as (typeof ACCEPTED_PHOTO_TYPES)[number],
+              )
                 ? item.photoMimeType
-                : inferPhotoMime(filename);
+                : inferPhotoMime(rawFilename);
+            const filename = sanitizePhotoFilename(rawFilename, mimeType);
             photo = { filename, mimeType, bytes: photoBytes };
           }
         }

@@ -213,7 +213,7 @@ export const AdvancedSection: React.FC<DesignSectionProps> = ({ design, defaults
                 </FieldLabel>
                 <Input
                   id="design-tpl-footer"
-                  value={design.templates?.footer || defaults.templates.footer}
+                  value={design.templates?.footer ?? defaults.templates.footer}
                   onChange={(e) => onPatch(["templates"], { footer: e.target.value })}
                   className="font-mono text-xs"
                 />
@@ -230,7 +230,7 @@ export const AdvancedSection: React.FC<DesignSectionProps> = ({ design, defaults
                 </FieldLabel>
                 <Input
                   id="design-tpl-top-note"
-                  value={design.templates?.top_note || defaults.templates.top_note}
+                  value={design.templates?.top_note ?? defaults.templates.top_note}
                   onChange={(e) => onPatch(["templates"], { top_note: e.target.value })}
                   className="font-mono text-xs"
                 />
@@ -248,7 +248,7 @@ export const AdvancedSection: React.FC<DesignSectionProps> = ({ design, defaults
                   </FieldLabel>
                   <Input
                     id="design-tpl-single-date"
-                    value={design.templates?.single_date || defaults.templates.single_date}
+                    value={design.templates?.single_date ?? defaults.templates.single_date}
                     onChange={(e) => onPatch(["templates"], { single_date: e.target.value })}
                     className="font-mono text-xs"
                   />
@@ -265,7 +265,7 @@ export const AdvancedSection: React.FC<DesignSectionProps> = ({ design, defaults
                   </FieldLabel>
                   <Input
                     id="design-tpl-date-range"
-                    value={design.templates?.date_range || defaults.templates.date_range}
+                    value={design.templates?.date_range ?? defaults.templates.date_range}
                     onChange={(e) => onPatch(["templates"], { date_range: e.target.value })}
                     className="font-mono text-xs"
                   />

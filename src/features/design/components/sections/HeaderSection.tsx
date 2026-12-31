@@ -100,26 +100,6 @@ export const HeaderSection: React.FC<DesignSectionProps & { hasPhoto?: boolean }
                   value={design.header?.photo_space_right || defaults.header.photo_space_right}
                   onChange={(v) => onPatch(["header"], { photo_space_right: v })}
                 />
-                <StackedDimension
-                  label="Below Name"
-                  value={design.header?.space_below_name || defaults.header.space_below_name}
-                  onChange={(v) => onPatch(["header"], { space_below_name: v })}
-                />
-                <StackedDimension
-                  label="Below Headline"
-                  value={
-                    design.header?.space_below_headline || defaults.header.space_below_headline
-                  }
-                  onChange={(v) => onPatch(["header"], { space_below_headline: v })}
-                />
-                <StackedDimension
-                  label="Below Connections"
-                  value={
-                    design.header?.space_below_connections ||
-                    defaults.header.space_below_connections
-                  }
-                  onChange={(v) => onPatch(["header"], { space_below_connections: v })}
-                />
               </div>
             </>
           ) : (
@@ -127,6 +107,26 @@ export const HeaderSection: React.FC<DesignSectionProps & { hasPhoto?: boolean }
               Photo layout controls appear after you add a photo in CV → Personal Information.
             </p>
           )}
+
+          <div className="mt-2 grid grid-cols-1 gap-2 @md:grid-cols-2">
+            <StackedDimension
+              label="Below Name"
+              value={design.header?.space_below_name || defaults.header.space_below_name}
+              onChange={(v) => onPatch(["header"], { space_below_name: v })}
+            />
+            <StackedDimension
+              label="Below Headline"
+              value={design.header?.space_below_headline || defaults.header.space_below_headline}
+              onChange={(v) => onPatch(["header"], { space_below_headline: v })}
+            />
+            <StackedDimension
+              label="Below Connections"
+              value={
+                design.header?.space_below_connections || defaults.header.space_below_connections
+              }
+              onChange={(v) => onPatch(["header"], { space_below_connections: v })}
+            />
+          </div>
         </div>
 
         <Separator />

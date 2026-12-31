@@ -121,14 +121,19 @@ export function createZipBlob(entries: ZipEntry[]): Blob {
 function findEocdOffset(bytes: Uint8Array, view: DataView): number {
   const minOffset = Math.max(0, bytes.length - 22 - 0xffff);
   for (let i = bytes.length - 22; i >= minOffset; i -= 1) {
-    if (view.getUint32(i, true) === END_OF_CENTRAL_DIR_SIGNATURE) {
+    if (
+      view.getUint32(i, true) === END_OF_CENTRAL_DIR_SIGNATURE &&
+      i + 22 + view.getUint16(i + 20, true) === bytes.length
+    ) {
       return i;
     }
   }
   throw new Error("Invalid ZIP file: end of central directory not found.");
 }
 
-async function inflateRaw(data: Uint8Array): Promise<Uint8Array> {
+const MAX_ZIP_ENTRY_BYTES = 50 * 1024 * 1024;
+
+async function inflateRaw(data: Uint8Array, maxBytes: number): Promise<Uint8Array> {
   if (typeof DecompressionStream === "undefined") {
     throw new Error("Deflate decompression is not supported in this browser.");
   }
@@ -136,6 +141,7 @@ async function inflateRaw(data: Uint8Array): Promise<Uint8Array> {
   const writer = stream.writable.getWriter();
   const payload = data.slice();
   const writePromise = writer.write(payload).then(() => writer.close());
+  writePromise.catch(() => {});
   const reader = stream.readable.getReader();
   const chunks: Uint8Array[] = [];
   let total = 0;
@@ -143,8 +149,12 @@ async function inflateRaw(data: Uint8Array): Promise<Uint8Array> {
   while (true) {
     const { value, done } = await reader.read();
     if (done) break;
-    chunks.push(value);
     total += value.byteLength;
+    if (total > maxBytes) {
+      await reader.cancel("Decompressed entry exceeds maximum allowed size.").catch(() => {});
+      throw new Error("Invalid ZIP file: decompressed entry exceeds allowed size.");
+    }
+    chunks.push(value);
   }
   await writePromise;
 
@@ -212,12 +222,15 @@ export async function readZipEntries(bytes: Uint8Array): Promise<ZipEntry[]> {
       throw new Error(`Invalid ZIP file: entry "${name}" exceeds archive bounds.`);
     }
 
+    if (uncompSize > MAX_ZIP_ENTRY_BYTES) {
+      throw new Error(`Invalid ZIP file: entry "${name}" exceeds maximum allowed size.`);
+    }
     const compressed = bytes.subarray(dataStart, dataEnd);
     let data: Uint8Array;
     if (method === 0) {
       data = compressed.slice();
     } else if (method === 8) {
-      data = await inflateRaw(compressed);
+      data = await inflateRaw(compressed, uncompSize);
     } else {
       throw new Error(`Unsupported ZIP compression method (${method}) for "${name}".`);
     }

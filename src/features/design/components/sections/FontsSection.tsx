@@ -15,6 +15,26 @@ import { getFontFamilyValue } from "@/features/design/themeDefaults";
 
 export const FontsSection: React.FC<DesignSectionProps> = ({ design, defaults, onPatch }) => {
   const typo = design.typography || {};
+  const patchFontFamily = (
+    field: "body" | "name" | "headline" | "connections" | "section_titles",
+    value: string,
+  ) => {
+    const rawFamily = typo.font_family;
+    if (typeof rawFamily === "string") {
+      onPatch(["typography"], {
+        font_family: {
+          body: rawFamily,
+          name: rawFamily,
+          headline: rawFamily,
+          connections: rawFamily,
+          section_titles: rawFamily,
+          [field]: value,
+        },
+      });
+      return;
+    }
+    onPatch(["typography", "font_family"], { [field]: value });
+  };
 
   return (
     <AccordionItem value="fonts" className="border-b-0">
@@ -31,27 +51,27 @@ export const FontsSection: React.FC<DesignSectionProps> = ({ design, defaults, o
             <FontSelectRow
               label="Body"
               value={getFontFamilyValue(design, defaults, "body")}
-              onChange={(v) => onPatch(["typography", "font_family"], { body: v })}
+              onChange={(v) => patchFontFamily("body", v)}
             />
             <FontSelectRow
               label="Name"
               value={getFontFamilyValue(design, defaults, "name")}
-              onChange={(v) => onPatch(["typography", "font_family"], { name: v })}
+              onChange={(v) => patchFontFamily("name", v)}
             />
             <FontSelectRow
               label="Headline"
               value={getFontFamilyValue(design, defaults, "headline")}
-              onChange={(v) => onPatch(["typography", "font_family"], { headline: v })}
+              onChange={(v) => patchFontFamily("headline", v)}
             />
             <FontSelectRow
               label="Connections"
               value={getFontFamilyValue(design, defaults, "connections")}
-              onChange={(v) => onPatch(["typography", "font_family"], { connections: v })}
+              onChange={(v) => patchFontFamily("connections", v)}
             />
             <FontSelectRow
               label="Section Titles"
               value={getFontFamilyValue(design, defaults, "section_titles")}
-              onChange={(v) => onPatch(["typography", "font_family"], { section_titles: v })}
+              onChange={(v) => patchFontFamily("section_titles", v)}
             />
           </div>
 

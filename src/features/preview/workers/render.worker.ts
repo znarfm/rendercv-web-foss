@@ -73,7 +73,7 @@ function installAssetCacheFetch(): void {
           void nativeFetch(input, init)
             .then((fresh) => {
               if (fresh.ok) {
-                void cache.put(url, fresh);
+                return cache.put(url, fresh);
               }
             })
             .catch(() => {
@@ -85,7 +85,7 @@ function installAssetCacheFetch(): void {
 
       const response = await nativeFetch(input, init);
       if (response.ok) {
-        void cache.put(url, response.clone());
+        void cache.put(url, response.clone()).catch(() => {});
       }
       return response;
     } catch {
@@ -411,7 +411,10 @@ async function ensureTypstFonts(
   compilerPromise = loadTypstCompiler()
     .then((nextCompiler) => {
       if (nextCompiler !== currentCompiler) {
-        mountedPhotoPath = null;
+        if (mountedPhotoPath) {
+          sharedAccessModel.removeFile(mountedPhotoPath);
+          mountedPhotoPath = null;
+        }
         disposeCompiler(currentCompiler);
       }
       return nextCompiler;

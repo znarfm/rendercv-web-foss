@@ -108,6 +108,54 @@ function cleanCvFields(cv: RenderCVFormModel["cv"]): RenderCVFormModel["cv"] {
   return cleaned;
 }
 
+function normalizeCvFields(rawCv: Record<string, unknown>): RenderCVFormModel["cv"] {
+  const socialNetworks = Array.isArray(rawCv.social_networks)
+    ? rawCv.social_networks.filter(isPlainObject)
+    : [];
+  const customConnections = Array.isArray(rawCv.custom_connections)
+    ? rawCv.custom_connections.filter(isPlainObject)
+    : undefined;
+  const next: RenderCVFormModel["cv"] = {
+    ...rawCv,
+    name: typeof rawCv.name === "string" ? rawCv.name : "",
+    headline: typeof rawCv.headline === "string" ? rawCv.headline : "",
+    location: typeof rawCv.location === "string" ? rawCv.location : "",
+    social_networks: socialNetworks as unknown as RenderCVSocial[],
+    sections: isPlainObject(rawCv.sections) ? rawCv.sections : {},
+  };
+  if (rawCv.custom_connections !== undefined) {
+    if (customConnections && customConnections.length > 0) {
+      next.custom_connections = customConnections;
+    } else {
+      delete next.custom_connections;
+    }
+  }
+  return cleanCvFields(next);
+}
+
+function normalizeDesignFields(
+  rawDesign: Record<string, unknown> | undefined,
+  fallbackTheme = "classic",
+): RenderCVFormModel["design"] {
+  return {
+    ...rawDesign,
+    theme:
+      typeof rawDesign?.theme === "string" && rawDesign.theme.trim()
+        ? rawDesign.theme
+        : fallbackTheme,
+  };
+}
+
+function normalizeLocaleFields(rawLocale: Record<string, unknown>): Record<string, unknown> {
+  return {
+    ...rawLocale,
+    language:
+      typeof rawLocale.language === "string" && rawLocale.language.trim()
+        ? rawLocale.language
+        : "english",
+  };
+}
+
 function dumpYaml(data: unknown): string {
   return yaml.dump(data, { indent: 2, lineWidth: -1, noRefs: true });
 }
@@ -140,24 +188,13 @@ export function yamlToModel(yamlStr: string): {
     const rawLocale = raw.locale;
     const rawSettings = raw.settings;
 
-    const cv = cleanCvFields({
-      name: (rawCv.name as string) || "",
-      headline: (rawCv.headline as string) || "",
-      location: (rawCv.location as string) || "",
-      social_networks: Array.isArray(rawCv.social_networks) ? rawCv.social_networks : [],
-      sections: isPlainObject(rawCv.sections) ? rawCv.sections : {},
-      ...rawCv,
-    });
     const model: RenderCVFormModel = {
       ...raw,
-      cv,
-      design: {
-        theme: (rawDesign?.theme as string) || "classic",
-        ...rawDesign,
-      },
+      cv: normalizeCvFields(rawCv),
+      design: normalizeDesignFields(rawDesign),
       locale:
         rawLocale && Object.keys(rawLocale).length > 0
-          ? { language: "english", ...rawLocale }
+          ? normalizeLocaleFields(rawLocale)
           : undefined,
       settings: rawSettings && Object.keys(rawSettings).length > 0 ? rawSettings : undefined,
     };
@@ -177,10 +214,7 @@ export function modelToYaml(model: RenderCVFormModel): string {
     design,
   };
   if (locale && Object.keys(locale).length > 0) {
-    clean.locale = {
-      language: locale.language || "english",
-      ...locale,
-    };
+    clean.locale = normalizeLocaleFields(locale);
   }
   if (settings && Object.keys(settings).length > 0) {
     clean.settings = settings;
@@ -197,7 +231,7 @@ export function getTabYaml(model: RenderCVFormModel, tab: EditorTab): string {
     slice = {
       locale:
         model.locale && Object.keys(model.locale).length > 0
-          ? { language: "english", ...model.locale }
+          ? normalizeLocaleFields(model.locale)
           : { language: "english" },
     };
   } else if (tab === "Settings") {
@@ -226,20 +260,20 @@ export function updateModelFromTabYaml(
       if (!isPlainObject(cvData)) {
         return { model: null, error: "CV section must be an object." };
       }
-      nextModel.cv = cleanCvFields({ ...cvData } as RenderCVFormModel["cv"]);
+      nextModel.cv = normalizeCvFields(cvData);
     } else if (tab === "Design") {
       const designData = "design" in parsed ? parsed.design : parsed;
       if (!isPlainObject(designData)) {
         return { model: null, error: "Design section must be an object." };
       }
-      nextModel.design = { ...designData } as RenderCVFormModel["design"];
+      nextModel.design = normalizeDesignFields(designData, currentModel.design?.theme || "classic");
     } else if (tab === "Locale") {
       const localeData = "locale" in parsed ? parsed.locale : parsed;
       if (!isPlainObject(localeData)) {
         return { model: null, error: "Locale section must be an object." };
       }
       if (Object.keys(localeData).length > 0) {
-        nextModel.locale = { language: "english", ...localeData };
+        nextModel.locale = normalizeLocaleFields(localeData);
       } else {
         delete nextModel.locale;
       }
@@ -308,16 +342,10 @@ export function mergeSplitYaml(model: RenderCVFormModel, yamlStr: string): Merge
     }
 
     if (key === "design") {
-      nextModel.design = {
-        ...section,
-        theme:
-          typeof section.theme === "string" && section.theme.trim()
-            ? section.theme
-            : model.design?.theme || "classic",
-      };
+      nextModel.design = normalizeDesignFields(section, model.design?.theme || "classic");
     } else if (key === "locale") {
       if (Object.keys(section).length > 0) {
-        nextModel.locale = { language: "english", ...section };
+        nextModel.locale = normalizeLocaleFields(section);
       } else {
         delete nextModel.locale;
       }

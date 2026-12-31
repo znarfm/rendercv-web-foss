@@ -61,7 +61,7 @@ export function getEntrySummary(type: EntryType, item: unknown, idx: number): st
   return str(obj.name).trim() || fallback;
 }
 
-const UNSAFE_SECTION_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+export const UNSAFE_SECTION_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 
 export function validateSectionRename(
   nextKey: string,
@@ -111,10 +111,12 @@ export function remapOpenEntriesOnReorder(
 }
 
 export function remapOpenEntriesOnRemove(open: string[], removedIdx: number): string[] {
-  return open
-    .map(Number)
-    .filter((n) => n !== removedIdx)
-    .map((n) => String(n > removedIdx ? n - 1 : n));
+  return open.flatMap((value) => {
+    const n = Number(value);
+    if (!Number.isInteger(n) || n < 0) return [value];
+    if (n === removedIdx) return [];
+    return [String(n > removedIdx ? n - 1 : n)];
+  });
 }
 
 export function remapOpenEntriesOnDuplicate(open: string[], sourceIdx: number): string[] {

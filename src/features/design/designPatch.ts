@@ -10,17 +10,23 @@ export interface DesignSectionProps {
   onPatch: DesignPatchFn;
 }
 
+function isPlainObject(value: unknown): value is DesignRecord {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
 export function patchDesignPath<T extends DesignRecord>(
   design: T,
   path: readonly string[],
   patch: DesignRecord,
 ): T {
+  const base = isPlainObject(design) ? design : ({} as T);
   if (path.length === 0) {
-    return { ...design, ...patch };
+    return { ...base, ...patch };
   }
   const [head, ...rest] = path;
+  const nextChild = isPlainObject(base[head]) ? base[head] : {};
   return {
-    ...design,
-    [head]: patchDesignPath(design[head] || {}, rest, patch),
+    ...base,
+    [head]: patchDesignPath(nextChild, rest, patch),
   };
 }

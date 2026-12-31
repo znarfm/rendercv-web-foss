@@ -20,11 +20,10 @@ interface FontSelectRowProps {
 }
 
 export const FontSelectRow: React.FC<FontSelectRowProps> = ({ label, value, onChange }) => {
-  const idx = Math.max(
-    0,
-    FONT_OPTIONS.findIndex((f) => f.value === value),
-  );
-  const activeFont = FONT_OPTIONS[idx]?.value || value || "Source Sans 3";
+  const foundIdx = FONT_OPTIONS.findIndex((f) => f.value === value);
+  const idx = foundIdx >= 0 ? foundIdx : 0;
+  const activeFont = value || FONT_OPTIONS[0]?.value || "Source Sans 3";
+  const hasCustomFont = Boolean(activeFont && foundIdx === -1);
 
   return (
     <SettingRow label={label}>
@@ -58,6 +57,14 @@ export const FontSelectRow: React.FC<FontSelectRowProps> = ({ label, value, onCh
             </SelectValue>
           </SelectTrigger>
           <SelectContent align="end" alignItemWithTrigger={false} className="min-w-[230px]">
+            {hasCustomFont && (
+              <SelectItem key={activeFont} value={activeFont} className="text-xs">
+                <span className="flex items-baseline gap-1.5">
+                  <span>{activeFont}</span>
+                  <span className="font-sans text-[11px] text-muted-foreground">(custom)</span>
+                </span>
+              </SelectItem>
+            )}
             {FONT_OPTIONS.map((font) => {
               const suffix = font.label.startsWith(font.value)
                 ? font.label.slice(font.value.length).trim()

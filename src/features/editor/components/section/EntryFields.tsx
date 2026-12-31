@@ -1,10 +1,75 @@
-import React from "react";
+import React, { useState } from "react";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { str } from "@/lib/utils";
 import type { EntryType } from "@/features/editor/utils/sectionTypes";
 import { getEntryTypeField, parseLines, strList } from "./sectionHelpers";
+
+interface DraftListFieldProps {
+  id: string;
+  placeholder: string;
+  values: string[];
+  separator: string;
+  parse: (raw: string) => string[];
+  onChange: (next: string[]) => void;
+  multiline?: boolean;
+}
+
+const DraftListField: React.FC<DraftListFieldProps> = ({
+  id,
+  placeholder,
+  values,
+  separator,
+  parse,
+  onChange,
+  multiline = false,
+}) => {
+  const externalKey = JSON.stringify(values);
+  const [draft, setDraft] = useState<string>(() => values.join(separator));
+  const [lastExternalKey, setLastExternalKey] = useState<string>(externalKey);
+
+  if (externalKey !== lastExternalKey) {
+    setLastExternalKey(externalKey);
+    if (externalKey !== JSON.stringify(parse(draft))) {
+      setDraft(values.join(separator));
+    }
+  }
+
+  const handleChange = (raw: string) => {
+    setDraft(raw);
+    onChange(parse(raw));
+  };
+
+  if (multiline) {
+    return (
+      <Textarea
+        id={id}
+        className="min-h-18 resize-y"
+        placeholder={placeholder}
+        value={draft}
+        onChange={(e) => handleChange(e.target.value)}
+      />
+    );
+  }
+
+  return (
+    <Input
+      id={id}
+      className="h-9"
+      placeholder={placeholder}
+      value={draft}
+      onChange={(e) => handleChange(e.target.value)}
+    />
+  );
+};
+
+function parseCommaList(raw: string): string[] {
+  return raw
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
 
 interface EntryFieldsProps {
   sectionKey: string;
@@ -111,19 +176,13 @@ export const EntryFields: React.FC<EntryFieldsProps> = ({
         </Field>
         <Field>
           <FieldLabel htmlFor={`${idPrefix}-authors`}>Authors</FieldLabel>
-          <Input
+          <DraftListField
             id={`${idPrefix}-authors`}
-            className="h-9"
             placeholder="Comma-separated, wrap yours in *Name*"
-            value={strList(obj.authors).join(", ")}
-            onChange={(e) =>
-              updateObjEntry(key, items, idx, {
-                authors: e.target.value
-                  .split(",")
-                  .map((s) => s.trim())
-                  .filter(Boolean),
-              })
-            }
+            values={strList(obj.authors)}
+            separator=", "
+            parse={parseCommaList}
+            onChange={(authors) => updateObjEntry(key, items, idx, { authors })}
           />
         </Field>
         <div className="grid grid-cols-1 gap-3 @sm:grid-cols-2">
@@ -319,14 +378,14 @@ export const EntryFields: React.FC<EntryFieldsProps> = ({
       </Field>
       <Field>
         <FieldLabel htmlFor={`${idPrefix}-highlights`}>Bullet Points (one per line)</FieldLabel>
-        <Textarea
+        <DraftListField
           id={`${idPrefix}-highlights`}
-          className="min-h-18 resize-y"
           placeholder="Key achievements, one per line"
-          value={strList(obj.highlights).join("\n")}
-          onChange={(e) =>
-            updateObjEntry(key, items, idx, { highlights: parseLines(e.target.value) })
-          }
+          values={strList(obj.highlights)}
+          separator="\n"
+          parse={parseLines}
+          onChange={(highlights) => updateObjEntry(key, items, idx, { highlights })}
+          multiline
         />
       </Field>
     </div>

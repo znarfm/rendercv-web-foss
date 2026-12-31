@@ -19,6 +19,9 @@ describe("designFormatters", () => {
       expect(parseDimension("")).toEqual({ value: "0", unit: "in" });
       expect(parseDimension(undefined as unknown as string)).toEqual({ value: "0", unit: "in" });
       expect(parseDimension("abc")).toEqual({ value: "0", unit: "in" });
+      expect(parseDimension(".")).toEqual({ value: "0", unit: "in" });
+      expect(parseDimension("1.2.3in")).toEqual({ value: "0", unit: "in" });
+      expect(parseDimension("-0.5em")).toEqual({ value: "-0.5", unit: "em" });
     });
 
     it("formats dimension cleanly", () => {
@@ -34,6 +37,8 @@ describe("designFormatters", () => {
       expect(rgbToHex("rgb(255, 255, 255)")).toBe("#ffffff");
       expect(rgbToHex("rgb(128, 128, 128)")).toBe("#808080");
       expect(rgbToHex("rgb(34, 197, 94)")).toBe("#22c55e");
+      expect(rgbToHex("#2563EB")).toBe("#2563eb");
+      expect(rgbToHex("#0af")).toBe("#00aaff");
     });
 
     it("converts hex to rgb()", () => {

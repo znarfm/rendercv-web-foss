@@ -56,8 +56,13 @@ export async function renderPdfPagesToPng(
       const canvas = document.createElement("canvas");
       canvas.width = Math.max(1, Math.ceil(viewport.width));
       canvas.height = Math.max(1, Math.ceil(viewport.height));
-      await page.render({ canvas, viewport }).promise;
-      pages.push(await canvasToPngBytes(canvas));
+      try {
+        await page.render({ canvas, viewport }).promise;
+        pages.push(await canvasToPngBytes(canvas));
+      } finally {
+        canvas.width = 0;
+        canvas.height = 0;
+      }
     }
     return pages;
   } finally {

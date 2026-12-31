@@ -360,4 +360,41 @@ describe("updateModelFromTabYaml validation", () => {
     expect(settingsRes.error).toBeNull();
     expect(settingsRes.model).not.toHaveProperty("settings");
   });
+
+  it("normalizes null or wrong-typed required fields without letting spreads overwrite defaults", () => {
+    const nullYaml = `cv:
+  name: null
+  headline: null
+  location: null
+  social_networks: null
+  sections: null
+design:
+  theme: null
+locale:
+  language: null
+`;
+    const { model, error } = yamlToModel(nullYaml);
+    expect(error).toBeNull();
+    expect(model?.cv.name).toBe("");
+    expect(model?.cv.headline).toBe("");
+    expect(model?.cv.location).toBe("");
+    expect(model?.cv.social_networks).toEqual([]);
+    expect(model?.cv.sections).toEqual({});
+    expect(model?.design.theme).toBe("classic");
+    expect(model?.locale?.language).toBe("english");
+
+    const base = model as RenderCVFormModel;
+    const designTab = updateModelFromTabYaml(base, "Design", "design:\n  theme: null\n");
+    expect(designTab.error).toBeNull();
+    expect(designTab.model?.design.theme).toBe("classic");
+
+    const cvTab = updateModelFromTabYaml(base, "CV", "cv:\n  name: null\n  sections: null\n");
+    expect(cvTab.error).toBeNull();
+    expect(cvTab.model?.cv.name).toBe("");
+    expect(cvTab.model?.cv.sections).toEqual({});
+    expect(cvTab.model?.cv.social_networks).toEqual([]);
+
+    const out = modelToYaml({ ...base, locale: { language: null } });
+    expect(out).toContain("language: english");
+  });
 });
