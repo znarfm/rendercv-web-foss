@@ -21,7 +21,12 @@ export const ColorPickerField: React.FC<ColorPickerFieldProps> = ({
   const textInputId = useId();
   const errorId = useId();
   const hex = rgbToHex(value);
+  const [lastExternalHex, setLastExternalHex] = useState<string>(hex);
   const [draft, setDraft] = useState<string | null>(null);
+  if (hex !== lastExternalHex) {
+    setLastExternalHex(hex);
+    setDraft(null);
+  }
   const currentValue = draft ?? hex;
   const isValidHex = HEX_PATTERN.test(currentValue.trim());
 

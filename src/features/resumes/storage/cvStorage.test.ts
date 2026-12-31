@@ -101,4 +101,17 @@ describe("cvStorage seam", () => {
       errSpy.mockRestore();
     }
   });
+
+  it("filters malformed entries from localStorage payload", () => {
+    const valid = { id: "1", title: "Valid", yaml: SAMPLE_YAML_A, updatedAt: "2026-01-01" };
+    vi.stubGlobal("localStorage", {
+      getItem: () => JSON.stringify([null, {}, { id: 123 }, valid]),
+    });
+
+    try {
+      expect(loadStoredResumes()).toEqual([valid]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });

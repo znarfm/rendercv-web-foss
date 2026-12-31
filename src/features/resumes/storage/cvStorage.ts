@@ -67,13 +67,26 @@ export function deleteResumeRecord(
   };
 }
 
+function isValidResumeRecord(item: unknown): item is ResumeRecord {
+  if (!item || typeof item !== "object" || Array.isArray(item)) return false;
+  const r = item as Record<string, unknown>;
+  return (
+    typeof r.id === "string" &&
+    r.id.length > 0 &&
+    typeof r.title === "string" &&
+    typeof r.yaml === "string" &&
+    typeof r.updatedAt === "string"
+  );
+}
+
 export function loadStoredResumes(): ResumeRecord[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        return parsed;
+      if (Array.isArray(parsed)) {
+        const valid = parsed.filter(isValidResumeRecord);
+        if (valid.length > 0) return valid;
       }
     }
   } catch (e) {

@@ -216,6 +216,11 @@ function AppShell() {
     if (isMobile) setOpenMobile(false);
   };
 
+  const activeResumeIdRef = useRef(activeResumeId);
+  useEffect(() => {
+    activeResumeIdRef.current = activeResumeId;
+  }, [activeResumeId]);
+
   const handleImportZip = async (file: File) => {
     try {
       const bytes = new Uint8Array(await file.arrayBuffer());
@@ -243,7 +248,7 @@ function AppShell() {
           }
         }),
       );
-      if (lastHasPhoto) {
+      if (lastHasPhoto && activeResumeIdRef.current === lastId) {
         reloadPhoto();
       }
       const photoSuffix =

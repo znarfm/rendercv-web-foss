@@ -53,6 +53,12 @@ export const SECTION_TITLE_STYLES = [
     glyph: "Centered",
     description: "Centered title without a line",
   },
+  {
+    id: "moderncv",
+    label: "ModernCV",
+    glyph: "— T",
+    description: "Accent bar aligned beside the section title",
+  },
 ] as const;
 
 export const TYPOGRAPHY_TOGGLE_FIELDS = [

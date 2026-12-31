@@ -55,7 +55,13 @@ export function useZoom() {
 
       if (e.ctrlKey) {
         e.preventDefault();
-        const delta = e.deltaY * -0.5;
+        const normalizedDelta =
+          e.deltaMode === WheelEvent.DOM_DELTA_LINE
+            ? e.deltaY * 16
+            : e.deltaMode === WheelEvent.DOM_DELTA_PAGE
+              ? e.deltaY * 400
+              : e.deltaY;
+        const delta = Math.max(-10, Math.min(10, normalizedDelta * -0.1));
         updateZoom((curr) => curr + delta);
       }
     };

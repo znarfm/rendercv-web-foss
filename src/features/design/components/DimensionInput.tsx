@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { ButtonGroup } from "@/components/ui/button-group";
 import {
@@ -21,6 +21,8 @@ interface DimensionInputProps {
   label?: string;
 }
 
+const VALID_NUMBER_PATTERN = /^-?(?:\d+\.?\d*|\.\d+)$/;
+
 export const DimensionInput: React.FC<DimensionInputProps> = ({
   value = "0 in",
   onChange,
@@ -28,9 +30,28 @@ export const DimensionInput: React.FC<DimensionInputProps> = ({
   label = "Dimension",
 }) => {
   const parsed = parseDimension(value);
+  const [lastExternalValue, setLastExternalValue] = useState(parsed.value);
+  const [draft, setDraft] = useState<string | null>(null);
+  if (parsed.value !== lastExternalValue) {
+    setLastExternalValue(parsed.value);
+    setDraft(null);
+  }
+  const displayedValue = draft ?? parsed.value;
 
   const handleValueChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    onChange(formatDimension(e.target.value, parsed.unit));
+    const raw = e.target.value;
+    if (VALID_NUMBER_PATTERN.test(raw)) {
+      setDraft(null);
+      onChange(formatDimension(raw, parsed.unit));
+    } else {
+      setDraft(raw);
+    }
+  };
+
+  const handleBlur = () => {
+    if (draft !== null) {
+      setDraft(null);
+    }
   };
 
   const handleUnitChange = (unit: string | null) => {
@@ -43,8 +64,9 @@ export const DimensionInput: React.FC<DimensionInputProps> = ({
       <Input
         type="number"
         step="0.01"
-        value={parsed.value}
+        value={displayedValue}
         onChange={handleValueChange}
+        onBlur={handleBlur}
         aria-label={`${label} value`}
         className="h-9 w-[68px] px-2 text-right text-xs font-medium tabular-nums lg:h-7"
       />
