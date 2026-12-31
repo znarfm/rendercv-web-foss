@@ -148,27 +148,29 @@ export function PreviewPane({
           )}
         </div>
         <div className="flex items-center gap-2">
-          {loading && (
-            <Badge variant="secondary" className="gap-1.5 text-[11px] font-medium text-primary">
-              <Spinner className="size-3" />
-              <span className="max-w-36 truncate sm:max-w-48">
-                {progress?.message || "Building PDF..."}
-              </span>
-            </Badge>
-          )}
-          {lastRendered && !loading && (
-            <Badge
-              variant="outline"
-              className="gap-1 text-[11px] font-medium text-success"
-              title={`Last rendered ${lastRendered.toLocaleString()}`}
-            >
-              <CheckCircle2 className="size-3" />
-              <span>Rendered</span>
-              <span className="tabular-nums">
-                {lastRendered.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-              </span>
-            </Badge>
-          )}
+          <output aria-live="polite" aria-atomic="true" className="flex items-center">
+            {loading && (
+              <Badge variant="secondary" className="gap-1.5 text-[11px] font-medium text-primary">
+                <Spinner className="size-3" />
+                <span className="max-w-36 truncate sm:max-w-48">
+                  {progress?.message || "Building PDF..."}
+                </span>
+              </Badge>
+            )}
+            {lastRendered && !loading && (
+              <Badge
+                variant="outline"
+                className="gap-1 text-[11px] font-medium text-success"
+                title={`Last rendered ${lastRendered.toLocaleString()}`}
+              >
+                <CheckCircle2 className="size-3" />
+                <span>Rendered</span>
+                <span className="tabular-nums">
+                  {lastRendered.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                </span>
+              </Badge>
+            )}
+          </output>
           <Button
             type="button"
             variant="ghost"
@@ -208,7 +210,7 @@ export function PreviewPane({
                   type="button"
                   variant="ghost"
                   size="xs"
-                  className="text-[11px]"
+                  className="text-xs max-lg:h-9 max-lg:px-3"
                   onClick={() => void handleCopyError()}
                 >
                   {copiedError ? <Check /> : <Copy />}
@@ -219,7 +221,7 @@ export function PreviewPane({
                     type="button"
                     variant="ghost"
                     size="xs"
-                    className="text-[11px]"
+                    className="text-xs max-lg:h-9 max-lg:px-3"
                     onClick={onOpenYaml}
                   >
                     <FileCode2 />
@@ -263,7 +265,7 @@ export function PreviewPane({
               size="icon-sm"
               aria-label="Zoom out"
               onClick={onZoomOut}
-              className="size-10 rounded-full"
+              className="size-11 rounded-full"
             >
               <Minus className="size-4" />
             </Button>
@@ -272,7 +274,7 @@ export function PreviewPane({
               size="sm"
               aria-label="Fit width"
               onClick={onResetZoom}
-              className="h-10 min-w-16 rounded-full px-3 text-xs font-semibold tabular-nums"
+              className="h-11 min-w-16 rounded-full px-3 text-xs font-semibold tabular-nums"
             >
               {fitWidth ? "Fit" : `${zoom}%`}
             </Button>
@@ -281,7 +283,7 @@ export function PreviewPane({
               size="icon-sm"
               aria-label="Zoom in"
               onClick={onZoomIn}
-              className="size-10 rounded-full"
+              className="size-11 rounded-full"
             >
               <Plus className="size-4" />
             </Button>

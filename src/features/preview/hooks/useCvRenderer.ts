@@ -12,6 +12,7 @@ export function useCvRenderer() {
   const [typstSource, setTypstSource] = useState<string | null>(null);
   const [markdownSource, setMarkdownSource] = useState<string | null>(null);
   const [htmlSource, setHtmlSource] = useState<string | null>(null);
+  const [warnings, setWarnings] = useState<string[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [lastRendered, setLastRendered] = useState<Date | null>(null);
@@ -57,8 +58,13 @@ export function useCvRenderer() {
           typstSource: nextTypst,
           markdownSource: nextMarkdown,
           htmlSource: nextHtml,
+          warnings: nextWarnings,
         } = await renderCvToPdf(yamlContent, photo);
         if (!mountedRef.current) return;
+
+        if (nextWarnings.length > 0) {
+          console.warn("RenderCV export warnings:", nextWarnings);
+        }
 
         const nextUrl = URL.createObjectURL(blob);
         activeUrlsRef.current.add(nextUrl);
@@ -66,6 +72,7 @@ export function useCvRenderer() {
         setTypstSource(nextTypst);
         setMarkdownSource(nextMarkdown);
         setHtmlSource(nextHtml);
+        setWarnings(nextWarnings);
         setLastRendered(new Date());
       } catch (err: unknown) {
         if (err instanceof Error && err.name === "RenderSupersededError") {
@@ -108,6 +115,7 @@ export function useCvRenderer() {
     typstSource,
     markdownSource,
     htmlSource,
+    warnings,
     loading,
     error,
     lastRendered,

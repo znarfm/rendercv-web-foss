@@ -234,6 +234,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
               >
                 <Palette />
                 <span>{t.label}</span>
+                {currentCvTheme === t.value && <span className="sr-only">(current)</span>}
                 {t.description && (
                   <span className="truncate text-xs text-muted-foreground">{t.description}</span>
                 )}
@@ -290,6 +291,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                   >
                     <FileText />
                     <span>{resume.title || "Untitled Resume"}</span>
+                    {resume.id === activeResumeId && <span className="sr-only">(current)</span>}
                   </CommandItem>
                 ))}
               </CommandGroup>
@@ -305,6 +307,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
             >
               <Monitor />
               <span>System Theme</span>
+              {themeMode === "system" && <span className="sr-only">(current)</span>}
             </CommandItem>
             <CommandItem
               data-checked={themeMode === "light" ? "true" : undefined}
@@ -312,6 +315,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
             >
               <Sun />
               <span>Light Theme</span>
+              {themeMode === "light" && <span className="sr-only">(current)</span>}
             </CommandItem>
             <CommandItem
               data-checked={themeMode === "dark" ? "true" : undefined}
@@ -319,6 +323,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
             >
               <Moon />
               <span>Dark Theme</span>
+              {themeMode === "dark" && <span className="sr-only">(current)</span>}
             </CommandItem>
           </CommandGroup>
         </CommandList>

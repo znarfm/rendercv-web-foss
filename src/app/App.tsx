@@ -1,6 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AlertCircle, Eye, FileCode2, FileEdit, RotateCcw, Upload } from "lucide-react";
 import { toast } from "sonner";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { Sidebar } from "@/features/resumes/components/Sidebar";
 import { VisualEditor } from "@/features/editor/components/VisualEditor";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -498,34 +499,36 @@ function AppShell() {
           panelState={editorPanelState}
         />
       ) : activeResume ? (
-        <Suspense
-          fallback={
-            <div className="flex flex-1 items-center justify-center gap-2 p-5 text-sm text-muted-foreground">
-              <Spinner />
-              <span>Loading YAML editor...</span>
-            </div>
-          }
-        >
-          <YamlEditor
-            value={activeResume.yaml}
-            theme={effectiveTheme === "dark" ? "vs-dark" : "light"}
-            path={`rendercv/${activeResumeId}/recovery.yaml`}
-            onChange={(value) => {
-              const nextYaml = value ?? "";
-              updateActiveYaml(nextYaml);
-              const { model: recovered } = yamlToModel(nextYaml);
-              if (recovered) {
-                setSyncWarning(null);
-                setLastApplied({
-                  resumeId: activeResumeId,
-                  yaml: nextYaml,
-                  model: recovered,
-                });
-                scheduleRender(nextYaml, false, activePhotoRef.current);
-              }
-            }}
-          />
-        </Suspense>
+        <ErrorBoundary compact key={activeResumeId} fallbackTitle="Failed to load YAML editor">
+          <Suspense
+            fallback={
+              <div className="flex flex-1 items-center justify-center gap-2 p-5 text-sm text-muted-foreground">
+                <Spinner />
+                <span>Loading YAML editor...</span>
+              </div>
+            }
+          >
+            <YamlEditor
+              value={activeResume.yaml}
+              theme={effectiveTheme === "dark" ? "vs-dark" : "light"}
+              path={`rendercv/${activeResumeId}/recovery.yaml`}
+              onChange={(value) => {
+                const nextYaml = value ?? "";
+                updateActiveYaml(nextYaml);
+                const { model: recovered } = yamlToModel(nextYaml);
+                if (recovered) {
+                  setSyncWarning(null);
+                  setLastApplied({
+                    resumeId: activeResumeId,
+                    yaml: nextYaml,
+                    model: recovered,
+                  });
+                  scheduleRender(nextYaml, false, activePhotoRef.current);
+                }
+              }}
+            />
+          </Suspense>
+        </ErrorBoundary>
       ) : (
         <div className="flex flex-1 items-center justify-center gap-2 p-5 text-sm text-muted-foreground">
           <Spinner />
@@ -696,49 +699,55 @@ function AppShell() {
         )}
       </SidebarInset>
       {commandOpen && (
-        <Suspense fallback={null}>
-          <CommandPalette
-            open={commandOpen}
-            onOpenChange={setCommandOpen}
-            resumes={resumes}
-            activeResumeId={activeResumeId}
-            sectionKeys={Object.keys(formModel?.cv.sections ?? {})}
-            currentCvTheme={
-              typeof formModel?.design?.theme === "string" ? formModel.design.theme : "classic"
-            }
-            themeMode={themeMode}
-            viewMode={viewMode}
-            canUndo={canUndo}
-            canRedo={canRedo}
-            canExportPdf={Boolean(pdfUrl)}
-            canExportTypst={Boolean(typstSource)}
-            canExportHtml={Boolean(htmlSource)}
-            canExportMarkdown={Boolean(markdownSource)}
-            onSelectTab={(tab) => {
-              setActiveTab(tab);
-              if (isMobile) setMobileTab("editor");
-            }}
-            onSelectSection={handleSelectSection}
-            onSelectCvTheme={handleSelectCvTheme}
-            onSelectResume={handleSelectResume}
-            onCreateResume={handleCreateResume}
-            onToggleViewMode={toggleViewMode}
-            onToggleSidebar={toggleSidebar}
-            onUndo={handleUndo}
-            onRedo={handleRedo}
-            onZoomIn={zoomIn}
-            onZoomOut={zoomOut}
-            onResetZoom={resetZoom}
-            onSetThemeMode={setThemeMode}
-            onExportPdf={handleDownloadPdf}
-            onExportYaml={handleDownloadYaml}
-            onExportTypst={handleDownloadTypst}
-            onExportHtml={handleDownloadHtml}
-            onExportMarkdown={handleDownloadMarkdown}
-            onExportPng={() => void handleDownloadPng()}
-            onExportAll={handleDownloadAll}
-          />
-        </Suspense>
+        <ErrorBoundary
+          compact
+          fallbackTitle="Failed to load command palette"
+          onReset={() => setCommandOpen(false)}
+        >
+          <Suspense fallback={null}>
+            <CommandPalette
+              open={commandOpen}
+              onOpenChange={setCommandOpen}
+              resumes={resumes}
+              activeResumeId={activeResumeId}
+              sectionKeys={Object.keys(formModel?.cv.sections ?? {})}
+              currentCvTheme={
+                typeof formModel?.design?.theme === "string" ? formModel.design.theme : "classic"
+              }
+              themeMode={themeMode}
+              viewMode={viewMode}
+              canUndo={canUndo}
+              canRedo={canRedo}
+              canExportPdf={Boolean(pdfUrl)}
+              canExportTypst={Boolean(typstSource)}
+              canExportHtml={Boolean(htmlSource)}
+              canExportMarkdown={Boolean(markdownSource)}
+              onSelectTab={(tab) => {
+                setActiveTab(tab);
+                if (isMobile) setMobileTab("editor");
+              }}
+              onSelectSection={handleSelectSection}
+              onSelectCvTheme={handleSelectCvTheme}
+              onSelectResume={handleSelectResume}
+              onCreateResume={handleCreateResume}
+              onToggleViewMode={toggleViewMode}
+              onToggleSidebar={toggleSidebar}
+              onUndo={handleUndo}
+              onRedo={handleRedo}
+              onZoomIn={zoomIn}
+              onZoomOut={zoomOut}
+              onResetZoom={resetZoom}
+              onSetThemeMode={setThemeMode}
+              onExportPdf={handleDownloadPdf}
+              onExportYaml={handleDownloadYaml}
+              onExportTypst={handleDownloadTypst}
+              onExportHtml={handleDownloadHtml}
+              onExportMarkdown={handleDownloadMarkdown}
+              onExportPng={() => void handleDownloadPng()}
+              onExportAll={handleDownloadAll}
+            />
+          </Suspense>
+        </ErrorBoundary>
       )}
       {isDraggingFile && (
         <div

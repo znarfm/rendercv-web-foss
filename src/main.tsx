@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "./index.css";
 import App from "@/app/App.tsx";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { applyInitialTheme } from "@/hooks/useTheme";
 
 applyInitialTheme();
@@ -16,6 +17,8 @@ if (import.meta.env.PROD && "serviceWorker" in navigator) {
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <App />
+    <ErrorBoundary fallbackTitle="RenderCV Web hit an unexpected error">
+      <App />
+    </ErrorBoundary>
   </StrictMode>,
 );

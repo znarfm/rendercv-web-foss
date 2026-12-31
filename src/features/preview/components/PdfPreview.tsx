@@ -1,4 +1,5 @@
 import React, { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { AlertCircle, RotateCcw } from "lucide-react";
 import type {
   PDFDocumentLoadingTask,
   PDFDocumentProxy,
@@ -8,6 +9,8 @@ import type {
 import { cn } from "@/lib/utils";
 import { type PdfJsModule, loadPdfJs, sanitizePdfLink } from "@/features/preview/utils/pdfJsLoader";
 import { getPdfPageScale } from "@/features/preview/utils/pdfViewer";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 
 interface PdfPreviewProps {
@@ -269,6 +272,7 @@ const PdfPreviewComponent: React.FC<PdfPreviewProps> = ({
   const [availableWidth, setAvailableWidth] = useState(0);
   const [loaded, setLoaded] = useState<LoadedPdf | null>(null);
   const [loadError, setLoadError] = useState<{ url: string; message: string } | null>(null);
+  const [retryNonce, setRetryNonce] = useState(0);
 
   const activeDocRef = useRef<PDFDocumentProxy | null>(null);
   const previousDocRef = useRef<PDFDocumentProxy | null>(null);
@@ -385,7 +389,7 @@ const PdfPreviewComponent: React.FC<PdfPreviewProps> = ({
         void loadingTask.destroy();
       }
     };
-  }, [pdfUrl, onReleaseUrl]);
+  }, [pdfUrl, onReleaseUrl, retryNonce]);
 
   useEffect(() => {
     if (!loaded) return;
@@ -427,8 +431,28 @@ const PdfPreviewComponent: React.FC<PdfPreviewProps> = ({
       className="absolute inset-0 flex flex-col overflow-auto overscroll-contain px-3 pt-3 pb-20 [scrollbar-gutter:stable] sm:p-6"
     >
       {currentLoadError && !loaded ? (
-        <div className="flex flex-1 items-center justify-center p-6 text-center text-sm text-muted-foreground">
-          {currentLoadError}
+        <div className="flex flex-1 items-center justify-center p-6">
+          <Alert variant="destructive" className="max-w-sm">
+            <AlertCircle className="size-4" />
+            <AlertTitle>Failed to load PDF preview</AlertTitle>
+            <AlertDescription className="flex flex-col gap-3">
+              <p className="text-xs break-words">{currentLoadError}</p>
+              <div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setLoadError(null);
+                    setRetryNonce((n) => n + 1);
+                  }}
+                >
+                  <RotateCcw className="size-3.5" />
+                  Retry
+                </Button>
+              </div>
+            </AlertDescription>
+          </Alert>
         </div>
       ) : !loaded ? (
         <div className="flex flex-1 items-center justify-center">

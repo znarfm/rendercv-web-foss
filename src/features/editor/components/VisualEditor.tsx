@@ -21,15 +21,16 @@ import {
   SETTINGS_ACCORDION_KEYS,
 } from "@/features/editor/hooks/useEditorPanelState";
 import { SectionEditor } from "@/features/editor/components/section/SectionEditor";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { CustomConnectionsSection, type CustomConnection } from "./CustomConnectionsSection";
-import { LocaleTab } from "./LocaleTab";
 import { PersonalInfoSection } from "./PersonalInfoSection";
-import { SettingsTab } from "./SettingsTab";
 import { SocialNetworksSection } from "./SocialNetworksSection";
 
 const DesignEditor = lazy(() =>
   import("@/features/design/components/DesignEditor").then((m) => ({ default: m.DesignEditor })),
 );
+const LocaleTab = lazy(() => import("./LocaleTab").then((m) => ({ default: m.LocaleTab })));
+const SettingsTab = lazy(() => import("./SettingsTab").then((m) => ({ default: m.SettingsTab })));
 import { Accordion } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
 import {
@@ -433,25 +434,27 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
             </ToggleGroup>
           </div>
           <div className="relative min-h-0 flex-1">
-            <Suspense
-              fallback={
-                <div className="flex h-full items-center justify-center gap-2 p-5 text-sm text-muted-foreground">
-                  <Spinner />
-                  <span>Loading YAML editor...</span>
-                </div>
-              }
-            >
-              <YamlEditor
-                path={
-                  yamlScope === "full"
-                    ? "rendercv-full.yaml"
-                    : `rendercv-${activeTab.toLowerCase()}.yaml`
+            <ErrorBoundary compact key={activeTab} fallbackTitle="Failed to load YAML editor">
+              <Suspense
+                fallback={
+                  <div className="flex h-full items-center justify-center gap-2 p-5 text-sm text-muted-foreground">
+                    <Spinner />
+                    <span>Loading YAML editor...</span>
+                  </div>
                 }
-                theme={effectiveTheme === "dark" ? "vs-dark" : "light"}
-                value={editorYaml}
-                onChange={handleTabYamlChange}
-              />
-            </Suspense>
+              >
+                <YamlEditor
+                  path={
+                    yamlScope === "full"
+                      ? "rendercv-full.yaml"
+                      : `rendercv-${activeTab.toLowerCase()}.yaml`
+                  }
+                  theme={effectiveTheme === "dark" ? "vs-dark" : "light"}
+                  value={editorYaml}
+                  onChange={handleTabYamlChange}
+                />
+              </Suspense>
+            </ErrorBoundary>
           </div>
         </div>
       ) : (
@@ -554,52 +557,76 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
             </TabsContent>
 
             <TabsContent value="Design">
-              <Suspense
-                fallback={
-                  <div className="flex items-center justify-center gap-2 py-12 text-sm text-muted-foreground">
-                    <Spinner />
-                    <span>Loading design editor...</span>
-                  </div>
-                }
-              >
-                <DesignEditor
-                  model={model}
-                  onChange={onChange}
-                  openSections={accordionState?.designOpen}
-                  onOpenSectionsChange={
-                    updateAccordionState
-                      ? (next) => updateAccordionState({ designOpen: next })
-                      : undefined
+              <ErrorBoundary compact key={activeTab} fallbackTitle="Failed to load design editor">
+                <Suspense
+                  fallback={
+                    <div className="flex items-center justify-center gap-2 py-12 text-sm text-muted-foreground">
+                      <Spinner />
+                      <span>Loading design editor...</span>
+                    </div>
                   }
-                  hasPhoto={Boolean(photo || (model.cv as Record<string, unknown>).photo)}
-                />
-              </Suspense>
+                >
+                  <DesignEditor
+                    model={model}
+                    onChange={onChange}
+                    openSections={accordionState?.designOpen}
+                    onOpenSectionsChange={
+                      updateAccordionState
+                        ? (next) => updateAccordionState({ designOpen: next })
+                        : undefined
+                    }
+                    hasPhoto={Boolean(photo || (model.cv as Record<string, unknown>).photo)}
+                  />
+                </Suspense>
+              </ErrorBoundary>
             </TabsContent>
 
             <TabsContent value="Locale" className="flex flex-col gap-4">
-              <LocaleTab
-                locale={localeRecord}
-                onUpdate={updateLocale}
-                openSections={accordionState?.localeOpen}
-                onOpenSectionsChange={
-                  updateAccordionState
-                    ? (next) => updateAccordionState({ localeOpen: next })
-                    : undefined
-                }
-              />
+              <ErrorBoundary compact key={activeTab} fallbackTitle="Failed to load locale settings">
+                <Suspense
+                  fallback={
+                    <div className="flex items-center justify-center gap-2 py-12 text-sm text-muted-foreground">
+                      <Spinner />
+                      <span>Loading locale settings...</span>
+                    </div>
+                  }
+                >
+                  <LocaleTab
+                    locale={localeRecord}
+                    onUpdate={updateLocale}
+                    openSections={accordionState?.localeOpen}
+                    onOpenSectionsChange={
+                      updateAccordionState
+                        ? (next) => updateAccordionState({ localeOpen: next })
+                        : undefined
+                    }
+                  />
+                </Suspense>
+              </ErrorBoundary>
             </TabsContent>
 
             <TabsContent value="Settings" className="flex flex-col gap-4">
-              <SettingsTab
-                settings={settingsRecord}
-                onUpdate={updateSettings}
-                openSections={accordionState?.settingsOpen}
-                onOpenSectionsChange={
-                  updateAccordionState
-                    ? (next) => updateAccordionState({ settingsOpen: next })
-                    : undefined
-                }
-              />
+              <ErrorBoundary compact key={activeTab} fallbackTitle="Failed to load settings">
+                <Suspense
+                  fallback={
+                    <div className="flex items-center justify-center gap-2 py-12 text-sm text-muted-foreground">
+                      <Spinner />
+                      <span>Loading settings...</span>
+                    </div>
+                  }
+                >
+                  <SettingsTab
+                    settings={settingsRecord}
+                    onUpdate={updateSettings}
+                    openSections={accordionState?.settingsOpen}
+                    onOpenSectionsChange={
+                      updateAccordionState
+                        ? (next) => updateAccordionState({ settingsOpen: next })
+                        : undefined
+                    }
+                  />
+                </Suspense>
+              </ErrorBoundary>
             </TabsContent>
           </div>
         </ScrollArea>

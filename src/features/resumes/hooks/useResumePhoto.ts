@@ -31,7 +31,9 @@ export function useResumePhoto(
   const photoRef = useRef<StoredPhoto | null>(null);
   const previewUrlRef = useRef<string | null>(null);
   const activeResumeIdRef = useRef(activeResumeId);
+  const activeYamlRef = useRef(activeYaml);
   const mountedRef = useRef(true);
+  const hasActiveYaml = Boolean(activeYaml);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -49,10 +51,15 @@ export function useResumePhoto(
   }, [activeResumeId]);
 
   useEffect(() => {
-    if (!activeYaml) return;
+    activeYamlRef.current = activeYaml;
+  }, [activeYaml]);
+
+  useEffect(() => {
+    if (!hasActiveYaml) return;
     let cancelled = false;
     const resumeId = activeResumeId;
-    const yaml = activeYaml;
+    const yaml = activeYamlRef.current;
+    if (!yaml) return;
 
     void loadResumePhoto(resumeId)
       .catch(() => null)
@@ -74,9 +81,7 @@ export function useResumePhoto(
     return () => {
       cancelled = true;
     };
-    // Intentionally keyed on activeResumeId (and reloadNonce) so in-place form edits don't reload IndexedDB
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeResumeId, reloadNonce, onLoaded]);
+  }, [activeResumeId, hasActiveYaml, reloadNonce, onLoaded]);
 
   const uploadPhoto = async (
     file: File,

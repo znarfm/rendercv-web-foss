@@ -10,89 +10,20 @@ import {
   withAccessModel,
   withPackageRegistry,
 } from "@myriaddreamin/typst.ts/options.init";
-import {
-  FONT_AWESOME_FONT_URLS,
-  FONT_FILES,
-  RENDERCV_FONTS_CDN_PREFIX,
-  extractFontFamiliesFromTypst,
-} from "@/config/fonts";
+import { FONT_AWESOME_FONT_URLS, FONT_FILES, extractFontFamiliesFromTypst } from "@/config/fonts";
 import { getPhotoCacheKey } from "@/features/resumes/storage/photoStorage";
 import type {
   RenderStage,
   RenderWorkerRequest,
   RenderWorkerResponse,
 } from "@/features/preview/services/renderProtocol";
+import { installAssetCacheFetch } from "./assetCache";
+import { RENDER_HELPER_PYTHON } from "./renderPythonHelper";
 
 const PYODIDE_INDEX_URL = "https://cdn.jsdelivr.net/pyodide/v0.29.3/full/";
 const TYPST_COMPILER_WASM_URL =
   "https://cdn.jsdelivr.net/npm/@myriaddreamin/typst-ts-web-compiler@0.7.0/pkg/typst_ts_web_compiler_bg.wasm";
-const ASSET_CACHE_NAME = "rendercv-wasm-assets-v1";
 const RENDER_CACHE_MAX = 10;
-
-const IMMUTABLE_CACHE_PREFIXES = [
-  "https://cdn.jsdelivr.net/pyodide/v0.29.3/",
-  "https://cdn.jsdelivr.net/npm/@myriaddreamin/typst-ts-web-compiler@0.7.0/",
-  "https://cdn.jsdelivr.net/gh/typst/typst-assets@v0.13.1/",
-  "https://cdn.jsdelivr.net/gh/typst/typst-dev-assets@v0.13.1/",
-  RENDERCV_FONTS_CDN_PREFIX,
-  "https://files.pythonhosted.org/packages/",
-  "https://packages.typst.org/",
-];
-
-const SWR_CACHE_PREFIXES = ["https://pypi.org/pypi/"];
-
-function isCacheableImmutableUrl(url: string): boolean {
-  return IMMUTABLE_CACHE_PREFIXES.some((prefix) => url.startsWith(prefix));
-}
-
-function isCacheableSwrUrl(url: string): boolean {
-  return SWR_CACHE_PREFIXES.some((prefix) => url.startsWith(prefix));
-}
-
-function installAssetCacheFetch(): void {
-  if (typeof caches === "undefined" || typeof globalThis.fetch !== "function") return;
-  const nativeFetch = globalThis.fetch.bind(globalThis);
-
-  globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
-    const method = init?.method ?? (input instanceof Request ? input.method : "GET");
-    const url =
-      typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
-
-    const isImmutable = isCacheableImmutableUrl(url);
-    const isSwr = !isImmutable && isCacheableSwrUrl(url);
-
-    if (method.toUpperCase() !== "GET" || (!isImmutable && !isSwr)) {
-      return nativeFetch(input, init);
-    }
-
-    try {
-      const cache = await caches.open(ASSET_CACHE_NAME);
-      const cached = await cache.match(url);
-      if (cached) {
-        if (isSwr) {
-          void nativeFetch(input, init)
-            .then((fresh) => {
-              if (fresh.ok) {
-                return cache.put(url, fresh);
-              }
-            })
-            .catch(() => {
-              // Ignore background refresh failures; cached metadata was already served.
-            });
-        }
-        return cached;
-      }
-
-      const response = await nativeFetch(input, init);
-      if (response.ok) {
-        void cache.put(url, response.clone()).catch(() => {});
-      }
-      return response;
-    } catch {
-      return nativeFetch(input, init);
-    }
-  };
-}
 
 installAssetCacheFetch();
 
@@ -114,133 +45,12 @@ const workerScope = globalThis as unknown as {
   postMessage(message: RenderWorkerResponse, transfer?: Transferable[]): void;
 };
 
-const RENDER_HELPER_PYTHON = `
-import json
-import os
-import pathlib
-import tempfile
-import traceback
-
-def _load_yaml(yaml_content: str):
-    try:
-        from ruamel.yaml import YAML
-        parser = YAML(typ="safe")
-        return parser.load(yaml_content)
-    except ImportError:
-        import yaml
-        return yaml.safe_load(yaml_content)
-
-def _extract_file_content(result, tmp_path: pathlib.Path, pattern: str):
-    if isinstance(result, str):
-        possible_path = pathlib.Path(result)
-        if possible_path.exists() and possible_path.is_file():
-            return possible_path.read_text(encoding="utf-8")
-        return result
-    if isinstance(result, pathlib.Path) and result.exists() and result.is_file():
-        return result.read_text(encoding="utf-8")
-    files = sorted(tmp_path.rglob(pattern))
-    if files:
-        return files[0].read_text(encoding="utf-8")
-    return None
-
-def render_yaml_to_outputs(yaml_content: str, photo_filename=None, photo_bytes=None) -> str:
-    try:
-        data = _load_yaml(yaml_content)
-        if not isinstance(data, dict):
-            raise ValueError("YAML content must be a mapping with a top-level 'cv' key.")
-
-        with tempfile.TemporaryDirectory() as tmp_dir:
-            tmp_path = pathlib.Path(tmp_dir)
-            if photo_filename and photo_bytes is not None:
-                safe_name = pathlib.Path(str(photo_filename)).name
-                target = tmp_path / safe_name
-                raw = photo_bytes.to_bytes() if hasattr(photo_bytes, "to_bytes") else bytes(photo_bytes)
-                target.write_bytes(raw)
-
-            prev_cwd = os.getcwd()
-            os.chdir(tmp_path)
-            try:
-                typ_out = tmp_path / "cv.typ"
-                md_out = tmp_path / "cv.md"
-                html_out = tmp_path / "cv.html"
-
-                # RenderCV v2.x API
-                try:
-                    from rendercv.schema.models.rendercv_model import RenderCVModel
-                    from rendercv.renderer.typst import generate_typst
-
-                    data.setdefault("settings", {})
-                    if isinstance(data["settings"], dict):
-                        render_cmd = data["settings"].setdefault("render_command", {})
-                        if isinstance(render_cmd, dict):
-                            render_cmd["typst_path"] = str(typ_out)
-                            render_cmd["markdown_path"] = str(md_out)
-                            render_cmd["html_path"] = str(html_out)
-                            render_cmd["dont_generate_pdf"] = True
-                            render_cmd["dont_generate_png"] = True
-                            render_cmd["dont_generate_html"] = False
-                            render_cmd["dont_generate_markdown"] = False
-
-                    model = RenderCVModel.model_validate(data)
-                    typst_result = generate_typst(model)
-                    typst_source = _extract_file_content(typst_result, tmp_path, "*.typ")
-                    if typst_source is None:
-                        raise RuntimeError("RenderCV did not produce a Typst (.typ) output file.")
-
-                    markdown_source = None
-                    html_source = None
-                    try:
-                        from rendercv.renderer.markdown import generate_markdown
-
-                        md_result = generate_markdown(model)
-                        markdown_source = _extract_file_content(md_result, tmp_path, "*.md")
-                        md_path = pathlib.Path(md_result) if isinstance(md_result, (str, pathlib.Path)) else md_out
-                        if md_path.exists() and md_path.is_file():
-                            try:
-                                from rendercv.renderer.html import generate_html
-
-                                html_result = generate_html(model, md_path)
-                                html_source = _extract_file_content(html_result, tmp_path, "*.html")
-                            except Exception:
-                                html_source = None
-                    except Exception:
-                        markdown_source = None
-                        html_source = None
-
-                    return json.dumps({
-                        "typst": typst_source,
-                        "markdown": markdown_source,
-                        "html": html_source,
-                    })
-                except ImportError:
-                    pass
-
-                # Fallback for earlier RenderCV v2.x / v1.x API
-                from rendercv.data.models import RenderCVDataModel
-                from rendercv.renderer.renderer import create_a_typst_file
-
-                model = RenderCVDataModel.model_validate(data)
-                result = create_a_typst_file(model, tmp_path)
-                typst_source = _extract_file_content(result, tmp_path, "*.typ")
-                if typst_source is None:
-                    raise RuntimeError("RenderCV did not produce a Typst (.typ) output file.")
-                return json.dumps({
-                    "typst": typst_source,
-                    "markdown": None,
-                    "html": None,
-                })
-            finally:
-                os.chdir(prev_cwd)
-    except Exception as exc:
-        tb = traceback.format_exc()
-        raise RuntimeError(f"RenderCV Typst generation failed: {exc}\\n{tb}") from exc
-`;
-
 interface CachedRender {
   pdfBytes: Uint8Array;
   typstSource: string;
   markdownSource?: string;
   htmlSource?: string;
+  warnings?: string[];
 }
 
 type RenderCommand = Extract<RenderWorkerRequest, { type: "RENDER" }>;
@@ -446,6 +256,7 @@ async function handleRender(request: RenderCommand): Promise<void> {
         typstSource: cached.typstSource,
         markdownSource: cached.markdownSource,
         htmlSource: cached.htmlSource,
+        warnings: cached.warnings,
       },
       [pdfBytes.buffer],
     );
@@ -466,6 +277,7 @@ async function handleRender(request: RenderCommand): Promise<void> {
     let typstSource = "";
     let markdownSource: string | undefined;
     let htmlSource: string | undefined;
+    let warnings: string[] | undefined;
     try {
       const output = await pyodide.runPythonAsync(
         "render_yaml_to_outputs(__rendercv_yaml_input__, __rendercv_photo_filename__, __rendercv_photo_bytes__)",
@@ -475,10 +287,15 @@ async function handleRender(request: RenderCommand): Promise<void> {
           typst?: unknown;
           markdown?: unknown;
           html?: unknown;
+          warnings?: unknown;
         };
         typstSource = typeof parsed.typst === "string" ? parsed.typst : "";
         markdownSource = typeof parsed.markdown === "string" ? parsed.markdown : undefined;
         htmlSource = typeof parsed.html === "string" ? parsed.html : undefined;
+        if (Array.isArray(parsed.warnings)) {
+          const list = parsed.warnings.filter((w): w is string => typeof w === "string");
+          warnings = list.length > 0 ? list : undefined;
+        }
       }
     } finally {
       pyodide.globals.delete("__rendercv_yaml_input__");
@@ -539,6 +356,7 @@ async function handleRender(request: RenderCommand): Promise<void> {
       typstSource,
       markdownSource,
       htmlSource,
+      warnings,
     });
     const pdfBytes = storedBytes.slice();
     workerScope.postMessage(
@@ -549,6 +367,7 @@ async function handleRender(request: RenderCommand): Promise<void> {
         typstSource,
         markdownSource,
         htmlSource,
+        warnings,
       },
       [pdfBytes.buffer],
     );

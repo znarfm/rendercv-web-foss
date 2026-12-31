@@ -43,6 +43,7 @@ export type RenderWorkerResponse =
       typstSource?: string;
       markdownSource?: string;
       htmlSource?: string;
+      warnings?: string[];
     }
   | {
       type: "RENDER_ERROR";

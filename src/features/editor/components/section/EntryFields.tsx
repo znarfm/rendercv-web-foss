@@ -205,7 +205,7 @@ export const EntryFields: React.FC<EntryFieldsProps> = ({
               value={str(obj.date)}
               onChange={(e) => updateObjEntry(key, items, idx, { date: e.target.value })}
             />
-            <FieldDescription className="text-[11px]">
+            <FieldDescription className="text-xs">
               Examples: 2024-05, 2024-05-12, or Present
             </FieldDescription>
           </Field>
@@ -329,7 +329,7 @@ export const EntryFields: React.FC<EntryFieldsProps> = ({
             value={str(obj.date)}
             onChange={(e) => updateObjEntry(key, items, idx, { date: e.target.value })}
           />
-          <FieldDescription className="text-[11px]">
+          <FieldDescription className="text-xs">
             Examples: 2023-01 to Present, 2019 - 2023, Present
           </FieldDescription>
         </Field>

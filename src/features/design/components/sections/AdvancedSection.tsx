@@ -85,7 +85,7 @@ export const AdvancedSection: React.FC<DesignSectionProps> = ({ design, defaults
                     ))}
                   </SelectContent>
                 </Select>
-                <p className="text-[11px] text-muted-foreground">{currentTitleStyle.description}</p>
+                <p className="text-xs text-muted-foreground">{currentTitleStyle.description}</p>
               </div>
             </SettingRow>
             <div className="mt-2 grid grid-cols-1 gap-2 @md:grid-cols-2">
@@ -217,7 +217,7 @@ export const AdvancedSection: React.FC<DesignSectionProps> = ({ design, defaults
                   onChange={(e) => onPatch(["templates"], { footer: e.target.value })}
                   className="font-mono text-xs"
                 />
-                <FieldDescription className="text-[11px]">
+                <FieldDescription className="text-xs">
                   Page footer text. Placeholders: NAME, PAGE_NUMBER, TOTAL_PAGES, CURRENT_DATE
                 </FieldDescription>
               </Field>
@@ -234,7 +234,7 @@ export const AdvancedSection: React.FC<DesignSectionProps> = ({ design, defaults
                   onChange={(e) => onPatch(["templates"], { top_note: e.target.value })}
                   className="font-mono text-xs"
                 />
-                <FieldDescription className="text-[11px]">
+                <FieldDescription className="text-xs">
                   Text printed above page 1. Placeholders: LAST_UPDATED, CURRENT_DATE
                 </FieldDescription>
               </Field>
@@ -252,7 +252,7 @@ export const AdvancedSection: React.FC<DesignSectionProps> = ({ design, defaults
                     onChange={(e) => onPatch(["templates"], { single_date: e.target.value })}
                     className="font-mono text-xs"
                   />
-                  <FieldDescription className="text-[11px]">
+                  <FieldDescription className="text-xs">
                     MONTH_NAME, MONTH_ABBREVIATION, YEAR
                   </FieldDescription>
                 </Field>
@@ -269,7 +269,7 @@ export const AdvancedSection: React.FC<DesignSectionProps> = ({ design, defaults
                     onChange={(e) => onPatch(["templates"], { date_range: e.target.value })}
                     className="font-mono text-xs"
                   />
-                  <FieldDescription className="text-[11px]">START_DATE, END_DATE</FieldDescription>
+                  <FieldDescription className="text-xs">START_DATE, END_DATE</FieldDescription>
                 </Field>
               </div>
             </div>

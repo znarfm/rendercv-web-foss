@@ -66,7 +66,7 @@ export const ColorPickerField: React.FC<ColorPickerFieldProps> = ({
               onClick={() => inputRef.current?.click()}
               title={`Pick color (${value})`}
               aria-label={`Pick ${label} color, current ${value}`}
-              className="size-9 cursor-pointer rounded-full border-border p-0 shadow-xs lg:size-6"
+              className="size-9 cursor-pointer rounded-full border-border p-0 ring-1 ring-inset ring-black/10 lg:size-6 dark:ring-white/15"
               style={{ backgroundColor: hex }}
             />
             <input
@@ -94,7 +94,7 @@ export const ColorPickerField: React.FC<ColorPickerFieldProps> = ({
         </div>
       </div>
       {!isValidHex && (
-        <p id={errorId} role="alert" className="mt-1 text-right text-[11px] text-destructive">
+        <p id={errorId} role="alert" className="mt-1 text-right text-xs text-destructive">
           Enter a hex color like #2563eb.
         </p>
       )}

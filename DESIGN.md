@@ -288,7 +288,7 @@ Flat bordered containers (`12px` radius, `16px` padding, `ring-1 ring-foreground
 A dense `48px` single-row workbench bar grouping:
 
 - Left cluster: Sidebar toggle (`Mod+\`) and Undo/Redo `ButtonGroup` (`Mod+Z` / `Mod+Shift+Z`).
-- Right cluster: Command Palette search trigger (`Mod+K`, `sm–lg` icon, `lg+` full), Form/YAML `Switch`, Zoom `ButtonGroup` (`-` / `Fit` / `+`, `lg+`; floating preview pill below `lg`), split `ExportMenu` (`PDF` `Mod+S` + dropdown for YAML/Typst/HTML/Markdown/PNG), and `Theme` selector (`System` / `Light` / `Dark`, closes on selection).
+- Right cluster: Command Palette search trigger (`Mod+K`, `<lg` icon, `lg+` full), Form/YAML `Switch`, Zoom `ButtonGroup` (`-` / `Fit` / `+`, `lg+`; floating preview pill below `lg`), split `ExportMenu` (`PDF` `Mod+S` + dropdown for YAML/Typst/HTML/Markdown/PNG), and `Theme` selector (`System` / `Light` / `Dark`, closes on selection).
 - Vertical separators are `16px` tall and optically centered against the `28px`/`36px` controls; they never use `self-stretch`.
 - **Status:** Sidebar footer shows `Saved in this browser only` aligned to the `SidebarMenuButton` label column (`gap-2`, `size-4` icon); preview header shows a labelled `Rendered HH:MM` badge with full timestamp tooltip. PDF page articles isolate repaints via `contain: layout style paint`.
 - Theme card selector and FontSelectRow use one joined `ButtonGroup` (28px desktop / 36px compact) with shared background and seam-free 8px outer radius.
@@ -303,9 +303,12 @@ A dense `48px` single-row workbench bar grouping:
 - **Do** pair icon-only buttons with descriptive `aria-label` attributes, tooltips, and `<Kbd>` shortcut hints.
 - **Do** respect `prefers-reduced-motion: reduce` (global rule in `src/index.css` disables fast/spatial animations while keeping gentle `120ms` color/opacity feedback and slowed loading indicators).
 - **Do** keep dark-mode input borders at `#3f3f46` (`--input`) and foreground on Sky Cyan primary buttons at `#09090b` for WCAG AA contrast.
-- **Do** keep touch targets at least `36px` across the compact layout (`< 1024px`), with `40px` targets in the floating preview zoom pill and explicit close controls on mobile sheets.
+- **Do** keep touch targets at least `36px` across the compact layout (`< 1024px`) — including sidebar inline rename buttons (`lg:size-6`) and render error alert actions (`max-lg:h-9`) — with `44px` (`size-11`) targets in the floating preview zoom pill and explicit close controls on mobile sheets.
+- **Do** announce async render status via `<output aria-live="polite" aria-atomic="true">`, mark active sidebar resumes with `aria-current="true"`, mark checked `CommandPalette` items with `sr-only` `(current)` labels, and wrap root plus lazy panels (`YamlEditor`, `DesignEditor`, `LocaleTab`, `SettingsTab`, `CommandPalette`) in `ErrorBoundary`.
+- **Do** separate light color swatches from white cards with flat hairline rings (`ring-1 ring-inset ring-black/10 dark:ring-white/15`) instead of drop shadows.
+- **Do** keep prose field hints and error alert buttons at `text-xs` (`12px`), reserving `11px` strictly for compact badges, `<Kbd>` hints, and uppercase eyebrows.
 - **Do** keep icon-only action rows compact with an overflow menu where secondary actions exist; provide labelled help/shortcuts in the sidebar.
-- **Do** show inline validation and recovery actions for invalid hex colors/dates and YAML sync warnings.
+- **Do** show inline validation and recovery actions for invalid hex colors/dates, YAML sync warnings, and PDF preview load errors (`Alert` with retry).
 
 ### Don't:
 

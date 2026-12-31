@@ -14,6 +14,7 @@ interface RenderResult {
   typstSource: string | null;
   markdownSource: string | null;
   htmlSource: string | null;
+  warnings: string[];
 }
 
 interface PendingRender {
@@ -67,6 +68,7 @@ function handleWorkerMessage(event: MessageEvent<RenderWorkerResponse>): void {
       typstSource: data.typstSource ?? null,
       markdownSource: data.markdownSource ?? null,
       htmlSource: data.htmlSource ?? null,
+      warnings: data.warnings ?? [],
     });
     return;
   }

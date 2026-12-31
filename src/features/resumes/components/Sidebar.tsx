@@ -201,6 +201,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
             ref={fileInputRef}
             type="file"
             accept=".yaml,.yml,.zip"
+            tabIndex={-1}
+            aria-hidden="true"
             className="hidden"
             onChange={(e) => {
               const file = e.target.files?.[0];
@@ -291,7 +293,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                                       aria-label="Save rename"
                                       onMouseDown={(e) => e.preventDefault()}
                                       onClick={() => commitRename(cv.id)}
-                                      className="size-8 text-primary hover:text-primary sm:size-6"
+                                      className="size-9 text-primary hover:text-primary lg:size-6"
                                     />
                                   }
                                 >
@@ -308,7 +310,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                                       aria-label="Cancel rename"
                                       onMouseDown={(e) => e.preventDefault()}
                                       onClick={() => setRenamingId(null)}
-                                      className="size-8 text-muted-foreground sm:size-6"
+                                      className="size-9 text-muted-foreground lg:size-6"
                                     />
                                   }
                                 >
@@ -326,6 +328,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       <SidebarMenuItem key={cv.id}>
                         <SidebarMenuButton
                           isActive={isActive}
+                          aria-current={isActive ? "true" : undefined}
                           onClick={() => onSelect(cv.id)}
                           className={cn(
                             "h-10 border px-2.5 pr-9 text-[13px] lg:h-8 lg:pr-7",

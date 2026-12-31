@@ -135,7 +135,7 @@ export function AppHeader({
                 size="icon-sm"
                 aria-label="Open command palette"
                 onClick={onOpenCommandPalette}
-                className="hidden bg-secondary/40 text-muted-foreground hover:text-foreground sm:inline-flex lg:hidden"
+                className="inline-flex bg-secondary/40 text-muted-foreground hover:text-foreground lg:hidden"
               />
             }
           >

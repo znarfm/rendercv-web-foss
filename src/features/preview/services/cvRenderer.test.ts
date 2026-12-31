@@ -220,4 +220,19 @@ describe("cvRenderer", () => {
     const { blob } = await second;
     expect(new Uint8Array(await blob.arrayBuffer())).toEqual(expected);
   });
+
+  it("propagates optional export warnings from RENDER_SUCCESS", async () => {
+    const promise = renderCvToPdf("cv:\n  name: Warn Test\n");
+    const requestId = mockWorker.getRenderMessages()[0].requestId;
+
+    mockWorker.emitMessage({
+      type: "RENDER_SUCCESS",
+      requestId,
+      pdfBytes: new Uint8Array([1, 2, 3]),
+      warnings: ["HTML export generation failed: boom"],
+    });
+
+    const result = await promise;
+    expect(result.warnings).toEqual(["HTML export generation failed: boom"]);
+  });
 });
