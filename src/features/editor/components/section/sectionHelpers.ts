@@ -61,7 +61,7 @@ export function getEntrySummary(type: EntryType, item: unknown, idx: number): st
   return str(obj.name).trim() || fallback;
 }
 
-const UNSAFE_SECTION_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+export const UNSAFE_SECTION_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 
 export function validateSectionRename(
   nextKey: string,

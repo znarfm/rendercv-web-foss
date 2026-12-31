@@ -73,7 +73,7 @@ function installAssetCacheFetch(): void {
           void nativeFetch(input, init)
             .then((fresh) => {
               if (fresh.ok) {
-                void cache.put(url, fresh);
+                return cache.put(url, fresh);
               }
             })
             .catch(() => {

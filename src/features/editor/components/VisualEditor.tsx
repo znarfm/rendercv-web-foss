@@ -174,11 +174,11 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
       : "";
   const lastLocalErrorRef = useRef(false);
   const lastSerializedRef = useRef(serializedModelYaml);
+  const lastDraftKeyRef = useRef(draftKey);
 
   const isDraftStale =
     yamlDraft !== null &&
-    yamlDraft.key === draftKey &&
-    yamlDraft.baseSerialized !== serializedModelYaml;
+    (yamlDraft.key !== draftKey || yamlDraft.baseSerialized !== serializedModelYaml);
   const editorYaml =
     yamlDraft !== null && yamlDraft.key === draftKey && !isDraftStale
       ? yamlDraft.value
@@ -189,14 +189,15 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
   }
 
   useEffect(() => {
-    if (lastSerializedRef.current !== serializedModelYaml) {
+    if (lastSerializedRef.current !== serializedModelYaml || lastDraftKeyRef.current !== draftKey) {
       lastSerializedRef.current = serializedModelYaml;
+      lastDraftKeyRef.current = draftKey;
       if (lastLocalErrorRef.current) {
         lastLocalErrorRef.current = false;
         onTabYamlError?.(null);
       }
     }
-  }, [serializedModelYaml, onTabYamlError]);
+  }, [serializedModelYaml, draftKey, onTabYamlError]);
 
   const handleYamlScopeChange = (nextScope: "section" | "full") => {
     if (nextScope === yamlScope) return;
@@ -256,7 +257,12 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
 
   const localeRecord = (model.locale ?? {}) as Record<string, unknown>;
   const settingsRecord = (model.settings ?? {}) as Record<string, unknown>;
-  const socialNetworks = model.cv.social_networks || [];
+  const socialNetworks = Array.isArray(model.cv.social_networks)
+    ? model.cv.social_networks.filter(
+        (item): item is RenderCVSocial =>
+          item !== null && typeof item === "object" && !Array.isArray(item),
+      )
+    : [];
 
   const handleAddSocial = () => {
     const list = [...socialNetworks, { network: "GitHub", username: "" }];
@@ -273,8 +279,13 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
     updateCv({ social_networks: socialNetworks.filter((_, i) => i !== index) });
   };
 
-  const customConnections =
-    ((model.cv as Record<string, unknown>).custom_connections as CustomConnection[]) || [];
+  const rawCustomConnections = (model.cv as Record<string, unknown>).custom_connections;
+  const customConnections = Array.isArray(rawCustomConnections)
+    ? rawCustomConnections.filter(
+        (item): item is CustomConnection =>
+          item !== null && typeof item === "object" && !Array.isArray(item),
+      )
+    : [];
 
   const handleAddConnection = () => {
     updateCv({

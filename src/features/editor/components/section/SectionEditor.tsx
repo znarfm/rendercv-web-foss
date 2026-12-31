@@ -62,6 +62,7 @@ import {
   remapOpenEntriesOnRemove,
   remapOpenEntriesOnReorder,
   renameRecordKey,
+  UNSAFE_SECTION_KEYS,
   validateSectionRename,
 } from "./sectionHelpers";
 
@@ -262,7 +263,7 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
 
   const addSection = () => {
     const title = newTitle.trim();
-    if (!title || title in sections) return;
+    if (!title || Object.hasOwn(sections, title) || UNSAFE_SECTION_KEYS.has(title)) return;
     onChange({ ...sections, [title]: [createDefaultEntry(newType)] });
     setOpenSections((prev) => (prev.includes(title) ? prev : [...prev, title]));
     setOpenEntries((prev) => ({ ...prev, [title]: ["0"] }));
@@ -304,7 +305,11 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
     updateSection(key, next);
   };
 
-  const canAddSection = Boolean(newTitle.trim()) && !(newTitle.trim() in sections);
+  const trimmedNewTitle = newTitle.trim();
+  const canAddSection =
+    Boolean(trimmedNewTitle) &&
+    !Object.hasOwn(sections, trimmedNewTitle) &&
+    !UNSAFE_SECTION_KEYS.has(trimmedNewTitle);
   const draggingSectionKey = dragSection !== null ? entries[dragSection]?.[0] : undefined;
   const effectiveOpenSections =
     draggingSectionKey !== undefined

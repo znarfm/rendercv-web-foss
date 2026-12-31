@@ -21,7 +21,7 @@ interface DimensionInputProps {
   label?: string;
 }
 
-const VALID_NUMBER_PATTERN = /^-?(?:\d+\.?\d*|\.\d+)$/;
+const VALID_NUMBER_PATTERN = /^-?\d+(?:\.\d+)?$/;
 
 export const DimensionInput: React.FC<DimensionInputProps> = ({
   value = "0 in",

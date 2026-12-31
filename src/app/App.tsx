@@ -43,6 +43,7 @@ import { useEditorPanelState } from "@/features/editor/hooks/useEditorPanelState
 const CommandPalette = lazy(() =>
   import("@/app/CommandPalette").then((m) => ({ default: m.CommandPalette })),
 );
+const YamlEditor = lazy(() => import("@/features/editor/components/YamlEditor"));
 
 export default function App() {
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(() => {
@@ -380,7 +381,6 @@ function AppShell() {
   const handleRemovePhoto = () => {
     removePhoto(() => {
       if (!formModel) return;
-      pushHistory(formModel);
       applyModelUpdate({ ...formModel, cv: { ...formModel.cv, photo: undefined } }, null);
     });
   };
@@ -497,6 +497,35 @@ function AppShell() {
           onTabYamlError={setSyncWarning}
           panelState={editorPanelState}
         />
+      ) : activeResume ? (
+        <Suspense
+          fallback={
+            <div className="flex flex-1 items-center justify-center gap-2 p-5 text-sm text-muted-foreground">
+              <Spinner />
+              <span>Loading YAML editor...</span>
+            </div>
+          }
+        >
+          <YamlEditor
+            value={activeResume.yaml}
+            theme={effectiveTheme === "dark" ? "vs-dark" : "light"}
+            path={`rendercv/${activeResumeId}/recovery.yaml`}
+            onChange={(value) => {
+              const nextYaml = value ?? "";
+              updateActiveYaml(nextYaml);
+              const { model: recovered } = yamlToModel(nextYaml);
+              if (recovered) {
+                setSyncWarning(null);
+                setLastApplied({
+                  resumeId: activeResumeId,
+                  yaml: nextYaml,
+                  model: recovered,
+                });
+                scheduleRender(nextYaml, false, activePhotoRef.current);
+              }
+            }}
+          />
+        </Suspense>
       ) : (
         <div className="flex flex-1 items-center justify-center gap-2 p-5 text-sm text-muted-foreground">
           <Spinner />

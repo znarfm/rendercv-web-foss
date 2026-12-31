@@ -169,7 +169,7 @@ export async function parseBackupZip(bytes: Uint8Array): Promise<ParsedBackupRes
     if (parsed.version === 1 && Array.isArray(parsed.resumes)) {
       const results: ParsedBackupResume[] = [];
       for (const item of parsed.resumes) {
-        if (typeof item.yamlFile !== "string") continue;
+        if (!item || typeof item !== "object" || typeof item.yamlFile !== "string") continue;
         const yamlBytes = byName.get(item.yamlFile);
         if (!yamlBytes) continue;
         let photo: StoredPhoto | null = null;

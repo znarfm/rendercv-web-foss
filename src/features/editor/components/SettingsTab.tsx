@@ -54,7 +54,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
     ? null
     : "Enter 'today' or a valid calendar date like 2026-12-25.";
   const boldKeywords = Array.isArray(settings.bold_keywords)
-    ? (settings.bold_keywords as string[])
+    ? settings.bold_keywords.filter((item): item is string => typeof item === "string")
     : [];
 
   const handleAddKeyword = () => {

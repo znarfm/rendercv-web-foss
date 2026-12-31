@@ -109,16 +109,28 @@ function cleanCvFields(cv: RenderCVFormModel["cv"]): RenderCVFormModel["cv"] {
 }
 
 function normalizeCvFields(rawCv: Record<string, unknown>): RenderCVFormModel["cv"] {
-  return cleanCvFields({
+  const socialNetworks = Array.isArray(rawCv.social_networks)
+    ? rawCv.social_networks.filter(isPlainObject)
+    : [];
+  const customConnections = Array.isArray(rawCv.custom_connections)
+    ? rawCv.custom_connections.filter(isPlainObject)
+    : undefined;
+  const next: RenderCVFormModel["cv"] = {
     ...rawCv,
     name: typeof rawCv.name === "string" ? rawCv.name : "",
     headline: typeof rawCv.headline === "string" ? rawCv.headline : "",
     location: typeof rawCv.location === "string" ? rawCv.location : "",
-    social_networks: Array.isArray(rawCv.social_networks)
-      ? (rawCv.social_networks as RenderCVSocial[])
-      : [],
+    social_networks: socialNetworks as unknown as RenderCVSocial[],
     sections: isPlainObject(rawCv.sections) ? rawCv.sections : {},
-  });
+  };
+  if (rawCv.custom_connections !== undefined) {
+    if (customConnections && customConnections.length > 0) {
+      next.custom_connections = customConnections;
+    } else {
+      delete next.custom_connections;
+    }
+  }
+  return cleanCvFields(next);
 }
 
 function normalizeDesignFields(
