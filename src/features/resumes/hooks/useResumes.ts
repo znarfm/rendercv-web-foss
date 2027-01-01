@@ -135,10 +135,46 @@ export function useResumes() {
     setStoredActiveId(id);
   }, []);
 
-  const createResume = useCallback(() => {
-    const fresh = createResumeRecord("New Resume", STARTER_TEMPLATE_YAML);
-    commit([...resumesRef.current, fresh], fresh.id);
-  }, [commit]);
+  const createResume = useCallback(
+    (title?: string, yaml?: string): ResumeRecord => {
+      const fresh = createResumeRecord(
+        title?.trim() || "New Resume",
+        yaml ?? STARTER_TEMPLATE_YAML,
+      );
+      commit([...resumesRef.current, fresh], fresh.id);
+      return fresh;
+    },
+    [commit],
+  );
+
+  const updateResumeById = useCallback(
+    (id: string, patch: { title?: string; yaml?: string }): ResumeRecord | null => {
+      const existing = resumesRef.current.find((r) => r.id === id);
+      if (!existing) return null;
+      const updatedRecord: ResumeRecord = {
+        ...existing,
+        title: patch.title !== undefined ? patch.title.trim() || "Untitled Resume" : existing.title,
+        yaml: patch.yaml !== undefined ? patch.yaml : existing.yaml,
+        updatedAt: new Date().toISOString(),
+      };
+      const next = resumesRef.current.map((r) => (r.id === id ? updatedRecord : r));
+      commit(next);
+      return updatedRecord;
+    },
+    [commit],
+  );
+
+  const applySyncedResumes = useCallback(
+    (nextResumes: ResumeRecord[]) => {
+      if (nextResumes.length === 0) return;
+      const currentActiveId = activeResumeIdRef.current;
+      const nextActiveId = nextResumes.some((r) => r.id === currentActiveId)
+        ? currentActiveId
+        : nextResumes[0].id;
+      commit(nextResumes, nextActiveId);
+    },
+    [commit],
+  );
 
   const importResume = useCallback(
     (title: string, yaml: string) => {
@@ -217,5 +253,7 @@ export function useResumes() {
     renameResume,
     deleteResume,
     updateActiveYaml,
+    updateResumeById,
+    applySyncedResumes,
   };
 }

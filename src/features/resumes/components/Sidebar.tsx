@@ -3,6 +3,9 @@ import { formatForDisplay } from "@tanstack/react-hotkeys";
 import {
   HelpCircle,
   HardDrive,
+  FolderSync,
+  RefreshCw,
+  Unlink,
   Plus,
   Search,
   Upload,
@@ -73,6 +76,15 @@ import {
   EmptyDescription,
 } from "@/components/ui/empty";
 
+interface SidebarFolderSyncProps {
+  supported: boolean;
+  folderName: string | null;
+  syncing: boolean;
+  onConnect: () => void;
+  onSyncNow: () => void;
+  onDisconnect: () => void;
+}
+
 interface SidebarProps {
   resumes: ResumeRecord[];
   activeId: string;
@@ -84,6 +96,7 @@ interface SidebarProps {
   onDuplicate: (id: string) => void;
   onDelete: (id: string) => void;
   onDownloadAll: () => void;
+  folderSync?: SidebarFolderSyncProps;
   onOpenCommandPalette?: () => void;
 }
 
@@ -123,6 +136,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onDuplicate,
   onDelete,
   onDownloadAll,
+  folderSync,
   onOpenCommandPalette,
 }) => {
   const [renamingId, setRenamingId] = useState<string | null>(null);
@@ -403,6 +417,72 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <HardDrive className="size-4 shrink-0" />
             <span>Saved in this browser only</span>
           </div>
+          {folderSync && (
+            <div className="mb-2 flex flex-col gap-1 px-1">
+              {folderSync.folderName ? (
+                <div className="flex items-center gap-1 rounded-md border border-border bg-secondary/50 px-2 py-1 text-[11px]">
+                  <FolderSync className="size-3.5 shrink-0 text-primary" />
+                  <span className="min-w-0 flex-1 truncate font-medium text-foreground">
+                    {folderSync.folderName}
+                  </span>
+                  <Tooltip>
+                    <TooltipTrigger
+                      render={
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-xs"
+                          aria-label="Sync local folder now"
+                          disabled={folderSync.syncing}
+                          onClick={folderSync.onSyncNow}
+                          className="size-6 text-muted-foreground hover:text-foreground"
+                        />
+                      }
+                    >
+                      <RefreshCw className={cn("size-3", folderSync.syncing && "animate-spin")} />
+                    </TooltipTrigger>
+                    <TooltipContent side="top">Sync now</TooltipContent>
+                  </Tooltip>
+                  <Tooltip>
+                    <TooltipTrigger
+                      render={
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-xs"
+                          aria-label="Disconnect local folder"
+                          onClick={folderSync.onDisconnect}
+                          className="size-6 text-muted-foreground hover:text-foreground"
+                        />
+                      }
+                    >
+                      <Unlink className="size-3" />
+                    </TooltipTrigger>
+                    <TooltipContent side="top">Disconnect folder</TooltipContent>
+                  </Tooltip>
+                </div>
+              ) : (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={folderSync.onConnect}
+                  disabled={!folderSync.supported}
+                  title={
+                    folderSync.supported
+                      ? "Sync resumes as .yaml files with a local folder for MCP agents"
+                      : "Folder sync requires Chromium (Chrome/Edge). Use Import YAML / Export ZIP instead."
+                  }
+                  className="h-7 w-full justify-start border border-dashed border-border px-2 text-xs text-muted-foreground hover:text-foreground"
+                >
+                  <FolderSync className="size-3.5" />
+                  <span>
+                    {folderSync.supported ? "Sync local folder" : "Folder sync unavailable"}
+                  </span>
+                </Button>
+              )}
+            </div>
+          )}
           <SidebarMenu className="gap-0.5">
             <SidebarMenuItem>
               <SidebarMenuButton

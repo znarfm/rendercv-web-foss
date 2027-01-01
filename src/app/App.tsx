@@ -40,6 +40,8 @@ import { PreviewPane } from "./PreviewPane";
 import { useAppHotkeys } from "./useAppHotkeys";
 import { useHistory } from "@/features/editor/hooks/useHistory";
 import { useEditorPanelState } from "@/features/editor/hooks/useEditorPanelState";
+import { useFolderSync } from "@/features/mcp/useFolderSync";
+import { useWebMcp } from "@/features/mcp/useWebMcp";
 
 const CommandPalette = lazy(() =>
   import("@/app/CommandPalette").then((m) => ({ default: m.CommandPalette })),
@@ -101,6 +103,8 @@ function AppShell() {
     renameResume,
     deleteResume,
     updateActiveYaml,
+    updateResumeById,
+    applySyncedResumes,
   } = useResumes();
   const {
     pdfUrl,
@@ -219,9 +223,11 @@ function AppShell() {
   };
 
   const activeResumeIdRef = useRef(activeResumeId);
+  const resumesRef = useRef(resumes);
   useEffect(() => {
     activeResumeIdRef.current = activeResumeId;
-  }, [activeResumeId]);
+    resumesRef.current = resumes;
+  }, [activeResumeId, resumes]);
 
   const handleImportZip = async (file: File) => {
     try {
@@ -391,6 +397,36 @@ function AppShell() {
     editorPanelState.deleteResumePanelState(id);
     deleteResume(id);
   };
+
+  const folderSync = useFolderSync({
+    resumes,
+    onApplyResumes: (nextResumes) => {
+      const currentActiveId = activeResumeIdRef.current;
+      const prevActive = resumesRef.current.find((r) => r.id === currentActiveId);
+      const nextActive = nextResumes.find((r) => r.id === currentActiveId);
+      applySyncedResumes(nextResumes);
+      if (nextActive && prevActive && nextActive.yaml !== prevActive.yaml) {
+        setSyncWarning(null);
+        scheduleRender(nextActive.yaml, false, activePhotoRef.current);
+      }
+    },
+  });
+
+  useWebMcp({
+    getResumes: () => resumesRef.current,
+    getActiveResumeId: () => activeResumeIdRef.current,
+    selectResume: (id) => selectResume(id),
+    createResume: (title, yaml) => createResume(title, yaml),
+    updateResume: (id, patch) => {
+      const updated = updateResumeById(id, patch);
+      if (updated && id === activeResumeIdRef.current && patch.yaml !== undefined) {
+        setSyncWarning(null);
+        scheduleRender(updated.yaml, false, activePhotoRef.current);
+      }
+      return updated;
+    },
+    deleteResume: (id) => handleDeleteResume(id),
+  });
 
   const handleUndo = () => {
     const previous = undo(formModel);
@@ -571,6 +607,14 @@ function AppShell() {
         onDuplicate={handleDuplicateResume}
         onDelete={handleDeleteResume}
         onDownloadAll={handleDownloadAll}
+        folderSync={{
+          supported: folderSync.supported,
+          folderName: folderSync.folderName,
+          syncing: folderSync.syncing,
+          onConnect: () => void folderSync.connectFolder(),
+          onSyncNow: () => void folderSync.syncNow(),
+          onDisconnect: folderSync.disconnectFolder,
+        }}
         onOpenCommandPalette={() => {
           setOpenMobile(false);
           setCommandOpen(true);
