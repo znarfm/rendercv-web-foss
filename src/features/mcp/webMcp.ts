@@ -84,7 +84,6 @@ export function buildResumeWebMcpTools(handlers: WebMcpResumeHandlers): WebMcpTo
       inputSchema: {
         type: "object",
         properties: {},
-        additionalProperties: false,
       },
       annotations: { readOnlyHint: true },
       execute: () => {
@@ -110,7 +109,6 @@ export function buildResumeWebMcpTools(handlers: WebMcpResumeHandlers): WebMcpTo
             description: "Resume id from list_resumes. Defaults to the active resume.",
           },
         },
-        additionalProperties: false,
       },
       annotations: { readOnlyHint: true },
       execute: (input) => {
@@ -141,7 +139,6 @@ export function buildResumeWebMcpTools(handlers: WebMcpResumeHandlers): WebMcpTo
             description: "Optional initial RenderCV YAML content.",
           },
         },
-        additionalProperties: false,
       },
       execute: (input) => {
         const title = typeof input.title === "string" ? input.title : undefined;
@@ -174,7 +171,6 @@ export function buildResumeWebMcpTools(handlers: WebMcpResumeHandlers): WebMcpTo
             description: "Optional replacement RenderCV YAML content.",
           },
         },
-        additionalProperties: false,
       },
       execute: (input) => {
         const targetId =
@@ -206,7 +202,6 @@ export function buildResumeWebMcpTools(handlers: WebMcpResumeHandlers): WebMcpTo
           id: { type: "string", description: "Resume id to activate." },
         },
         required: ["id"],
-        additionalProperties: false,
       },
       execute: (input) => {
         const id = typeof input.id === "string" ? input.id : "";
@@ -226,7 +221,6 @@ export function buildResumeWebMcpTools(handlers: WebMcpResumeHandlers): WebMcpTo
           id: { type: "string", description: "Resume id to delete." },
         },
         required: ["id"],
-        additionalProperties: false,
       },
       annotations: { destructiveHint: true },
       execute: (input) => {
