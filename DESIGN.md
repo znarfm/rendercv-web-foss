@@ -10,7 +10,7 @@ colors:
   slate-canvas: "#e2e8f0"
   slate-ink: "#0f172a"
   slate-muted: "#475569"
-  crimson-alert: "#dc2626"
+  crimson-alert: "#b91c1c"
   emerald-success: "#047857"
   amber-warning: "#78350f"
   obsidian-page: "#121214"
@@ -166,7 +166,7 @@ A crisp, cool utility palette built around neutral slate/zinc surfaces and a sin
 
 ### Semantic
 
-- **Crimson Alert** (`#dc2626`) / **Coral Alert** (`#f87171`): Destructive actions and render error states in light and dark modes respectively (`5.87:1` on dark card surface).
+- **Crimson Alert** (`#b91c1c`) / **Coral Alert** (`#f87171`): Destructive actions and render error states in light and dark modes respectively (`6.47:1` on light white, `5.45:1` on 10% tint, `5.87:1` on dark card surface).
 - **Emerald Success** (`#047857`) / **Mint Success** (`#34d399`): Semantic `--success` token for the preview timestamp badge (`5.48:1` light, `8.84:1` dark).
 - **Amber Warning** (`#78350f` on `#fffbeb`) / **Sand Warning** (`#fde68a` on `rgba(69, 26, 3, 0.5)`): Semantic `--warning`, `--warning-bg`, and `--warning-border` tokens for the YAML sync warning banner.
 
@@ -207,7 +207,7 @@ The editor sub-tabs (`CV`, `Design`, `Locale`, `Settings`) intentionally use fou
 - **Viewport shell:** Full-height locked workspace (`100dvh`, `overflow: hidden`) so scrolling happens strictly inside independent panes (sidebar list, form/YAML editor, PDF preview).
 - **Primary desktop structure (`>= 1024px`):** Collapsible left sidebar (`250px` default via `--sidebar-width`), top global header (`48px` height), and horizontal resizable split-pane (`50% / 50%` default, `25%` minimum each) separated by a `6px` draggable handle (`w-1.5 bg-border hover:bg-primary/60`).
 - **Pane headers:** `36px` tall (`h-9`) hairline-bordered bars inside editor and preview panes for status badges, page counts, and pane-local actions (Print PDF).
-- **Compact layout (`< 1024px`, `COMPACT_BREAKPOINT = 1024`):** Split-pane switches to a top `Editor | Preview` tab bar; sidebar opens as an offcanvas sheet with an explicit close button and a Search commands entry. Touch targets are at least `36px` across the full compact range (`< lg`), with `40px` floating mobile zoom controls. Desktop header zoom controls, the zoom separators, and the floating zoom pill swap at `lg` (`1024px`), not `sm`. Header icon controls are `36px` below `lg` and `28px` at `lg+`.
+- **Compact layout (`< 1024px`, `COMPACT_BREAKPOINT = 1024`):** Split-pane switches to a top `Editor | Preview` tab bar; sidebar opens as an offcanvas sheet with an explicit close button and a Search commands entry. Touch targets are at least `36px` across the full compact range (`< lg`), with `44px` floating mobile zoom controls. Desktop header zoom controls, the zoom separators, and the floating zoom pill swap at `lg` (`1024px`), not `sm`. Header icon controls are `36px` below `lg` and `28px` at `lg+`.
 - **Container queries inside panes:** The editor `<Tabs>` and inner form containers use `@container` (`@sm`, `@md`, `@lg`) so controls, padding, and tab labels respond to the actual resizable pane width rather than only the viewport width.
 - **Progressive disclosure:** Every editor tab opens only its primary group by default (`Personal Information`, `Page`, `Language`, `General Settings`); only the first CV section and its first entry open initially. Each tab provides an `Expand all` / `Collapse all` control, and the CV sections show a compact `Jump to` outline.
 - **Spacing rhythm:** Tight 4px / 8px / 12px / 16px increments suited for dense data-entry forms and toolbars.

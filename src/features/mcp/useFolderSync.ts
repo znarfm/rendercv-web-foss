@@ -41,6 +41,8 @@ export function useFolderSync({ resumes, onApplyResumes }: UseFolderSyncOptions)
     );
     try {
       const summary = await syncResumesWithFolder(handle, resumesRef.current, mode);
+      const latest = stateRef.current;
+      if (latest.status !== "connected" || latest.handle !== handle) return;
       if (summary.addedCount > 0 || summary.updatedCount > 0) {
         onApplyResumesRef.current(summary.merged);
       }
@@ -54,6 +56,8 @@ export function useFolderSync({ resumes, onApplyResumes }: UseFolderSyncOptions)
           : `"${handle.name}" is up to date`,
       );
     } catch (err) {
+      const latest = stateRef.current;
+      if (latest.status !== "connected" || latest.handle !== handle) return;
       toast.error("Folder sync failed", {
         description: err instanceof Error ? err.message : String(err),
       });
@@ -87,7 +91,10 @@ export function useFolderSync({ resumes, onApplyResumes }: UseFolderSyncOptions)
   }, [runSync]);
 
   const disconnectFolder = useCallback(() => {
-    setState((prev) => (prev.status === "unsupported" ? prev : { status: "disconnected" }));
+    if (stateRef.current.status === "unsupported") return;
+    const disconnected: FolderSyncState = { status: "disconnected" };
+    stateRef.current = disconnected;
+    setState(disconnected);
     toast.success("Disconnected local folder sync");
   }, []);
 

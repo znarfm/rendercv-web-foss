@@ -37,7 +37,7 @@
   /* Separate hover surface from legacy --accent brand color */
   --ui-accent: #f1f5f9;
   --ui-accent-foreground: var(--text-primary);
-  --destructive: #dc2626;
+  --destructive: #b91c1c;
   --destructive-foreground: #ffffff;
   --success: #047857;
   --warning: #78350f;

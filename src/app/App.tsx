@@ -26,16 +26,6 @@ import {
   type RenderCVFormModel,
 } from "@/features/editor/utils/yamlAdapter";
 import { AppHeader } from "./AppHeader";
-import {
-  exportAllResumesZip,
-  exportHtml,
-  exportMarkdown,
-  exportPdf,
-  exportPng,
-  exportTypst,
-  exportYaml,
-  parseBackupZip,
-} from "@/features/export/exportResume";
 import { PreviewPane } from "./PreviewPane";
 import { useAppHotkeys } from "./useAppHotkeys";
 import { useHistory } from "@/features/editor/hooks/useHistory";
@@ -232,6 +222,7 @@ function AppShell() {
   const handleImportZip = async (file: File) => {
     try {
       const bytes = new Uint8Array(await file.arrayBuffer());
+      const { parseBackupZip } = await import("@/features/export/exportResume");
       const parsed = await parseBackupZip(bytes);
       if (parsed.length === 0) {
         toast.error("No resumes found in ZIP archive");
@@ -472,20 +463,35 @@ function AppShell() {
     toast.success(`Theme set to "${theme}"`);
   };
 
-  const handleDownloadPdf = () => exportPdf(pdfUrl, activeResume?.title);
-  const handleDownloadYaml = () => exportYaml(activeResume);
-  const handleDownloadTypst = () => exportTypst(typstSource, activeResume?.title);
-  const handleDownloadHtml = () => exportHtml(htmlSource, activeResume?.title);
-  const handleDownloadMarkdown = () => exportMarkdown(markdownSource, activeResume?.title);
-  const handleDownloadAll = () => {
-    void exportAllResumesZip(resumes);
+  const runExport = (
+    action: (mod: typeof import("@/features/export/exportResume")) => void | Promise<void>,
+  ) => {
+    void import("@/features/export/exportResume").then(action).catch((err: unknown) => {
+      toast.error("Export failed", {
+        description: err instanceof Error ? err.message : String(err),
+      });
+    });
   };
+
+  const handleDownloadPdf = () => runExport((m) => m.exportPdf(pdfUrl, activeResume?.title));
+  const handleDownloadYaml = () => runExport((m) => m.exportYaml(activeResume));
+  const handleDownloadTypst = () =>
+    runExport((m) => m.exportTypst(typstSource, activeResume?.title));
+  const handleDownloadHtml = () => runExport((m) => m.exportHtml(htmlSource, activeResume?.title));
+  const handleDownloadMarkdown = () =>
+    runExport((m) => m.exportMarkdown(markdownSource, activeResume?.title));
+  const handleDownloadAll = () => runExport((m) => m.exportAllResumesZip(resumes));
 
   const handleDownloadPng = async () => {
     if (!pdfUrl || exportingPng) return;
     setExportingPng(true);
     try {
+      const { exportPng } = await import("@/features/export/exportResume");
       await exportPng(pdfUrl, activeResume?.title);
+    } catch (err) {
+      toast.error("PNG export failed", {
+        description: err instanceof Error ? err.message : String(err),
+      });
     } finally {
       setExportingPng(false);
     }

@@ -26,5 +26,23 @@ export default defineConfig({
   worker: {
     format: "es",
   },
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            {
+              name: "vendor-react",
+              test: /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/,
+            },
+            {
+              name: "vendor-ui",
+              test: /[\\/]node_modules[\\/](@base-ui|@floating-ui|sonner|react-resizable-panels|tailwind-merge|lucide-react)[\\/]/,
+            },
+          ],
+        },
+      },
+    },
+  },
   plugins: lazyPlugins(() => [react(), tailwindcss()]),
 });

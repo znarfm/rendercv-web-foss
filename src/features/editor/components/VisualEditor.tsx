@@ -43,6 +43,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { toast } from "sonner";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
@@ -183,13 +184,20 @@ export const VisualEditor: React.FC<VisualEditorProps> = ({
 
   useEffect(() => {
     if (isDraftStale && reportedErrorRef.current) {
+      const discardedInvalid = Boolean(yamlDraft && yamlDraft.value.trim().length > 0);
       reportedErrorRef.current = false;
       onTabYamlError?.(null);
+      if (discardedInvalid) {
+        toast.warning("Unsaved invalid YAML draft was discarded.");
+      }
     }
-  }, [isDraftStale, onTabYamlError]);
+  }, [isDraftStale, onTabYamlError, yamlDraft]);
 
   const handleYamlScopeChange = (nextScope: "section" | "full") => {
     if (nextScope === yamlScope) return;
+    if (reportedErrorRef.current && yamlDraft && yamlDraft.value.trim().length > 0) {
+      toast.warning("Unsaved invalid YAML draft was discarded.");
+    }
     setYamlScope(nextScope);
     setYamlDraft(null);
     reportedErrorRef.current = false;
