@@ -1,4 +1,5 @@
 import { describe, it, expect, afterEach, vi } from "vite-plus/test";
+import { forAll } from "@/test/property";
 import {
   ACCEPTED_PHOTO_TYPES,
   MAX_PHOTO_BYTES,
@@ -27,6 +28,41 @@ describe("photoStorage helpers", () => {
     expect(sanitizePhotoFilename("weird.gif", "image/png")).toBe("weird.png");
     const longName = `${"a".repeat(60)}.png`;
     expect(sanitizePhotoFilename(longName, "image/png")).toBe(`${"a".repeat(40)}.png`);
+  });
+
+  it("never produces path traversal, unsafe chars, oversized stems, or disallowed extensions", () => {
+    const mimes = [...ACCEPTED_PHOTO_TYPES, undefined, "application/octet-stream"] as const;
+    const expectedExt: Record<string, string> = {
+      "image/png": "png",
+      "image/jpeg": "jpg",
+      "image/webp": "webp",
+    };
+
+    forAll(
+      120,
+      (rng) => ({
+        rawName: rng.string(80),
+        mime: rng.pick(mimes),
+      }),
+      ({ rawName, mime }) => {
+        const sanitized = sanitizePhotoFilename(rawName, mime);
+        expect(sanitized).not.toMatch(/[/\\]/);
+        expect(sanitized).not.toBe(".");
+        expect(sanitized).not.toBe("..");
+        const dot = sanitized.lastIndexOf(".");
+        expect(dot).toBeGreaterThan(0);
+        const stem = sanitized.slice(0, dot);
+        const ext = sanitized.slice(dot + 1);
+        expect(stem.length).toBeGreaterThan(0);
+        expect(stem.length).toBeLessThanOrEqual(40);
+        expect(stem).toMatch(/^[a-z0-9_-]+$/);
+        const validExt =
+          mime && expectedExt[mime]
+            ? ext === expectedExt[mime]
+            : ["png", "jpg", "jpeg", "webp"].includes(ext);
+        expect(validExt).toBe(true);
+      },
+    );
   });
 
   it("computes stable cache keys sensitive to filename and byte contents", () => {

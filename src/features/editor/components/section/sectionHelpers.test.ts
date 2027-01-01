@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
+import { forAll } from "@/test/property";
 import {
+  UNSAFE_SECTION_KEYS,
   cloneEntry,
   getEntrySummary,
   getEntryTypeField,
@@ -170,6 +172,101 @@ describe("sectionHelpers", () => {
     it("shifts indices after source up and opens the duplicated entry", () => {
       expect(remapOpenEntriesOnDuplicate(["0", "2"], 0)).toEqual(["0", "3", "1"]);
       expect(remapOpenEntriesOnDuplicate(["2"], 0)).toEqual(["3", "1"]);
+    });
+  });
+
+  describe("properties", () => {
+    it("always rejects unsafe prototype keys, blank names, and duplicates", () => {
+      forAll(
+        80,
+        (rng) => ({
+          existing: rng.array(() => `sec_${rng.int(0, 6)}`, 1, 6),
+          unsafe: rng.pick([...UNSAFE_SECTION_KEYS]),
+          spaces: " ".repeat(rng.int(0, 5)),
+        }),
+        ({ existing, unsafe, spaces }) => {
+          const current = existing[0];
+          expect(validateSectionRename(unsafe, current, existing)).toBeTruthy();
+          expect(validateSectionRename(`${spaces}`, current, existing)).toBeTruthy();
+          const other = existing.find((k) => k !== current);
+          expect(other ? validateSectionRename(other, current, existing) : "ok").toBeTruthy();
+          expect(validateSectionRename(current, current, existing)).toBeNull();
+        },
+      );
+    });
+
+    it("renameRecordKey preserves entry count, untouched values, and Object.prototype", () => {
+      forAll(
+        80,
+        (rng) => {
+          const keys = [...new Set(rng.array(() => `k_${rng.int(0, 12)}`, 1, 8))];
+          const record: Record<string, number> = {};
+          keys.forEach((k, i) => {
+            record[k] = i;
+          });
+          return {
+            record,
+            from: rng.pick(keys),
+            to: rng.bool(0.2) ? rng.pick([...UNSAFE_SECTION_KEYS]) : `renamed_${rng.int(0, 99)}`,
+          };
+        },
+        ({ record, from, to }) => {
+          const next = renameRecordKey(record, from, to);
+          expect(Object.keys(next)).toHaveLength(Object.keys(record).length);
+          expect(Object.hasOwn(Object.prototype, "polluted")).toBe(false);
+          const unsafeRename = UNSAFE_SECTION_KEYS.has(to);
+          const canRename = !unsafeRename && !Object.hasOwn(record, to);
+          expect(!unsafeRename || next === record).toBe(true);
+          expect(!canRename || next[to] === record[from]).toBe(true);
+          const untouchedMatch =
+            !canRename || Object.entries(record).every(([k, v]) => k === from || next[k] === v);
+          expect(untouchedMatch).toBe(true);
+        },
+      );
+    });
+
+    it("remapping open entries preserves bijection and bounds invariants", () => {
+      forAll(
+        100,
+        (rng) => {
+          const n = rng.int(2, 12);
+          const open = [...new Set(rng.array(() => String(rng.int(0, n - 1)), 0, n))];
+          return {
+            n,
+            open,
+            fromIdx: rng.int(0, n - 1),
+            toIdx: rng.int(0, n - 1),
+            targetIdx: rng.int(0, n - 1),
+          };
+        },
+        ({ n, open, fromIdx, toIdx, targetIdx }) => {
+          const reordered = remapOpenEntriesOnReorder(open, fromIdx, toIdx);
+          expect(reordered).toHaveLength(open.length);
+          expect(new Set(reordered).size).toBe(open.length);
+          for (const idx of reordered) {
+            expect(Number(idx)).toBeGreaterThanOrEqual(0);
+            expect(Number(idx)).toBeLessThan(n);
+          }
+          expect(!open.includes(String(fromIdx)) || reordered.includes(String(toIdx))).toBe(true);
+
+          const removed = remapOpenEntriesOnRemove(open, targetIdx);
+          expect(removed).not.toContain(String(n - 1));
+          expect(removed.length).toBe(
+            open.includes(String(targetIdx)) ? open.length - 1 : open.length,
+          );
+          for (const idx of removed) {
+            expect(Number(idx)).toBeGreaterThanOrEqual(0);
+            expect(Number(idx)).toBeLessThan(n - 1);
+          }
+
+          const duplicated = remapOpenEntriesOnDuplicate(open, targetIdx);
+          expect(duplicated).toContain(String(targetIdx + 1));
+          for (const idx of duplicated) {
+            expect(Number(idx)).toBeGreaterThanOrEqual(0);
+            expect(Number(idx)).toBeLessThanOrEqual(n);
+          }
+        },
+      );
     });
   });
 });

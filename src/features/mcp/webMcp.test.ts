@@ -138,4 +138,32 @@ describe("WebMCP resume tools", () => {
     vi.stubGlobal("navigator", {});
     expect(getModelContext()).toBeNull();
   });
+
+  it("never emits additionalProperties anywhere in tool schemas (Gemini/BYOM invariant)", () => {
+    const visit = (node: unknown, path: string) => {
+      if (!node || typeof node !== "object") return;
+      if (Array.isArray(node)) {
+        node.forEach((item, idx) => visit(item, `${path}[${idx}]`));
+        return;
+      }
+      const obj = node as Record<string, unknown>;
+      expect(Object.hasOwn(obj, "additionalProperties"), `found at ${path}`).toBe(false);
+      const props =
+        Array.isArray(obj.required) && obj.properties && typeof obj.properties === "object"
+          ? (obj.properties as Record<string, unknown>)
+          : null;
+      const missingRequired = props
+        ? (obj.required as unknown[]).filter((req) => !Object.hasOwn(props, String(req)))
+        : [];
+      expect(missingRequired, `missing required keys at ${path}`).toEqual([]);
+      for (const [key, value] of Object.entries(obj)) {
+        visit(value, `${path}.${key}`);
+      }
+    };
+
+    const tools = buildResumeWebMcpTools(makeHandlers());
+    for (const tool of tools) {
+      visit(tool.inputSchema, tool.name);
+    }
+  });
 });

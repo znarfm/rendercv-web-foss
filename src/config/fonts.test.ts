@@ -98,4 +98,13 @@ describe("fonts config", () => {
       Object.defineProperty(globalThis, "FontFace", { value: origFontFace, configurable: true });
     }
   });
+
+  it("namespaces every preview font family so it never collides with UI fonts", () => {
+    for (const option of FONT_OPTIONS) {
+      const stack = getPreviewFontFamily(option.value);
+      expect(stack).not.toContain(`"${option.value}"`);
+      expect(stack).toContain(`"RenderCV Preview ${option.value}"`);
+      expect(stack.endsWith("var(--font-sans)")).toBe(true);
+    }
+  });
 });

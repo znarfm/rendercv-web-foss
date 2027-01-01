@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vite-plus/test";
+import { forAllAsync } from "@/test/property";
 import { crc32, createZip, createZipBlob, readZipEntries } from "./zip";
 
 const enc = new TextEncoder();
@@ -171,5 +172,47 @@ describe("zip", () => {
     const tampered = createZip([{ name: "a.txt", data: enc.encode("abc") }]);
     tampered[30 + 5] ^= 0x01;
     await expect(readZipEntries(tampered)).rejects.toThrow(/CRC-32 mismatch/i);
+  });
+
+  it("round-trips arbitrary generated entry lists identically", async () => {
+    await forAllAsync(
+      40,
+      (rng) =>
+        rng.array(
+          () => ({
+            name: `${rng.string(16, "abcdefghijklmnopqrstuvwxyz0123456789_-é日") || "f"}.bin`,
+            data: rng.bytes(0, 128),
+          }),
+          0,
+          6,
+        ),
+      async (entries) => {
+        const zip = createZip(entries);
+        const readBack = await readZipEntries(zip);
+        expect(readBack).toEqual(entries);
+      },
+    );
+  });
+
+  it("rejects single-bit payload tampering and any truncation", async () => {
+    await forAllAsync(
+      30,
+      (rng) => {
+        const name = "payload.bin";
+        const data = rng.bytes(4, 64);
+        const flipIndex = rng.int(0, data.length - 1);
+        const zip = createZip([{ name, data }]);
+        const truncateLen = rng.int(0, zip.length - 1);
+        return { name, zip, flipIndex, truncateLen };
+      },
+      async ({ name, zip, flipIndex, truncateLen }) => {
+        const tampered = zip.slice();
+        tampered[30 + name.length + flipIndex] ^= 0x01;
+        await expect(readZipEntries(tampered)).rejects.toThrow(/CRC-32 mismatch/i);
+
+        const truncated = zip.subarray(0, truncateLen);
+        await expect(readZipEntries(truncated)).rejects.toThrow(/Invalid ZIP|too short/i);
+      },
+    );
   });
 });

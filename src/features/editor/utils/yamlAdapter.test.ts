@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vite-plus/test";
+import { forAll } from "@/test/property";
 import {
   yamlToModel,
   modelToYaml,
@@ -396,5 +397,122 @@ locale:
 
     const out = modelToYaml({ ...base, locale: { language: null } });
     expect(out).toContain("language: english");
+  });
+});
+
+describe("yamlAdapter properties", () => {
+  const safeWord = (rng: { string: (n: number, a: string) => string }) =>
+    rng.string(10, "abcdefghijklmnopqrstuvwxyz0123456789") || "x";
+
+  it("modelToYaml -> yamlToModel round-trips valid models idempotently", () => {
+    const themes = ["classic", "moderncv", "sb2nov", "engineeringresumes", "ink"];
+    const langs = ["english", "german", "french", "spanish"];
+
+    forAll(
+      60,
+      (rng) => {
+        const emailCount = rng.int(0, 3);
+        const emails = Array.from({ length: emailCount }, (_, i) => `u${i}@example.com`);
+        const model: RenderCVFormModel = {
+          cv: {
+            name: safeWord(rng),
+            headline: rng.bool() ? safeWord(rng) : "",
+            location: rng.bool() ? safeWord(rng) : "",
+            ...(emailCount === 1 ? { email: emails[0] } : {}),
+            ...(emailCount > 1 ? { email: emails } : {}),
+            social_networks: rng.array(
+              () => ({ network: "GitHub", username: safeWord(rng) }),
+              0,
+              2,
+            ),
+            sections: {},
+          },
+          design: { theme: rng.pick(themes) },
+          ...(rng.bool() ? { locale: { language: rng.pick(langs) } } : {}),
+          ...(rng.bool() ? { settings: { current_date: "2026-06-01" } } : {}),
+        };
+        return model;
+      },
+      (input) => {
+        const yaml1 = modelToYaml(input);
+        const parsed1 = yamlToModel(yaml1);
+        expect(parsed1.error).toBeNull();
+        expect(parsed1.model).not.toBeNull();
+        const yaml2 = modelToYaml(parsed1.model as RenderCVFormModel);
+        expect(yaml2).toBe(yaml1);
+      },
+    );
+  });
+
+  it("always normalizes corrupt required fields and filters non-object social/custom arrays", () => {
+    const garbage = [null, 42, true, "str", []];
+    forAll(
+      80,
+      (rng) => ({
+        name: rng.bool() ? rng.pick(garbage) : "Jane",
+        headline: rng.pick(garbage),
+        location: rng.pick(garbage),
+        theme: rng.pick([null, "", "   ", 123, "moderncv"]),
+        socialItem: rng.pick([...garbage, { network: "GitHub", username: "ada" }]),
+        customItem: rng.pick([...garbage, { placeholder: "Blog", url: "https://a.dev" }]),
+        language: rng.pick([null, "", "   ", 99, "french"]),
+      }),
+      ({ name, headline, location, theme, socialItem, customItem, language }) => {
+        const yamlStr = modelToYaml({
+          cv: {
+            name: name as string,
+            headline: headline as string,
+            location: location as string,
+            social_networks: [socialItem as never],
+            custom_connections: [customItem as never],
+            sections: null as never,
+          },
+          design: { theme: theme as string },
+          locale: { language },
+        });
+        const { model, error } = yamlToModel(yamlStr);
+        expect(error).toBeNull();
+        expect(typeof model?.cv.name).toBe("string");
+        expect(typeof model?.cv.headline).toBe("string");
+        expect(typeof model?.cv.location).toBe("string");
+        expect(Array.isArray(model?.cv.social_networks)).toBe(true);
+        for (const s of model?.cv.social_networks ?? []) {
+          expect(s && typeof s === "object" && !Array.isArray(s)).toBe(true);
+        }
+        const customConnections = Array.isArray(model?.cv.custom_connections)
+          ? model.cv.custom_connections
+          : [];
+        expect(
+          customConnections.every((c) => c && typeof c === "object" && !Array.isArray(c)),
+        ).toBe(true);
+        expect(typeof model?.design.theme).toBe("string");
+        expect(model?.design.theme.trim().length).toBeGreaterThan(0);
+        expect(typeof model?.locale?.language).toBe("string");
+        expect(String(model?.locale?.language).trim().length).toBeGreaterThan(0);
+      },
+    );
+  });
+
+  it("mergeSplitYaml preserves cv untouched when merging design/locale/settings slices", () => {
+    const { model } = yamlToModel(SAMPLE_YAML);
+    const base = model as RenderCVFormModel;
+    const themes = ["classic", "moderncv", "sb2nov"];
+    forAll(
+      40,
+      (rng) => ({
+        theme: rng.pick(themes),
+        includeLocale: rng.bool(),
+        includeSettings: rng.bool(),
+      }),
+      ({ theme, includeLocale, includeSettings }) => {
+        let slice = `design:\n  theme: ${theme}\n`;
+        if (includeLocale) slice += `locale:\n  language: german\n`;
+        if (includeSettings) slice += `settings:\n  current_date: 2026-01-01\n`;
+        const res = mergeSplitYaml(base, slice);
+        expect(res.kind).toBe("split");
+        expect(res.kind === "split" ? res.model.cv : null).toEqual(base.cv);
+        expect(res.kind === "split" ? res.model.design.theme : null).toBe(theme);
+      },
+    );
   });
 });

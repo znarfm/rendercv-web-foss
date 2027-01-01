@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
+import { forAll } from "@/test/property";
 import type { RenderCVFormModel } from "@/features/editor/utils/yamlAdapter";
 import { applyPushHistory, HISTORY_COALESCE_WINDOW_MS, type HistoryState } from "./useHistory";
 
@@ -62,5 +63,47 @@ describe("applyPushHistory", () => {
     expect(state.past).toHaveLength(50);
     expect(state.past[0].cv.name).toBe("Name 10");
     expect(state.past[49].cv.name).toBe("Name 59");
+  });
+
+  it("maintains cap, future-clearing, resume isolation, and coalesce invariants across arbitrary push sequences", () => {
+    const ids = ["r1", "r2", "r3"] as const;
+    forAll(
+      60,
+      (rng) =>
+        rng.array(
+          () => ({
+            resumeId: rng.pick(ids),
+            name: rng.string(12),
+            coalesce: rng.bool(0.4),
+          }),
+          1,
+          80,
+        ),
+      (ops) => {
+        let state: HistoryState = {
+          resumeId: "r1",
+          past: [],
+          future: [makeModel("stale")],
+        };
+        for (const op of ops) {
+          const prev = state;
+          const snap = makeModel(op.name);
+          state = applyPushHistory(prev, op.resumeId, snap, op.coalesce);
+
+          expect(state.resumeId).toBe(op.resumeId);
+          expect(state.future).toEqual([]);
+          expect(state.past.length).toBeLessThanOrEqual(50);
+
+          const switched = prev.resumeId !== op.resumeId;
+          const coalesced = !switched && op.coalesce && prev.past.length > 0;
+          const expectedPast = switched
+            ? [snap]
+            : coalesced
+              ? prev.past
+              : [...prev.past.slice(-49), snap];
+          expect(state.past).toEqual(expectedPast);
+        }
+      },
+    );
   });
 });

@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from "vite-plus/test";
+import { forAll } from "@/test/property";
 import {
   type ResumeRecord,
   createResumeRecord,
@@ -113,5 +114,52 @@ describe("cvStorage seam", () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+
+  it("filters arbitrary mixed arrays down to the exact valid ResumeRecord subset", () => {
+    forAll(
+      60,
+      (rng) => {
+        const items: unknown[] = [];
+        const expected: ResumeRecord[] = [];
+        const count = rng.int(1, 10);
+        for (let i = 0; i < count; i += 1) {
+          if (rng.bool(0.5)) {
+            const valid: ResumeRecord = {
+              id: `cv_${i}`,
+              title: rng.string(10),
+              yaml: SAMPLE_YAML_A,
+              updatedAt: "2026-01-01",
+            };
+            items.push(valid);
+            expected.push(valid);
+          } else {
+            items.push(
+              rng.pick([
+                null,
+                undefined,
+                "bad",
+                42,
+                [],
+                { id: "", title: "NoId", yaml: "", updatedAt: "" },
+                { id: 123, title: "BadId", yaml: "", updatedAt: "" },
+                { id: `bad_${i}`, title: "NoYaml" },
+              ]),
+            );
+          }
+        }
+        return { items, expected };
+      },
+      ({ items, expected }) => {
+        vi.stubGlobal("localStorage", {
+          getItem: () => JSON.stringify(items),
+        });
+        try {
+          expect(loadStoredResumes()).toEqual(expected);
+        } finally {
+          vi.unstubAllGlobals();
+        }
+      },
+    );
   });
 });
