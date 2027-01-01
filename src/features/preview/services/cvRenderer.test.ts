@@ -235,4 +235,52 @@ describe("cvRenderer", () => {
     const result = await promise;
     expect(result.warnings).toEqual(["HTML export generation failed: boom"]);
   });
+
+  it("times out hung renders, terminates the worker, and resets timeout on STATUS_UPDATE", async () => {
+    vi.useFakeTimers();
+    try {
+      const promise = renderCvToPdf("cv:\n  name: Slow\n", null, { timeoutMs: 1000 });
+      const requestId = mockWorker.getRenderMessages()[0].requestId;
+
+      vi.advanceTimersByTime(600);
+      mockWorker.emitMessage({
+        type: "STATUS_UPDATE",
+        requestId,
+        stage: "compiling-pdf",
+        message: "Still working...",
+      });
+
+      vi.advanceTimersByTime(600);
+      expect(mockWorker.terminate).not.toHaveBeenCalled();
+
+      vi.advanceTimersByTime(450);
+      await expect(promise).rejects.toMatchObject({ name: "RenderTimeoutError" });
+      expect(mockWorker.terminate).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("rejects with AbortError when signal is pre-aborted or aborted mid-render", async () => {
+    const pre = new AbortController();
+    pre.abort();
+    await expect(
+      renderCvToPdf("cv:\n  name: Pre\n", null, { signal: pre.signal }),
+    ).rejects.toMatchObject({ name: "AbortError" });
+    expect(mockWorker.getRenderMessages()).toHaveLength(0);
+
+    const active = new AbortController();
+    const promise = renderCvToPdf("cv:\n  name: Mid\n", null, { signal: active.signal });
+    active.abort();
+    await expect(promise).rejects.toMatchObject({ name: "AbortError" });
+    expect(mockWorker.terminate).not.toHaveBeenCalled();
+  });
+
+  it("terminates worker and rejects cleanly if postMessage throws", async () => {
+    mockWorker.postMessage = () => {
+      throw new Error("clone failed");
+    };
+    await expect(renderCvToPdf("cv:\n  name: Boom\n")).rejects.toThrow("clone failed");
+    expect(mockWorker.terminate).toHaveBeenCalledTimes(1);
+  });
 });
