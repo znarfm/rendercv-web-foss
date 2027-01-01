@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-30T14:16:00Z",
+  "generatedAt": "2027-01-01T15:44:33Z",
   "title": "Design System: RenderCV Web",
   "extensions": {
     "colorMeta": {
@@ -460,9 +460,12 @@
       "Do pair icon-only buttons with descriptive `aria-label` attributes, tooltips, and `<Kbd>` shortcut hints.",
       "Do respect `prefers-reduced-motion: reduce` (global rule in `src/index.css` disables fast/spatial animations while keeping gentle `120ms` color/opacity feedback and slowed loading indicators).",
       "Do keep dark-mode input borders at `#3f3f46` (`--input`) and foreground on Sky Cyan primary buttons at `#09090b` for WCAG AA contrast.",
-      "Do keep touch targets at least `36px` across the compact layout (`< 1024px`), with `40px` targets in the floating preview zoom pill and explicit close controls on mobile sheets.",
+      "Do keep touch targets at least `36px` across the compact layout (`< 1024px`) — including sidebar inline rename buttons (`lg:size-6`) and render error alert actions (`max-lg:h-9`) — with `44px` (`size-11`) targets in the floating preview zoom pill and explicit close controls on mobile sheets.",
+      "Do announce async render status via `<output aria-live=\"polite\" aria-atomic=\"true\">`, mark active sidebar resumes with `aria-current=\"true\"`, mark checked `CommandPalette` items with `sr-only` `(current)` labels, and wrap root plus lazy panels (`YamlEditor`, `DesignEditor`, `LocaleTab`, `SettingsTab`, `CommandPalette`) in `ErrorBoundary`.",
+      "Do separate light color swatches from white cards with flat hairline rings (`ring-1 ring-inset ring-black/10 dark:ring-white/15`) instead of drop shadows.",
+      "Do keep prose field hints and error alert buttons at `text-xs` (`12px`), reserving `11px` strictly for compact badges, `<Kbd>` hints, and uppercase eyebrows.",
       "Do keep icon-only action rows compact with an overflow menu where secondary actions exist; provide labelled help/shortcuts in the sidebar.",
-      "Do show inline validation and recovery actions for invalid hex colors/dates and YAML sync warnings."
+      "Do show inline validation and recovery actions for invalid hex colors/dates, YAML sync warnings, and PDF preview load errors (`Alert` with retry)."
     ],
     "donts": [
       "Don't add marketing gradients, glassmorphic cards, or decorative shadows to panes, headers, or form cards.",
@@ -475,6 +478,6 @@
   "designMdFingerprint": {
     "algorithm": "sha256",
     "normalization": "lf-v1",
-    "digest": "f9b0a956909b91bb6c5956041b9320db647d203024fd3b1eba234b55d1f29dff"
+    "digest": "e0a372af81a8ecb8667e66b3d3a6aa21692a0c7306cc247784981e22f52288de"
   }
 }
