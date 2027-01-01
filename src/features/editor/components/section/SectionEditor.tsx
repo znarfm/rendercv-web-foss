@@ -127,22 +127,37 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
       setLocalOpenEntries(fn);
     }
   };
-  const [renamingKey, setRenamingKey] = useState<string | null>(null);
-  const [renameValue, setRenameValue] = useState("");
-  const [renameError, setRenameError] = useState<string | null>(null);
-  const [pendingDelete, setPendingDelete] = useState<
+  type DeleteTarget =
     | { kind: "section"; key: string; title: string }
-    | { kind: "entry"; key: string; items: unknown[]; idx: number; summary: string }
-    | null
-  >(null);
-  const [dragSection, setDragSection] = useState<number | null>(null);
-  const [dragOverSection, setDragOverSection] = useState<number | null>(null);
-  const [dragEntry, setDragEntry] = useState<{ sectionKey: string; index: number } | null>(null);
-  const [dragOverEntry, setDragOverEntry] = useState<{ sectionKey: string; index: number } | null>(
-    null,
-  );
+    | { kind: "entry"; key: string; items: unknown[]; idx: number; summary: string };
+
+  type SectionInteraction =
+    | { mode: "idle" }
+    | { mode: "renaming"; key: string; value: string; error: string | null }
+    | { mode: "drag-section"; from: number; over: number | null }
+    | {
+        mode: "drag-entry";
+        sectionKey: string;
+        from: number;
+        over: { sectionKey: string; index: number } | null;
+      }
+    | { mode: "confirm-delete"; target: DeleteTarget };
+
+  const [interaction, setInteraction] = useState<SectionInteraction>({ mode: "idle" });
   const dragHandleTargetRef = useRef<DragHandleTarget>(null);
   const renameInputRef = useRef<HTMLInputElement | null>(null);
+
+  const renamingKey = interaction.mode === "renaming" ? interaction.key : null;
+  const renameValue = interaction.mode === "renaming" ? interaction.value : "";
+  const renameError = interaction.mode === "renaming" ? interaction.error : null;
+  const pendingDelete = interaction.mode === "confirm-delete" ? interaction.target : null;
+  const dragSection = interaction.mode === "drag-section" ? interaction.from : null;
+  const dragOverSection = interaction.mode === "drag-section" ? interaction.over : null;
+  const dragEntry =
+    interaction.mode === "drag-entry"
+      ? { sectionKey: interaction.sectionKey, index: interaction.from }
+      : null;
+  const dragOverEntry = interaction.mode === "drag-entry" ? interaction.over : null;
 
   useEffect(() => {
     if (renamingKey !== null) {
@@ -151,13 +166,14 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
   }, [renamingKey]);
 
   const confirmDelete = () => {
-    if (!pendingDelete) return;
-    if (pendingDelete.kind === "section") {
-      deleteSection(pendingDelete.key);
+    if (interaction.mode !== "confirm-delete") return;
+    const target = interaction.target;
+    if (target.kind === "section") {
+      deleteSection(target.key);
     } else {
-      removeEntry(pendingDelete.key, pendingDelete.items, pendingDelete.idx);
+      removeEntry(target.key, target.items, target.idx);
     }
-    setPendingDelete(null);
+    setInteraction({ mode: "idle" });
   };
 
   const entries = Object.entries(sections);
@@ -181,36 +197,33 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
   };
 
   const startRename = (key: string) => {
-    setRenamingKey(key);
-    setRenameValue(key);
-    setRenameError(null);
+    setInteraction({ mode: "renaming", key, value: key, error: null });
   };
 
   const cancelRename = () => {
-    setRenamingKey(null);
-    setRenameValue("");
-    setRenameError(null);
+    setInteraction({ mode: "idle" });
   };
 
   const commitRename = () => {
-    if (renamingKey === null) return;
-    const trimmed = renameValue.trim();
-    if (trimmed === renamingKey) {
+    if (interaction.mode !== "renaming") return;
+    const { key, value } = interaction;
+    const trimmed = value.trim();
+    if (trimmed === key) {
       cancelRename();
       return;
     }
-    const error = validateSectionRename(trimmed, renamingKey, Object.keys(sections));
+    const error = validateSectionRename(trimmed, key, Object.keys(sections));
     if (error) {
-      setRenameError(error);
+      setInteraction({ mode: "renaming", key, value, error });
       return;
     }
-    onChange(renameRecordKey(sections, renamingKey, trimmed));
-    setOpenSections((prev) => prev.map((k) => (k === renamingKey ? trimmed : k)));
+    onChange(renameRecordKey(sections, key, trimmed));
+    setOpenSections((prev) => prev.map((k) => (k === key ? trimmed : k)));
     setOpenEntries((prev) => {
-      if (!(renamingKey in prev)) return prev;
+      if (!(key in prev)) return prev;
       const next = { ...prev };
-      next[trimmed] = next[renamingKey];
-      delete next[renamingKey];
+      next[trimmed] = next[key];
+      delete next[key];
       return next;
     });
     cancelRename();
@@ -403,14 +416,14 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
                     e.clientY - rect.top,
                   );
                 }
-                setDragSection(sectionIdx);
+                setInteraction({ mode: "drag-section", from: sectionIdx, over: null });
               }}
               onDragOver={(e) => {
                 if (dragSection === null) return;
                 e.preventDefault();
                 e.dataTransfer.dropEffect = "move";
                 if (dragOverSection !== sectionIdx) {
-                  setDragOverSection(sectionIdx);
+                  setInteraction({ mode: "drag-section", from: dragSection, over: sectionIdx });
                 }
               }}
               onDrop={(e) => {
@@ -418,13 +431,11 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
                 e.preventDefault();
                 reorderSection(dragSection, sectionIdx);
                 dragHandleTargetRef.current = null;
-                setDragSection(null);
-                setDragOverSection(null);
+                setInteraction({ mode: "idle" });
               }}
               onDragEnd={() => {
                 dragHandleTargetRef.current = null;
-                setDragSection(null);
-                setDragOverSection(null);
+                setInteraction({ mode: "idle" });
               }}
               onPointerUp={() => {
                 dragHandleTargetRef.current = null;
@@ -459,8 +470,12 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
                           aria-invalid={Boolean(renameError)}
                           value={renameValue}
                           onChange={(e) => {
-                            setRenameValue(e.target.value);
-                            if (renameError) setRenameError(null);
+                            setInteraction({
+                              mode: "renaming",
+                              key,
+                              value: e.target.value,
+                              error: null,
+                            });
                           }}
                           onKeyDown={(e) => {
                             if (e.key === "Enter") {
@@ -575,7 +590,12 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
                               <DropdownMenuSeparator />
                               <DropdownMenuItem
                                 variant="destructive"
-                                onClick={() => setPendingDelete({ kind: "section", key, title })}
+                                onClick={() =>
+                                  setInteraction({
+                                    mode: "confirm-delete",
+                                    target: { kind: "section", key, title },
+                                  })
+                                }
                               >
                                 <Trash2 className="size-3.5" />
                                 Delete section
@@ -659,7 +679,12 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
                                   e.clientY - rect.top,
                                 );
                               }
-                              setDragEntry({ sectionKey: key, index: idx });
+                              setInteraction({
+                                mode: "drag-entry",
+                                sectionKey: key,
+                                from: idx,
+                                over: null,
+                              });
                             }}
                             onDragOver={(e) => {
                               if (!dragEntry || dragEntry.sectionKey !== key) return;
@@ -670,7 +695,12 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
                                 dragOverEntry?.sectionKey !== key ||
                                 dragOverEntry.index !== idx
                               ) {
-                                setDragOverEntry({ sectionKey: key, index: idx });
+                                setInteraction({
+                                  mode: "drag-entry",
+                                  sectionKey: key,
+                                  from: dragEntry.index,
+                                  over: { sectionKey: key, index: idx },
+                                });
                               }
                             }}
                             onDrop={(e) => {
@@ -679,14 +709,12 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
                               e.stopPropagation();
                               reorderEntry(key, items, dragEntry.index, idx);
                               dragHandleTargetRef.current = null;
-                              setDragEntry(null);
-                              setDragOverEntry(null);
+                              setInteraction({ mode: "idle" });
                             }}
                             onDragEnd={(e) => {
                               e.stopPropagation();
                               dragHandleTargetRef.current = null;
-                              setDragEntry(null);
-                              setDragOverEntry(null);
+                              setInteraction({ mode: "idle" });
                             }}
                             onPointerUp={(e) => {
                               e.stopPropagation();
@@ -786,12 +814,15 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
                                         size="icon-sm"
                                         className="shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive"
                                         onClick={() =>
-                                          setPendingDelete({
-                                            kind: "entry",
-                                            key,
-                                            items,
-                                            idx,
-                                            summary,
+                                          setInteraction({
+                                            mode: "confirm-delete",
+                                            target: {
+                                              kind: "entry",
+                                              key,
+                                              items,
+                                              idx,
+                                              summary,
+                                            },
                                           })
                                         }
                                         aria-label={`Remove entry ${idx + 1} from ${title}`}
@@ -877,7 +908,7 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
       <AlertDialog
         open={pendingDelete !== null}
         onOpenChange={(open) => {
-          if (!open) setPendingDelete(null);
+          if (!open) setInteraction({ mode: "idle" });
         }}
       >
         <AlertDialogContent size="sm">

@@ -139,10 +139,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
   folderSync,
   onOpenCommandPalette,
 }) => {
-  const [renamingId, setRenamingId] = useState<string | null>(null);
-  const [renameValue, setRenameValue] = useState<string>("");
-  const [pendingDelete, setPendingDelete] = useState<ResumeRecord | null>(null);
-  const [helpOpen, setHelpOpen] = useState(false);
+  type SidebarUiState =
+    | { mode: "idle" }
+    | { mode: "renaming"; id: string; value: string }
+    | { mode: "confirm-delete"; record: ResumeRecord }
+    | { mode: "help" };
+
+  const [uiState, setUiState] = useState<SidebarUiState>({ mode: "idle" });
+
+  const renamingId = uiState.mode === "renaming" ? uiState.id : null;
+  const renameValue = uiState.mode === "renaming" ? uiState.value : "";
+  const pendingDelete = uiState.mode === "confirm-delete" ? uiState.record : null;
+  const helpOpen = uiState.mode === "help";
 
   const renameInputRef = useRef<HTMLInputElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -155,22 +163,22 @@ export const Sidebar: React.FC<SidebarProps> = ({
   }, [renamingId]);
 
   const startRename = (cv: ResumeRecord) => {
-    setRenamingId(cv.id);
-    setRenameValue(cv.title);
+    setUiState({ mode: "renaming", id: cv.id, value: cv.title });
   };
 
   const commitRename = (id: string) => {
-    const trimmed = renameValue.trim();
+    if (uiState.mode !== "renaming" || uiState.id !== id) return;
+    const trimmed = uiState.value.trim();
     if (trimmed) {
       onRename(id, trimmed);
     }
-    setRenamingId(null);
+    setUiState({ mode: "idle" });
   };
 
   const confirmDelete = () => {
-    if (!pendingDelete) return;
-    onDelete(pendingDelete.id);
-    setPendingDelete(null);
+    if (uiState.mode !== "confirm-delete") return;
+    onDelete(uiState.record.id);
+    setUiState({ mode: "idle" });
   };
 
   return (
@@ -290,10 +298,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
                               ref={renameInputRef}
                               aria-label="Rename resume"
                               value={renameValue}
-                              onChange={(e) => setRenameValue(e.target.value)}
+                              onChange={(e) =>
+                                setUiState({ mode: "renaming", id: cv.id, value: e.target.value })
+                              }
                               onKeyDown={(e) => {
                                 if (e.key === "Enter") commitRename(cv.id);
-                                if (e.key === "Escape") setRenamingId(null);
+                                if (e.key === "Escape") setUiState({ mode: "idle" });
                               }}
                               className="h-7 bg-card px-2 text-xs"
                             />
@@ -323,7 +333,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                                       size="icon-xs"
                                       aria-label="Cancel rename"
                                       onMouseDown={(e) => e.preventDefault()}
-                                      onClick={() => setRenamingId(null)}
+                                      onClick={() => setUiState({ mode: "idle" })}
                                       className="size-9 text-muted-foreground lg:size-6"
                                     />
                                   }
@@ -391,7 +401,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                             <DropdownMenuSeparator />
                             <DropdownMenuItem
                               variant="destructive"
-                              onClick={() => setPendingDelete(cv)}
+                              onClick={() => setUiState({ mode: "confirm-delete", record: cv })}
                             >
                               <Trash2 className="size-3.5" />
                               Delete
@@ -487,7 +497,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <SidebarMenuItem>
               <SidebarMenuButton
                 size="sm"
-                onClick={() => setHelpOpen(true)}
+                onClick={() => setUiState({ mode: "help" })}
                 className="h-9 px-2 text-xs text-muted-foreground hover:text-foreground lg:h-7"
               >
                 <HelpCircle className="size-3.5" />
@@ -544,7 +554,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </SidebarFooter>
       </ShadcnSidebar>
 
-      <Dialog open={helpOpen} onOpenChange={setHelpOpen}>
+      <Dialog
+        open={helpOpen}
+        onOpenChange={(open) => setUiState(open ? { mode: "help" } : { mode: "idle" })}
+      >
         <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Help &amp; shortcuts</DialogTitle>
@@ -647,7 +660,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       <AlertDialog
         open={pendingDelete !== null}
         onOpenChange={(open) => {
-          if (!open) setPendingDelete(null);
+          if (!open) setUiState({ mode: "idle" });
         }}
       >
         <AlertDialogContent size="sm">

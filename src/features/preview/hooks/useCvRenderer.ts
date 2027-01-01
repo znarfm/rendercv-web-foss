@@ -7,15 +7,25 @@ import {
 
 const RENDER_DEBOUNCE_MS = 400;
 
+interface RenderArtifact {
+  pdfUrl: string;
+  typstSource: string | null;
+  markdownSource: string | null;
+  htmlSource: string | null;
+  warnings: string[];
+  lastRendered: Date;
+}
+
+type RenderState =
+  | { status: "idle" }
+  | { status: "rendering"; artifact: RenderArtifact | null }
+  | { status: "ready"; artifact: RenderArtifact }
+  | { status: "error"; artifact: RenderArtifact | null; error: string };
+
+const INITIAL_RENDER_STATE: RenderState = { status: "idle" };
+
 export function useCvRenderer() {
-  const [pdfUrl, setPdfUrl] = useState<string | null>(null);
-  const [typstSource, setTypstSource] = useState<string | null>(null);
-  const [markdownSource, setMarkdownSource] = useState<string | null>(null);
-  const [htmlSource, setHtmlSource] = useState<string | null>(null);
-  const [warnings, setWarnings] = useState<string[]>([]);
-  const [loading, setLoading] = useState<boolean>(false);
-  const [error, setError] = useState<string | null>(null);
-  const [lastRendered, setLastRendered] = useState<Date | null>(null);
+  const [state, setState] = useState<RenderState>(INITIAL_RENDER_STATE);
 
   const activeUrlsRef = useRef<Set<string>>(new Set());
   const debounceRef = useRef<number | null>(null);
@@ -48,10 +58,11 @@ export function useCvRenderer() {
   const executeRender = useCallback(
     async (yamlContent: string, photo?: RenderPhotoAsset | null) => {
       if (!yamlContent.trim()) return;
-      setLoading(true);
-      setError(null);
+      setState((prev) => ({
+        status: "rendering",
+        artifact: prev.status === "idle" ? null : prev.artifact,
+      }));
 
-      let superseded = false;
       try {
         const {
           blob,
@@ -68,23 +79,28 @@ export function useCvRenderer() {
 
         const nextUrl = URL.createObjectURL(blob);
         activeUrlsRef.current.add(nextUrl);
-        setPdfUrl(nextUrl);
-        setTypstSource(nextTypst);
-        setMarkdownSource(nextMarkdown);
-        setHtmlSource(nextHtml);
-        setWarnings(nextWarnings);
-        setLastRendered(new Date());
+        setState({
+          status: "ready",
+          artifact: {
+            pdfUrl: nextUrl,
+            typstSource: nextTypst,
+            markdownSource: nextMarkdown,
+            htmlSource: nextHtml,
+            warnings: nextWarnings,
+            lastRendered: new Date(),
+          },
+        });
       } catch (err: unknown) {
         if (err instanceof Error && err.name === "RenderSupersededError") {
-          superseded = true;
           return;
         }
         if (mountedRef.current) {
-          setError(err instanceof Error ? err.message : "Rendering failed");
-        }
-      } finally {
-        if (mountedRef.current && !superseded) {
-          setLoading(false);
+          const message = err instanceof Error ? err.message : "Rendering failed";
+          setState((prev) => ({
+            status: "error",
+            artifact: prev.status === "idle" ? null : prev.artifact,
+            error: message,
+          }));
         }
       }
     },
@@ -110,15 +126,17 @@ export function useCvRenderer() {
     [executeRender],
   );
 
+  const artifact = state.status === "idle" ? null : state.artifact;
+
   return {
-    pdfUrl,
-    typstSource,
-    markdownSource,
-    htmlSource,
-    warnings,
-    loading,
-    error,
-    lastRendered,
+    pdfUrl: artifact?.pdfUrl ?? null,
+    typstSource: artifact?.typstSource ?? null,
+    markdownSource: artifact?.markdownSource ?? null,
+    htmlSource: artifact?.htmlSource ?? null,
+    warnings: artifact?.warnings ?? [],
+    loading: state.status === "rendering",
+    error: state.status === "error" ? state.error : null,
+    lastRendered: artifact?.lastRendered ?? null,
     scheduleRender,
     releasePdfUrl,
   };

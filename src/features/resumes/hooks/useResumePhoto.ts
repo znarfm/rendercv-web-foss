@@ -11,22 +11,16 @@ import {
   type StoredPhoto,
 } from "@/features/resumes/storage/photoStorage";
 
-interface ActivePhotoState {
-  resumeId: string;
-  photo: StoredPhoto | null;
-  previewUrl: string | null;
-}
+type ActivePhotoState =
+  | { status: "empty"; resumeId: string }
+  | { status: "loaded"; resumeId: string; photo: StoredPhoto; previewUrl: string };
 
 export function useResumePhoto(
   activeResumeId: string,
   activeYaml: string | undefined,
   onLoaded: (yaml: string, photo: StoredPhoto | null) => void,
 ) {
-  const [state, setState] = useState<ActivePhotoState>({
-    resumeId: "",
-    photo: null,
-    previewUrl: null,
-  });
+  const [state, setState] = useState<ActivePhotoState>({ status: "empty", resumeId: "" });
   const [reloadNonce, setReloadNonce] = useState(0);
   const photoRef = useRef<StoredPhoto | null>(null);
   const previewUrlRef = useRef<string | null>(null);
@@ -69,12 +63,17 @@ export function useResumePhoto(
           URL.revokeObjectURL(previewUrlRef.current);
           previewUrlRef.current = null;
         }
-        const previewUrl = loaded
-          ? URL.createObjectURL(new Blob([loaded.bytes.slice()], { type: loaded.mimeType }))
-          : null;
-        previewUrlRef.current = previewUrl;
-        photoRef.current = loaded;
-        setState({ resumeId, photo: loaded, previewUrl });
+        if (loaded) {
+          const previewUrl = URL.createObjectURL(
+            new Blob([loaded.bytes.slice()], { type: loaded.mimeType }),
+          );
+          previewUrlRef.current = previewUrl;
+          photoRef.current = loaded;
+          setState({ status: "loaded", resumeId, photo: loaded, previewUrl });
+        } else {
+          photoRef.current = null;
+          setState({ status: "empty", resumeId });
+        }
         onLoaded(yaml, loaded);
       });
 
@@ -117,7 +116,7 @@ export function useResumePhoto(
       const previewUrl = URL.createObjectURL(new Blob([bytes.slice()], { type: file.type }));
       previewUrlRef.current = previewUrl;
       photoRef.current = stored;
-      setState({ resumeId, photo: stored, previewUrl });
+      setState({ status: "loaded", resumeId, photo: stored, previewUrl });
       onApplied(filename, stored);
       toast.success(`Uploaded "${filename}"`);
     } catch (err) {
@@ -139,7 +138,7 @@ export function useResumePhoto(
       previewUrlRef.current = null;
     }
     photoRef.current = null;
-    setState({ resumeId, photo: null, previewUrl: null });
+    setState({ status: "empty", resumeId });
     onRemoved();
     toast.success("Removed photo");
   };
@@ -160,9 +159,11 @@ export function useResumePhoto(
     setReloadNonce((n) => n + 1);
   };
 
+  const isLoadedForActive = state.status === "loaded" && state.resumeId === activeResumeId;
+
   return {
-    photo: state.resumeId === activeResumeId ? state.photo : null,
-    previewUrl: state.resumeId === activeResumeId ? state.previewUrl : null,
+    photo: isLoadedForActive ? state.photo : null,
+    previewUrl: isLoadedForActive ? state.previewUrl : null,
     photoRef,
     uploadPhoto,
     removePhoto,

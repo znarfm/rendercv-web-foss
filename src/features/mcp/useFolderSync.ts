@@ -13,23 +13,32 @@ export interface UseFolderSyncOptions {
   onApplyResumes: (nextResumes: ResumeRecord[]) => void;
 }
 
+type FolderSyncState =
+  | { status: "unsupported" }
+  | { status: "disconnected" }
+  | { status: "connected"; handle: DirectoryHandleLike; syncing: boolean };
+
 export function useFolderSync({ resumes, onApplyResumes }: UseFolderSyncOptions) {
-  const [supported] = useState<boolean>(() => isFolderSyncSupported());
-  const [folderName, setFolderName] = useState<string | null>(null);
-  const [syncing, setSyncing] = useState(false);
-  const dirHandleRef = useRef<DirectoryHandleLike | null>(null);
+  const [state, setState] = useState<FolderSyncState>(() =>
+    isFolderSyncSupported() ? { status: "disconnected" } : { status: "unsupported" },
+  );
+  const stateRef = useRef<FolderSyncState>(state);
   const resumesRef = useRef(resumes);
   const onApplyResumesRef = useRef(onApplyResumes);
 
   useEffect(() => {
+    stateRef.current = state;
     resumesRef.current = resumes;
     onApplyResumesRef.current = onApplyResumes;
   });
 
   const runSync = useCallback(async (mode: "both" | "push" | "pull" = "both") => {
-    const handle = dirHandleRef.current;
-    if (!handle) return;
-    setSyncing(true);
+    const current = stateRef.current;
+    if (current.status !== "connected") return;
+    const { handle } = current;
+    setState((prev) =>
+      prev.status === "connected" && prev.handle === handle ? { ...prev, syncing: true } : prev,
+    );
     try {
       const summary = await syncResumesWithFolder(handle, resumesRef.current, mode);
       if (summary.addedCount > 0 || summary.updatedCount > 0) {
@@ -49,12 +58,14 @@ export function useFolderSync({ resumes, onApplyResumes }: UseFolderSyncOptions)
         description: err instanceof Error ? err.message : String(err),
       });
     } finally {
-      setSyncing(false);
+      setState((prev) =>
+        prev.status === "connected" && prev.handle === handle ? { ...prev, syncing: false } : prev,
+      );
     }
   }, []);
 
   const connectFolder = useCallback(async () => {
-    if (!supported) {
+    if (stateRef.current.status === "unsupported") {
       toast.error("Folder sync requires a Chromium browser", {
         description: "Use Import YAML / Export ZIP in Firefox or Safari.",
       });
@@ -62,8 +73,9 @@ export function useFolderSync({ resumes, onApplyResumes }: UseFolderSyncOptions)
     }
     try {
       const handle = await pickSyncDirectory();
-      dirHandleRef.current = handle;
-      setFolderName(handle.name);
+      const connected: FolderSyncState = { status: "connected", handle, syncing: false };
+      stateRef.current = connected;
+      setState(connected);
       await runSync("both");
     } catch (err) {
       // User cancelled picker — ignore silently.
@@ -72,18 +84,17 @@ export function useFolderSync({ resumes, onApplyResumes }: UseFolderSyncOptions)
         description: err instanceof Error ? err.message : String(err),
       });
     }
-  }, [runSync, supported]);
+  }, [runSync]);
 
   const disconnectFolder = useCallback(() => {
-    dirHandleRef.current = null;
-    setFolderName(null);
+    setState((prev) => (prev.status === "unsupported" ? prev : { status: "disconnected" }));
     toast.success("Disconnected local folder sync");
   }, []);
 
   return {
-    supported,
-    folderName,
-    syncing,
+    supported: state.status !== "unsupported",
+    folderName: state.status === "connected" ? state.handle.name : null,
+    syncing: state.status === "connected" ? state.syncing : false,
     connectFolder,
     disconnectFolder,
     syncNow: () => runSync("both"),
