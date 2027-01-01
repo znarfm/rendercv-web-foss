@@ -131,6 +131,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       onOpenChange={onOpenChange}
       title="Command Palette"
       description="Jump between sections, themes, exports, and resumes."
+      showCloseButton
     >
       <Command>
         <CommandInput placeholder="Type a command or search..." />

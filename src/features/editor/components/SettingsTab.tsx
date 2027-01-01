@@ -161,14 +161,14 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
                   <Badge
                     key={`${kw}-${i}`}
                     variant="outline"
-                    className="h-7 gap-1 border-tab-settings-border bg-tab-settings-subtle pr-1 pl-2.5 text-xs font-medium text-tab-settings"
+                    className="h-7 gap-1 border-tab-settings-border bg-tab-settings-subtle pr-0.5 pl-2.5 text-xs font-medium text-tab-settings max-lg:h-9 max-lg:pr-0"
                   >
                     <span>{kw}</span>
                     <Button
                       type="button"
                       variant="ghost"
                       size="icon-xs"
-                      className="size-5 rounded-full text-tab-settings hover:bg-background/80 hover:text-foreground"
+                      className="size-6 rounded-full text-tab-settings hover:bg-background/80 hover:text-foreground max-lg:size-9"
                       aria-label={`Remove keyword ${kw}`}
                       onClick={() =>
                         onUpdate({

@@ -55,9 +55,9 @@ export function AppHeader({
   ...exportProps
 }: AppHeaderProps) {
   return (
-    <header className="flex h-12 shrink-0 items-center justify-between gap-1.5 border-b border-border bg-[var(--bg-header)] px-2 sm:gap-2 sm:px-3.5">
+    <header className="flex h-12 shrink-0 items-center justify-between gap-1 border-b border-border bg-[var(--bg-header)] px-1.5 sm:gap-2 sm:px-3.5">
       {/* Left group: Sidebar Toggle + History (Undo / Redo) */}
-      <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+      <div className="flex shrink-0 items-center gap-0.5 sm:gap-1.5">
         <Tooltip>
           <TooltipTrigger
             render={
@@ -78,7 +78,7 @@ export function AppHeader({
           </TooltipContent>
         </Tooltip>
 
-        <Separator orientation="vertical" className="mx-0.5 h-4" />
+        <Separator orientation="vertical" className="mx-0 h-4 sm:mx-0.5" />
 
         <ButtonGroup aria-label="History">
           <Tooltip>
@@ -126,7 +126,7 @@ export function AppHeader({
       </div>
 
       {/* Right group: Search, YAML Toggle, Zoom, Export, Theme */}
-      <div className="flex shrink-0 items-center gap-1 sm:gap-1.5 lg:gap-2">
+      <div className="flex shrink-0 items-center gap-0.5 sm:gap-1.5 lg:gap-2">
         <Tooltip>
           <TooltipTrigger
             render={
@@ -172,9 +172,9 @@ export function AppHeader({
         {/* Form / YAML Toggle */}
         <label
           htmlFor="yaml-view-toggle"
-          className={`flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border px-2 text-xs font-medium transition-colors select-none lg:h-7 lg:gap-2 ${
+          className={`flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border px-1.5 text-xs font-medium transition-colors select-none sm:px-2 lg:h-7 lg:gap-2 ${
             viewMode === "yaml"
-              ? "border-primary/40 bg-primary/10 text-primary"
+              ? "border-primary/40 bg-primary/8 text-primary"
               : "border-border bg-secondary/40 text-muted-foreground hover:text-foreground"
           }`}
         >
@@ -184,7 +184,7 @@ export function AppHeader({
             checked={viewMode === "yaml"}
             onCheckedChange={(checked) => onChangeViewMode(checked ? "yaml" : "form")}
           />
-          <span className="hidden min-[380px]:inline">YAML</span>
+          <span className="hidden min-[420px]:inline">YAML</span>
         </label>
 
         <Separator orientation="vertical" className="hidden h-4 lg:block" />
@@ -255,7 +255,7 @@ export function AppHeader({
         <Separator orientation="vertical" className="hidden h-4 lg:block" />
 
         {/* Export Controls + Theme Toggle */}
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-0.5 sm:gap-1.5">
           <ExportMenu {...exportProps} />
 
           <DropdownMenu>

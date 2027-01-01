@@ -144,8 +144,20 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
     | { mode: "confirm-delete"; target: DeleteTarget };
 
   const [interaction, setInteraction] = useState<SectionInteraction>({ mode: "idle" });
+  const [announcement, setAnnouncement] = useState("");
   const dragHandleTargetRef = useRef<DragHandleTarget>(null);
   const renameInputRef = useRef<HTMLInputElement | null>(null);
+  const sectionActionsTriggerRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
+  const sectionAddEntryRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
+  const entryRemoveRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
+  const newSectionInputRef = useRef<HTMLInputElement | null>(null);
+  const pendingFocusRef = useRef<
+    | { type: "section-trigger"; key: string }
+    | { type: "section-add"; key: string }
+    | { type: "entry-remove"; key: string; idx: number }
+    | { type: "new-section" }
+    | null
+  >(null);
 
   const renamingKey = interaction.mode === "renaming" ? interaction.key : null;
   const renameValue = interaction.mode === "renaming" ? interaction.value : "";
@@ -165,12 +177,47 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
     }
   }, [renamingKey]);
 
+  useEffect(() => {
+    const clearDragHandle = () => {
+      dragHandleTargetRef.current = null;
+    };
+    window.addEventListener("blur", clearDragHandle);
+    return () => window.removeEventListener("blur", clearDragHandle);
+  }, []);
+
+  useEffect(() => {
+    if (interaction.mode !== "idle" || !pendingFocusRef.current) return;
+    const target = pendingFocusRef.current;
+    pendingFocusRef.current = null;
+    window.requestAnimationFrame(() => {
+      if (target.type === "section-trigger") {
+        sectionActionsTriggerRefs.current.get(target.key)?.focus();
+      } else if (target.type === "section-add") {
+        sectionAddEntryRefs.current.get(target.key)?.focus();
+      } else if (target.type === "entry-remove") {
+        entryRemoveRefs.current.get(`${target.key}:${target.idx}`)?.focus();
+      } else {
+        newSectionInputRef.current?.focus();
+      }
+    });
+  }, [interaction.mode, sections]);
+
   const confirmDelete = () => {
     if (interaction.mode !== "confirm-delete") return;
     const target = interaction.target;
     if (target.kind === "section") {
+      const idx = entries.findIndex(([k]) => k === target.key);
+      const nextEntry = idx >= 0 ? (entries[idx + 1] ?? entries[idx - 1]) : undefined;
+      pendingFocusRef.current = nextEntry
+        ? { type: "section-trigger", key: nextEntry[0] }
+        : { type: "new-section" };
       deleteSection(target.key);
     } else {
+      const remaining = target.items.length - 1;
+      pendingFocusRef.current =
+        remaining > 0
+          ? { type: "entry-remove", key: target.key, idx: Math.min(target.idx, remaining - 1) }
+          : { type: "section-add", key: target.key };
       removeEntry(target.key, target.items, target.idx);
     }
     setInteraction({ mode: "idle" });
@@ -193,7 +240,8 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
       delete copy[key];
       return copy;
     });
-    if (renamingKey === key) cancelRename();
+    setAnnouncement(`Deleted section ${formatSectionTitle(key)}.`);
+    if (renamingKey === key) setInteraction({ mode: "idle" });
   };
 
   const startRename = (key: string) => {
@@ -201,6 +249,9 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
   };
 
   const cancelRename = () => {
+    if (interaction.mode === "renaming") {
+      pendingFocusRef.current = { type: "section-trigger", key: interaction.key };
+    }
     setInteraction({ mode: "idle" });
   };
 
@@ -209,7 +260,8 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
     const { key, value } = interaction;
     const trimmed = value.trim();
     if (trimmed === key) {
-      cancelRename();
+      pendingFocusRef.current = { type: "section-trigger", key };
+      setInteraction({ mode: "idle" });
       return;
     }
     const error = validateSectionRename(trimmed, key, Object.keys(sections));
@@ -226,7 +278,11 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
       delete next[key];
       return next;
     });
-    cancelRename();
+    pendingFocusRef.current = { type: "section-trigger", key: trimmed };
+    setAnnouncement(
+      `Renamed section ${formatSectionTitle(key)} to ${formatSectionTitle(trimmed)}.`,
+    );
+    setInteraction({ mode: "idle" });
   };
 
   const moveSection = (index: number, delta: -1 | 1) => {
@@ -236,6 +292,9 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
     const [item] = reordered.splice(index, 1);
     reordered.splice(target, 0, item);
     onChange(Object.fromEntries(reordered));
+    setAnnouncement(
+      `Moved section ${formatSectionTitle(item[0])} to position ${target + 1} of ${entries.length}.`,
+    );
   };
 
   const reorderSection = (fromIndex: number, toIndex: number) => {
@@ -245,6 +304,9 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
     const [item] = reordered.splice(fromIndex, 1);
     reordered.splice(toIndex, 0, item);
     onChange(Object.fromEntries(reordered));
+    setAnnouncement(
+      `Moved section ${formatSectionTitle(item[0])} to position ${toIndex + 1} of ${entries.length}.`,
+    );
   };
 
   const reorderEntry = (key: string, items: unknown[], fromIndex: number, toIndex: number) => {
@@ -258,6 +320,9 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
       const current = prev[key] ?? getDefaultOpenEntryIds(items);
       return { ...prev, [key]: remapOpenEntriesOnReorder(current, fromIndex, toIndex) };
     });
+    setAnnouncement(
+      `Moved entry to position ${toIndex + 1} of ${items.length} in ${formatSectionTitle(key)}.`,
+    );
   };
 
   const moveEntry = (key: string, items: unknown[], index: number, delta: -1 | 1) => {
@@ -272,6 +337,7 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
       const current = prev[key] ?? getDefaultOpenEntryIds(items);
       return { ...prev, [key]: remapOpenEntriesOnDuplicate(current, idx) };
     });
+    setAnnouncement(`Duplicated entry in ${formatSectionTitle(key)}. Now ${next.length} entries.`);
   };
 
   const addSection = () => {
@@ -281,6 +347,7 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
     setOpenSections((prev) => (prev.includes(title) ? prev : [...prev, title]));
     setOpenEntries((prev) => ({ ...prev, [title]: ["0"] }));
     setNewTitle("");
+    setAnnouncement(`Added section ${formatSectionTitle(title)}.`);
   };
 
   const addEntry = (key: string, items: unknown[], entryType: EntryType) => {
@@ -303,6 +370,9 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
       if (!current) return prev;
       return { ...prev, [key]: remapOpenEntriesOnRemove(current, idx) };
     });
+    setAnnouncement(
+      `Removed entry from ${formatSectionTitle(key)}. Now ${items.length - 1} entries.`,
+    );
   };
 
   const updateObjEntry = (
@@ -319,10 +389,13 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
   };
 
   const trimmedNewTitle = newTitle.trim();
-  const canAddSection =
-    Boolean(trimmedNewTitle) &&
-    !Object.hasOwn(sections, trimmedNewTitle) &&
-    !UNSAFE_SECTION_KEYS.has(trimmedNewTitle);
+  const newSectionError =
+    trimmedNewTitle && UNSAFE_SECTION_KEYS.has(trimmedNewTitle)
+      ? `“${trimmedNewTitle}” is a reserved section name.`
+      : trimmedNewTitle && Object.hasOwn(sections, trimmedNewTitle)
+        ? `A section named “${trimmedNewTitle}” already exists.`
+        : null;
+  const canAddSection = Boolean(trimmedNewTitle) && !newSectionError;
   const draggingSectionKey = dragSection !== null ? entries[dragSection]?.[0] : undefined;
   const effectiveOpenSections =
     draggingSectionKey !== undefined
@@ -331,6 +404,9 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
 
   return (
     <div className="flex flex-col gap-3">
+      <output aria-live="polite" aria-atomic="true" className="sr-only">
+        {announcement}
+      </output>
       {entries.length > 0 && (
         <nav aria-label="CV section outline" className="flex flex-wrap items-center gap-1.5">
           <span className="mr-1 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
@@ -440,6 +516,9 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
               onPointerUp={() => {
                 dragHandleTargetRef.current = null;
               }}
+              onPointerCancel={() => {
+                dragHandleTargetRef.current = null;
+              }}
               className={`gap-0 py-0 ring-border transition-shadow ${
                 isSectionDropTarget ? "ring-2 ring-primary/60" : ""
               } ${dragSection === sectionIdx ? "opacity-60" : ""}`}
@@ -468,6 +547,7 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
                           className="h-9 flex-1 text-sm lg:h-8"
                           aria-label={`Rename ${title} section`}
                           aria-invalid={Boolean(renameError)}
+                          aria-describedby={renameError ? `rename-error-${sectionIdx}` : undefined}
                           value={renameValue}
                           onChange={(e) => {
                             setInteraction({
@@ -533,6 +613,13 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
                             <TooltipTrigger
                               render={
                                 <Button
+                                  ref={(el) => {
+                                    if (el) {
+                                      sectionAddEntryRefs.current.set(key, el);
+                                    } else {
+                                      sectionAddEntryRefs.current.delete(key);
+                                    }
+                                  }}
                                   type="button"
                                   variant="outline"
                                   size="sm"
@@ -555,6 +642,13 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
                                   <DropdownMenuTrigger
                                     render={
                                       <Button
+                                        ref={(el) => {
+                                          if (el) {
+                                            sectionActionsTriggerRefs.current.set(key, el);
+                                          } else {
+                                            sectionActionsTriggerRefs.current.delete(key);
+                                          }
+                                        }}
                                         type="button"
                                         variant="outline"
                                         size="icon-sm"
@@ -607,7 +701,11 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
                     )}
                   </div>
                   {isRenaming && renameError && (
-                    <p role="alert" className="mt-1 pl-6 text-xs text-destructive">
+                    <p
+                      id={`rename-error-${sectionIdx}`}
+                      role="alert"
+                      className="mt-1 pl-6 text-xs text-destructive"
+                    >
                       {renameError}
                     </p>
                   )}
@@ -720,6 +818,10 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
                               e.stopPropagation();
                               dragHandleTargetRef.current = null;
                             }}
+                            onPointerCancel={(e) => {
+                              e.stopPropagation();
+                              dragHandleTargetRef.current = null;
+                            }}
                             className={`border-b border-border transition-colors last:border-b-0 ${
                               isEntryDropTarget
                                 ? "bg-primary/5 ring-1 ring-primary/60 ring-inset"
@@ -809,6 +911,14 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
                                   <TooltipTrigger
                                     render={
                                       <Button
+                                        ref={(el) => {
+                                          const refKey = `${key}:${idx}`;
+                                          if (el) {
+                                            entryRemoveRefs.current.set(refKey, el);
+                                          } else {
+                                            entryRemoveRefs.current.delete(refKey);
+                                          }
+                                        }}
                                         type="button"
                                         variant="ghost"
                                         size="icon-sm"
@@ -860,48 +970,58 @@ export const SectionEditor: React.FC<SectionEditorProps> = ({
 
       {/* Add new section */}
       <Card size="sm" className="ring-border">
-        <CardContent className="flex flex-col gap-2 @lg:flex-row @lg:items-center">
-          <Input
-            className="h-9 min-w-0 flex-1"
-            aria-label="New section title"
-            placeholder="New section title (e.g. projects, skills)"
-            value={newTitle}
-            onChange={(e) => setNewTitle(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && canAddSection) {
-                e.preventDefault();
-                addSection();
-              }
-            }}
-          />
-          <Select
-            value={newType}
-            items={ENTRY_TYPE_OPTIONS}
-            onValueChange={(value) => {
-              if (value) setNewType(value as EntryType);
-            }}
-          >
-            <SelectTrigger className="h-9 w-full @lg:w-48" aria-label="New section entry type">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent alignItemWithTrigger={false}>
-              {ENTRY_TYPE_OPTIONS.map((opt) => (
-                <SelectItem key={opt.value} value={opt.value}>
-                  {opt.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Button
-            type="button"
-            variant="outline"
-            className="h-9 shrink-0 gap-1.5 border-tab-cv-border bg-tab-cv-subtle px-3 text-xs font-semibold text-tab-cv hover:bg-tab-cv-subtle hover:text-tab-cv"
-            onClick={addSection}
-            disabled={!canAddSection}
-          >
-            <Plus className="size-4 text-tab-cv" />
-            Section
-          </Button>
+        <CardContent className="flex flex-col gap-2">
+          <div className="flex flex-col gap-2 @lg:flex-row @lg:items-center">
+            <Input
+              ref={newSectionInputRef}
+              className="h-9 min-w-0 flex-1"
+              aria-label="New section title"
+              aria-invalid={Boolean(newSectionError)}
+              aria-describedby={newSectionError ? "new-section-error" : undefined}
+              placeholder="New section title (e.g. projects, skills)"
+              value={newTitle}
+              onChange={(e) => setNewTitle(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && canAddSection) {
+                  e.preventDefault();
+                  addSection();
+                }
+              }}
+            />
+            <Select
+              value={newType}
+              items={ENTRY_TYPE_OPTIONS}
+              onValueChange={(value) => {
+                if (value) setNewType(value as EntryType);
+              }}
+            >
+              <SelectTrigger className="h-9 w-full @lg:w-48" aria-label="New section entry type">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent alignItemWithTrigger={false}>
+                {ENTRY_TYPE_OPTIONS.map((opt) => (
+                  <SelectItem key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Button
+              type="button"
+              variant="outline"
+              className="h-9 shrink-0 gap-1.5 border-tab-cv-border bg-tab-cv-subtle px-3 text-xs font-semibold text-tab-cv hover:bg-tab-cv-subtle hover:text-tab-cv"
+              onClick={addSection}
+              disabled={!canAddSection}
+            >
+              <Plus className="size-4 text-tab-cv" />
+              Section
+            </Button>
+          </div>
+          {newSectionError && (
+            <p id="new-section-error" role="alert" className="text-xs text-destructive">
+              {newSectionError}
+            </p>
+          )}
         </CardContent>
       </Card>
 

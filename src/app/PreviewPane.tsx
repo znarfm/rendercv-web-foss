@@ -8,6 +8,7 @@ import {
   Minus,
   Plus,
   Printer,
+  X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { PdfPreview } from "@/features/preview/components/PdfPreview";
@@ -51,6 +52,8 @@ export function PreviewPane({
   const [progress, setProgress] = useState<RenderProgress | null>(null);
   const [pageCount, setPageCount] = useState(0);
   const [copiedError, setCopiedError] = useState(false);
+  const [dismissedError, setDismissedError] = useState<string | null>(null);
+  const isErrorDismissed = Boolean(error && dismissedError === error);
 
   useEffect(() => {
     return onRenderProgress(setProgress);
@@ -151,7 +154,7 @@ export function PreviewPane({
           <output aria-live="polite" aria-atomic="true" className="flex items-center">
             {loading && (
               <Badge variant="secondary" className="gap-1.5 text-[11px] font-medium text-primary">
-                <Spinner className="size-3" />
+                <Spinner className="size-3" aria-hidden="true" />
                 <span className="max-w-36 truncate sm:max-w-48">
                   {progress?.message || "Building PDF..."}
                 </span>
@@ -197,7 +200,7 @@ export function PreviewPane({
           />
         )}
 
-        {error && (
+        {error && !isErrorDismissed && (
           <Alert
             variant="destructive"
             className="absolute inset-x-2.5 top-2.5 z-20 w-auto border-destructive/40 bg-card shadow-md motion-safe:animate-in motion-safe:duration-150 motion-safe:ease-out motion-safe:fade-in-0 motion-safe:slide-in-from-top-1 motion-reduce:animate-in motion-reduce:duration-100 motion-reduce:fade-in-0"
@@ -228,12 +231,36 @@ export function PreviewPane({
                     Open YAML
                   </Button>
                 )}
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-xs"
+                  aria-label="Dismiss error"
+                  title="Dismiss error"
+                  className="max-lg:size-9"
+                  onClick={() => setDismissedError(error)}
+                >
+                  <X />
+                </Button>
               </div>
             </AlertTitle>
             <AlertDescription className="max-h-44 overflow-y-auto font-mono text-xs whitespace-pre-wrap">
               {error}
             </AlertDescription>
           </Alert>
+        )}
+
+        {error && isErrorDismissed && (
+          <Button
+            type="button"
+            variant="outline"
+            size="xs"
+            className="absolute top-2.5 right-2.5 z-20 border-destructive/40 bg-card text-destructive shadow-md hover:bg-destructive/10 max-lg:h-9 max-lg:px-3"
+            onClick={() => setDismissedError(null)}
+          >
+            <AlertCircle className="size-3.5" />
+            Render error
+          </Button>
         )}
 
         {pdfUrl ? (

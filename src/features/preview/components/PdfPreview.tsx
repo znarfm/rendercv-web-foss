@@ -67,6 +67,8 @@ const PdfPageView: React.FC<PdfPageViewProps> = ({
   const textLayerRef = useRef<HTMLDivElement | null>(null);
   const [visible, setVisible] = useState(() => typeof IntersectionObserver === "undefined");
   const [rendered, setRendered] = useState(false);
+  const [renderError, setRenderError] = useState<string | null>(null);
+  const [retryNonce, setRetryNonce] = useState(0);
   const [links, setLinks] = useState<PdfLinkRect[]>([]);
 
   useEffect(() => {
@@ -106,8 +108,14 @@ const PdfPageView: React.FC<PdfPageViewProps> = ({
     let renderTask: RenderTask;
     try {
       renderTask = pageInfo.page.render({ canvas: offscreen, viewport });
-    } catch {
-      return;
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : "Failed to render page.";
+      queueMicrotask(() => {
+        if (!cancelled) setRenderError(message);
+      });
+      return () => {
+        cancelled = true;
+      };
     }
 
     void renderTask.promise
@@ -116,20 +124,25 @@ const PdfPageView: React.FC<PdfPageViewProps> = ({
         canvas.width = offscreen.width;
         canvas.height = offscreen.height;
         const context = canvas.getContext("2d");
-        if (!context) return;
+        if (!context) {
+          setRenderError("Canvas 2D context unavailable.");
+          return;
+        }
         context.drawImage(offscreen, 0, 0);
+        setRenderError(null);
         setRendered(true);
       })
       .catch((error: unknown) => {
         if (cancelled) return;
         if (error instanceof Error && error.name === "RenderingCancelledException") return;
+        setRenderError(error instanceof Error ? error.message : "Failed to render page.");
       });
 
     return () => {
       cancelled = true;
       renderTask.cancel();
     };
-  }, [pageInfo, scale, visible]);
+  }, [pageInfo, retryNonce, scale, visible]);
 
   useEffect(() => {
     if (!visible) return;
@@ -211,7 +224,7 @@ const PdfPageView: React.FC<PdfPageViewProps> = ({
     <article
       ref={wrapperRef}
       aria-label={`PDF page ${pageNumber} of ${totalPages}`}
-      aria-busy={!rendered}
+      aria-busy={!rendered && !renderError}
       className="relative shrink-0 overflow-hidden rounded-sm bg-white shadow-(--paper-shadow) ring-1 ring-black/5 [contain:layout_style_paint] dark:ring-white/10"
       style={
         {
@@ -223,11 +236,35 @@ const PdfPageView: React.FC<PdfPageViewProps> = ({
         } as React.CSSProperties
       }
     >
-      {!rendered && (
+      {!rendered && !renderError && (
         <div
           aria-hidden="true"
           className="absolute inset-0 animate-pulse bg-gradient-to-br from-white via-slate-100 to-white"
         />
+      )}
+      {renderError && (
+        <div
+          role="alert"
+          className="absolute inset-0 z-[3] flex flex-col items-center justify-center gap-2 bg-white/95 p-4 text-center text-slate-900"
+        >
+          <AlertCircle className="size-4 text-destructive" aria-hidden="true" />
+          <p className="text-xs font-medium">Page {pageNumber} failed to render</p>
+          <p className="max-w-[260px] text-xs break-words text-slate-600">{renderError}</p>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="max-lg:h-9"
+            onClick={() => {
+              setRenderError(null);
+              setRendered(false);
+              setRetryNonce((n) => n + 1);
+            }}
+          >
+            <RotateCcw className="size-3.5" />
+            Retry
+          </Button>
+        </div>
       )}
       <canvas
         ref={canvasRef}
@@ -369,10 +406,6 @@ const PdfPreviewComponent: React.FC<PdfPreviewProps> = ({
         }
       } catch (error: unknown) {
         if (cancelled) return;
-        if (pendingUrlRef.current === pdfUrl) pendingUrlRef.current = null;
-        if (loadedUrlRef.current !== pdfUrl) {
-          onReleaseUrl?.(pdfUrl);
-        }
         if (!activeDocRef.current) {
           onPageCountChangeRef.current?.(0);
         }
@@ -423,62 +456,88 @@ const PdfPreviewComponent: React.FC<PdfPreviewProps> = ({
 
   const pages = loaded?.pages ?? [];
   const currentLoadError = loadError?.url === pdfUrl ? loadError.message : null;
+  const handleRetryLoad = () => {
+    setLoadError(null);
+    setRetryNonce((n) => n + 1);
+  };
 
   return (
-    <section
-      ref={scrollRef}
-      aria-label="PDF preview"
-      className="absolute inset-0 flex flex-col overflow-auto overscroll-contain px-3 pt-3 pb-20 [scrollbar-gutter:stable] sm:p-6"
-    >
-      {currentLoadError && !loaded ? (
-        <div className="flex flex-1 items-center justify-center p-6">
-          <Alert variant="destructive" className="max-w-sm">
-            <AlertCircle className="size-4" />
-            <AlertTitle>Failed to load PDF preview</AlertTitle>
-            <AlertDescription className="flex flex-col gap-3">
-              <p className="text-xs break-words">{currentLoadError}</p>
-              <div>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    setLoadError(null);
-                    setRetryNonce((n) => n + 1);
-                  }}
-                >
-                  <RotateCcw className="size-3.5" />
-                  Retry
-                </Button>
-              </div>
-            </AlertDescription>
-          </Alert>
-        </div>
-      ) : !loaded ? (
-        <div className="flex flex-1 items-center justify-center">
-          <Spinner className="size-5 text-muted-foreground" />
-        </div>
-      ) : (
-        <div className="mx-auto flex min-w-max flex-col items-center gap-3 sm:gap-5">
-          {pages.map((pageInfo, index) => (
-            <PdfPageView
-              key={index}
-              pageInfo={pageInfo}
-              pageNumber={index + 1}
-              totalPages={pages.length}
-              scale={getPdfPageScale({
-                pageWidth: pageInfo.width,
-                availableWidth,
-                fitWidth,
-                zoom,
-              })}
-              scrollRootRef={scrollRef}
-              TextLayerClass={loaded.TextLayer}
-            />
-          ))}
-        </div>
+    <>
+      {currentLoadError && loaded && (
+        <Alert
+          variant="destructive"
+          className="absolute inset-x-2.5 top-2.5 z-20 w-auto border-destructive/40 bg-card shadow-md"
+        >
+          <AlertCircle className="size-4" />
+          <AlertTitle className="flex items-center justify-between gap-2 text-xs">
+            <span>Failed to load PDF preview</span>
+            <Button
+              type="button"
+              variant="outline"
+              size="xs"
+              className="text-xs max-lg:h-9 max-lg:px-3"
+              onClick={handleRetryLoad}
+            >
+              <RotateCcw className="size-3.5" />
+              Retry
+            </Button>
+          </AlertTitle>
+          <AlertDescription className="text-xs break-words">{currentLoadError}</AlertDescription>
+        </Alert>
       )}
-    </section>
+      <section
+        ref={scrollRef}
+        aria-label="PDF preview"
+        className="absolute inset-0 flex flex-col overflow-auto overscroll-contain px-3 pt-3 pb-20 [scrollbar-gutter:stable] sm:p-6"
+      >
+        {currentLoadError && !loaded ? (
+          <div className="flex flex-1 items-center justify-center p-6">
+            <Alert variant="destructive" className="max-w-sm">
+              <AlertCircle className="size-4" />
+              <AlertTitle>Failed to load PDF preview</AlertTitle>
+              <AlertDescription className="flex flex-col gap-3">
+                <p className="text-xs break-words">{currentLoadError}</p>
+                <div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="max-lg:h-9"
+                    onClick={handleRetryLoad}
+                  >
+                    <RotateCcw className="size-3.5" />
+                    Retry
+                  </Button>
+                </div>
+              </AlertDescription>
+            </Alert>
+          </div>
+        ) : !loaded ? (
+          <div className="flex flex-1 items-center justify-center">
+            <Spinner className="size-5 text-muted-foreground" />
+          </div>
+        ) : (
+          <div className="mx-auto flex min-w-max flex-col items-center gap-3 sm:gap-5">
+            {pages.map((pageInfo, index) => (
+              <PdfPageView
+                key={index}
+                pageInfo={pageInfo}
+                pageNumber={index + 1}
+                totalPages={pages.length}
+                scale={getPdfPageScale({
+                  pageWidth: pageInfo.width,
+                  availableWidth,
+                  fitWidth,
+                  zoom,
+                })}
+                scrollRootRef={scrollRef}
+                TextLayerClass={loaded.TextLayer}
+              />
+            ))}
+          </div>
+        )}
+      </section>
+    </>
   );
 };
 

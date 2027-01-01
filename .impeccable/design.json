@@ -127,13 +127,13 @@
       "crimson-alert": {
         "role": "semantic",
         "displayName": "Crimson Alert",
-        "canonical": "#dc2626",
+        "canonical": "#b91c1c",
         "tonalRamp": [
           "#450a0a",
           "#7f1d1d",
           "#991b1b",
           "#b91c1c",
-          "#dc2626",
+          "#b91c1c",
           "#f87171",
           "#fecaca",
           "#fef2f2"
@@ -267,7 +267,7 @@
           "#450a0a",
           "#7f1d1d",
           "#b91c1c",
-          "#dc2626",
+          "#b91c1c",
           "#ef4444",
           "#f87171",
           "#fecaca",
@@ -386,7 +386,7 @@
       "refersTo": "button-destructive",
       "description": "Tinted danger action for deleting resumes or sections.",
       "html": "<button class=\"ds-btn-destructive\">Delete</button>",
-      "css": ".ds-btn-destructive { display: inline-flex; align-items: center; justify-content: center; height: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid transparent; background: rgba(220, 38, 38, 0.1); color: var(--destructive, #dc2626); font-size: 14px; font-weight: 500; cursor: pointer; transition: background 150ms; } .ds-btn-destructive:hover { background: rgba(220, 38, 38, 0.2); } .ds-btn-destructive:focus-visible { outline: 3px solid rgba(220, 38, 38, 0.2); border-color: rgba(220, 38, 38, 0.4); } .ds-btn-destructive:active { transform: translateY(1px); }"
+      "css": ".ds-btn-destructive { display: inline-flex; align-items: center; justify-content: center; height: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid transparent; background: rgba(185, 28, 28, 0.1); color: var(--destructive, #b91c1c); font-size: 14px; font-weight: 500; cursor: pointer; transition: background 150ms; } .ds-btn-destructive:hover { background: rgba(185, 28, 28, 0.2); } .ds-btn-destructive:focus-visible { outline: 3px solid rgba(185, 28, 28, 0.2); border-color: rgba(185, 28, 28, 0.4); } .ds-btn-destructive:active { transform: translateY(1px); }"
     },
     {
       "name": "Text Input",
@@ -478,6 +478,6 @@
   "designMdFingerprint": {
     "algorithm": "sha256",
     "normalization": "lf-v1",
-    "digest": "e0a372af81a8ecb8667e66b3d3a6aa21692a0c7306cc247784981e22f52288de"
+    "digest": "5a0cd4a4bea7247cad67cdb4302746c5d6253c911f593e9ce37c54a9ee62102c"
   }
 }

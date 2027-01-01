@@ -204,7 +204,7 @@ export const HeaderSection: React.FC<DesignSectionProps & { hasPhoto?: boolean }
               id="design-conn-separator"
               value={design.header?.connections?.separator ?? defaults.header.connections.separator}
               onChange={(e) => onPatch(["header", "connections"], { separator: e.target.value })}
-              className="h-7 w-14 text-center font-mono text-xs"
+              className="h-9 w-14 text-center font-mono text-xs lg:h-7"
             />
           </SettingRow>
           <SettingRow label="Space Between Connections">

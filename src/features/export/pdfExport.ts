@@ -1,27 +1,6 @@
+import { loadPdfJs } from "@/features/preview/utils/pdfJsLoader";
 import { createZipBlob } from "./zip";
 import { downloadBlob, slugifyFilename } from "./download";
-
-type PdfJsModule = typeof import("pdfjs-dist");
-
-let pdfJsPromise: Promise<PdfJsModule> | null = null;
-
-function loadPdfJs(): Promise<PdfJsModule> {
-  if (!pdfJsPromise) {
-    pdfJsPromise = Promise.all([
-      import("pdfjs-dist"),
-      import("pdfjs-dist/build/pdf.worker.min.mjs?url"),
-    ])
-      .then(([pdfjs, worker]) => {
-        pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
-        return pdfjs;
-      })
-      .catch((error: unknown) => {
-        pdfJsPromise = null;
-        throw error;
-      });
-  }
-  return pdfJsPromise;
-}
 
 function canvasToPngBytes(canvas: HTMLCanvasElement): Promise<Uint8Array> {
   return new Promise((resolve, reject) => {

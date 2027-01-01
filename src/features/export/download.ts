@@ -24,7 +24,7 @@ export function downloadUrl(url: string, filename: string): void {
 export function downloadBlob(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob);
   downloadUrl(url, filename);
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
 export function downloadText(content: string, filename: string, mimeType: string): void {

@@ -71,6 +71,15 @@ function parseCommaList(raw: string): string[] {
     .filter(Boolean);
 }
 
+function shortHash(value: string): string {
+  let hash = 2166136261;
+  for (let i = 0; i < value.length; i++) {
+    hash ^= value.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0).toString(36);
+}
+
 interface EntryFieldsProps {
   sectionKey: string;
   items: unknown[];
@@ -95,7 +104,7 @@ export const EntryFields: React.FC<EntryFieldsProps> = ({
   onUpdateSection: updateSection,
   onUpdateObjEntry: updateObjEntry,
 }) => {
-  const idPrefix = `sec-${key.replace(/[^a-zA-Z0-9_-]/g, "_")}-${idx}`;
+  const idPrefix = `sec-${key.replace(/[^a-zA-Z0-9_-]/g, "_")}-${shortHash(key)}-${idx}`;
 
   if (type === "text") {
     return (

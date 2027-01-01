@@ -141,7 +141,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 }) => {
   type SidebarUiState =
     | { mode: "idle" }
-    | { mode: "renaming"; id: string; value: string }
+    | { mode: "renaming"; id: string; value: string; error: string | null }
     | { mode: "confirm-delete"; record: ResumeRecord }
     | { mode: "help" };
 
@@ -149,11 +149,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   const renamingId = uiState.mode === "renaming" ? uiState.id : null;
   const renameValue = uiState.mode === "renaming" ? uiState.value : "";
+  const renameError = uiState.mode === "renaming" ? uiState.error : null;
   const pendingDelete = uiState.mode === "confirm-delete" ? uiState.record : null;
   const helpOpen = uiState.mode === "help";
 
   const renameInputRef = useRef<HTMLInputElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const createNewButtonRef = useRef<HTMLButtonElement | null>(null);
+  const rowButtonRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
+  const pendingFocusRef = useRef<{ type: "row"; id: string } | { type: "create" } | null>(null);
 
   useEffect(() => {
     if (renamingId && renameInputRef.current) {
@@ -162,21 +166,46 @@ export const Sidebar: React.FC<SidebarProps> = ({
     }
   }, [renamingId]);
 
+  useEffect(() => {
+    if (uiState.mode !== "idle" || !pendingFocusRef.current) return;
+    const target = pendingFocusRef.current;
+    pendingFocusRef.current = null;
+    window.requestAnimationFrame(() => {
+      if (target.type === "row") {
+        rowButtonRefs.current.get(target.id)?.focus();
+      } else {
+        createNewButtonRef.current?.focus();
+      }
+    });
+  }, [uiState.mode, resumes]);
+
   const startRename = (cv: ResumeRecord) => {
-    setUiState({ mode: "renaming", id: cv.id, value: cv.title });
+    setUiState({ mode: "renaming", id: cv.id, value: cv.title, error: null });
+  };
+
+  const cancelRename = (id: string) => {
+    pendingFocusRef.current = { type: "row", id };
+    setUiState({ mode: "idle" });
   };
 
   const commitRename = (id: string) => {
     if (uiState.mode !== "renaming" || uiState.id !== id) return;
     const trimmed = uiState.value.trim();
-    if (trimmed) {
-      onRename(id, trimmed);
+    if (!trimmed) {
+      setUiState({ mode: "renaming", id, value: uiState.value, error: "Name cannot be empty." });
+      renameInputRef.current?.focus();
+      return;
     }
+    onRename(id, trimmed);
+    pendingFocusRef.current = { type: "row", id };
     setUiState({ mode: "idle" });
   };
 
   const confirmDelete = () => {
     if (uiState.mode !== "confirm-delete") return;
+    const idx = resumes.findIndex((cv) => cv.id === uiState.record.id);
+    const nextRecord = idx >= 0 ? (resumes[idx + 1] ?? resumes[idx - 1]) : undefined;
+    pendingFocusRef.current = nextRecord ? { type: "row", id: nextRecord.id } : { type: "create" };
     onDelete(uiState.record.id);
     setUiState({ mode: "idle" });
   };
@@ -213,7 +242,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
           )}
 
           {/* Action: Create New CV */}
-          <Button variant="outline" onClick={onCreateNew} className="w-full justify-start bg-card">
+          <Button
+            ref={createNewButtonRef}
+            variant="outline"
+            onClick={onCreateNew}
+            className="w-full justify-start bg-card"
+          >
             <Plus className="size-4" />
             Create new CV
           </Button>
@@ -291,21 +325,29 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     const isRenaming = renamingId === cv.id;
 
                     if (isRenaming) {
+                      const renameErrorId = `sidebar-rename-error-${cv.id}`;
                       return (
                         <SidebarMenuItem key={cv.id}>
                           <div className="flex w-full items-center gap-1 rounded-md border border-border bg-secondary p-1">
                             <Input
                               ref={renameInputRef}
                               aria-label="Rename resume"
+                              aria-invalid={Boolean(renameError)}
+                              aria-describedby={renameError ? renameErrorId : undefined}
                               value={renameValue}
                               onChange={(e) =>
-                                setUiState({ mode: "renaming", id: cv.id, value: e.target.value })
+                                setUiState({
+                                  mode: "renaming",
+                                  id: cv.id,
+                                  value: e.target.value,
+                                  error: null,
+                                })
                               }
                               onKeyDown={(e) => {
                                 if (e.key === "Enter") commitRename(cv.id);
-                                if (e.key === "Escape") setUiState({ mode: "idle" });
+                                if (e.key === "Escape") cancelRename(cv.id);
                               }}
-                              className="h-7 bg-card px-2 text-xs"
+                              className="h-9 bg-card px-2 text-base lg:h-7 lg:text-xs"
                             />
                             <ButtonGroup aria-label="Rename actions">
                               <Tooltip>
@@ -333,7 +375,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                                       size="icon-xs"
                                       aria-label="Cancel rename"
                                       onMouseDown={(e) => e.preventDefault()}
-                                      onClick={() => setUiState({ mode: "idle" })}
+                                      onClick={() => cancelRename(cv.id)}
                                       className="size-9 text-muted-foreground lg:size-6"
                                     />
                                   }
@@ -344,6 +386,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
                               </Tooltip>
                             </ButtonGroup>
                           </div>
+                          {renameError && (
+                            <p
+                              id={renameErrorId}
+                              role="alert"
+                              className="mt-1 px-1 text-xs text-destructive"
+                            >
+                              {renameError}
+                            </p>
+                          )}
                         </SidebarMenuItem>
                       );
                     }
@@ -351,6 +402,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     return (
                       <SidebarMenuItem key={cv.id}>
                         <SidebarMenuButton
+                          ref={(el) => {
+                            if (el) {
+                              rowButtonRefs.current.set(cv.id, el);
+                            } else {
+                              rowButtonRefs.current.delete(cv.id);
+                            }
+                          }}
                           isActive={isActive}
                           aria-current={isActive ? "true" : undefined}
                           onClick={() => onSelect(cv.id)}
@@ -445,7 +503,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                           aria-label="Sync local folder now"
                           disabled={folderSync.syncing}
                           onClick={folderSync.onSyncNow}
-                          className="size-6 text-muted-foreground hover:text-foreground"
+                          className="size-9 text-muted-foreground hover:text-foreground lg:size-6"
                         />
                       }
                     >
@@ -462,7 +520,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                           size="icon-xs"
                           aria-label="Disconnect local folder"
                           onClick={folderSync.onDisconnect}
-                          className="size-6 text-muted-foreground hover:text-foreground"
+                          className="size-9 text-muted-foreground hover:text-foreground lg:size-6"
                         />
                       }
                     >
@@ -472,24 +530,38 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   </Tooltip>
                 </div>
               ) : (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={folderSync.onConnect}
-                  disabled={!folderSync.supported}
-                  title={
-                    folderSync.supported
-                      ? "Sync resumes as .yaml files with a local folder for MCP agents"
-                      : "Folder sync requires Chromium (Chrome/Edge). Use Import YAML / Export ZIP instead."
-                  }
-                  className="h-7 w-full justify-start border border-dashed border-border px-2 text-xs text-muted-foreground hover:text-foreground"
-                >
-                  <FolderSync className="size-3.5" />
-                  <span>
-                    {folderSync.supported ? "Sync local folder" : "Folder sync unavailable"}
-                  </span>
-                </Button>
+                <>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={folderSync.onConnect}
+                    disabled={!folderSync.supported}
+                    aria-describedby={
+                      !folderSync.supported ? "folder-sync-unsupported-hint" : undefined
+                    }
+                    title={
+                      folderSync.supported
+                        ? "Sync resumes as .yaml files with a local folder for MCP agents"
+                        : undefined
+                    }
+                    className="h-9 w-full justify-start border border-dashed border-border px-2 text-xs text-muted-foreground hover:text-foreground lg:h-7"
+                  >
+                    <FolderSync className="size-3.5" />
+                    <span>
+                      {folderSync.supported ? "Sync local folder" : "Folder sync unavailable"}
+                    </span>
+                  </Button>
+                  {!folderSync.supported && (
+                    <p
+                      id="folder-sync-unsupported-hint"
+                      className="px-1 text-xs text-muted-foreground"
+                    >
+                      Folder sync requires Chromium (Chrome/Edge). Use Import YAML / Export ZIP
+                      instead.
+                    </p>
+                  )}
+                </>
               )}
             </div>
           )}
